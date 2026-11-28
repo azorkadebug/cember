@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show WidgetsBinding, WidgetsBindingObserver, AppLifecycleState;
+import 'package:flutter/widgets.dart' show WidgetsBinding, WidgetsBindingObserver, AppLifecycleState, StringCharacters;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ogrenci.dart';
 import '../screens/skor_ekrani.dart';
@@ -313,25 +313,65 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Telefonun çalacağı alarmlar: çalışan süre ve süren molalar. Bildirim
-  /// kilit ekranında görünür; öğrenci adı yazılmaz (bkz. AlarmServisi).
+  /// kilit ekranında görünür; öğrenci adı yalnız ad + soyadın baş harfi
+  /// (bkz. AlarmServisi). Süre bildirimi o anki skorla kurulur; skor her
+  /// değiştiğinde kaydet() yeniden eşitler.
   List<PlanliAlarm> planliAlarmlar() {
     final takimlar = _takimlar;
     if (takimlar == null) return const [];
     return [
       if (_bitis != null)
         PlanliAlarm(
-            id: 'sure', zaman: _bitis!, baslik: 'Süre bitti', govde: 'Maç süresi doldu.', ses: 'sure_bitti.wav'),
-      for (final m in _molalar)
-        PlanliAlarm(
-          id: 'mola_${m.oyuncuId}',
-          zaman: m.bitis,
-          baslik: 'Mola bitti',
-          ses: 'mola_bitti.wav',
-          govde: m.takimIndex < takimlar.length && takimlar[m.takimIndex].renkAdi.isNotEmpty
-              ? '${takimlar[m.takimIndex].renkAdi} takımındaki oyuncu oyuna dönebilir.'
-              : 'Moladaki oyuncu oyuna dönebilir.',
-        ),
+            id: 'sure', zaman: _bitis!, baslik: 'Süre bitti', govde: sonucMetni(takimlar), ses: 'sure_bitti.wav'),
+      for (final m in _molalar) _molaAlarmi(m, takimlar),
     ];
+  }
+
+  PlanliAlarm _molaAlarmi(MacMolasi m, List<TakimBilgi> takimlar) {
+    final takim = m.takimIndex < takimlar.length ? takimlar[m.takimIndex] : null;
+    final oyuncu = takim?.oyuncular.where((o) => o.id == m.oyuncuId).firstOrNull;
+    final renk = takim != null && takim.renkAdi.isNotEmpty ? takim.renkAdi : null;
+    final String govde;
+    if (oyuncu != null) {
+      govde = '${kisaAd(oyuncu.gorunenAd)}${renk != null ? ' ($renk)' : ''} oyuna dönebilir.';
+    } else if (renk != null) {
+      govde = '$renk takımındaki oyuncu oyuna dönebilir.';
+    } else {
+      govde = 'Moladaki oyuncu oyuna dönebilir.';
+    }
+    return PlanliAlarm(id: 'mola_${m.oyuncuId}', zaman: m.bitis, baslik: 'Mola bitti', ses: 'mola_bitti.wav', govde: govde);
+  }
+
+  /// Kilit ekranı için: "Ayşe Nur Kaya" → "Ayşe Nur K.". Tek kelimeyse aynen.
+  @visibleForTesting
+  static String kisaAd(String tamAd) {
+    final parcalar = tamAd.trim().split(RegExp(r'\s+'));
+    if (parcalar.length < 2) return tamAd.trim();
+    final soyad = parcalar.removeLast();
+    return '${parcalar.join(' ')} ${soyad.characters.first}.';
+  }
+
+  /// Süre bitti bildiriminin metni: kazanan (ya da berabere) + skor.
+  /// "Kırmızı kazandı · Kırmızı 5 – Mavi 3", "Berabere · Kırmızı 2 – Mavi 2",
+  /// 3+ takımda en yüksekler eşitse "Kırmızı ve Mavi berabere · …".
+  @visibleForTesting
+  static String sonucMetni(List<TakimBilgi> takimlar) {
+    if (takimlar.isEmpty) return 'Maç süresi doldu.';
+    String ad(TakimBilgi t) => t.renkAdi.isNotEmpty ? t.renkAdi : t.isim;
+    final skorlar = takimlar.map((t) => '${ad(t)} ${t.skor}').join(' – ');
+    if (takimlar.length == 1) return 'Maç süresi doldu · $skorlar';
+    final enYuksek = takimlar.map((t) => t.skor).reduce((a, b) => a > b ? a : b);
+    final onde = takimlar.where((t) => t.skor == enYuksek).toList();
+    final String sonuc;
+    if (onde.length == 1) {
+      sonuc = '${ad(onde.single)} kazandı';
+    } else if (onde.length == takimlar.length) {
+      sonuc = 'Berabere';
+    } else {
+      final adlar = onde.map(ad).toList();
+      sonuc = '${adlar.sublist(0, adlar.length - 1).join(', ')} ve ${adlar.last} berabere';
+    }
+    return '$sonuc · $skorlar';
   }
 
   void _alarmlariEsitle() => unawaited(AlarmServisi.esitle(planliAlarmlar()));

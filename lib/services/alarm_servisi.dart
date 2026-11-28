@@ -64,7 +64,9 @@ enum AlarmYolu {
 /// gerektirmez; uygulama yeniden açılınca kalan eski alarmlar da temizlenir.
 ///
 /// MAHREMİYET: bildirim kilit ekranında görünür, öğrencilerin önünde
-/// açılabilir. Bu yüzden metne öğrenci adı YAZILMAZ; yalnız takım rengi.
+/// açılabilir. Bu yüzden öğrencinin tam adı YAZILMAZ: yalnız ad + soyadın
+/// baş harfi ("Ayşe K.") ve takım rengi (Sabri'nin kararı, 2026-11-28;
+/// önceden hiç ad yazılmıyordu, sahada kimin döneceği anlaşılmıyordu).
 class AlarmServisi {
   AlarmServisi._();
 

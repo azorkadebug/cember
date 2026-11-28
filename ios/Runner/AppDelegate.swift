@@ -73,10 +73,21 @@ enum CemberAlarm {
       self.ses = m["ses"] as? String
     }
 
-    /// Kimlik + zaman: zaman değişince (duraklat/devam) yeni kimlik çıkar,
-    /// eskisi listede olmadığı için iptal edilir. Uygulama yeniden açılınca
-    /// aynı kimlikler üretildiği için ayrıca kayıt tutmak gerekmez.
-    var bildirimKimligi: String { "\(bildirimOnEki)\(id).\(ms)" }
+    /// Kimlik + zaman + metin özeti: zaman (duraklat/devam) ya da metin
+    /// (süre bildirimindeki skor) değişince yeni kimlik çıkar, eskisi listede
+    /// olmadığı için iptal edilir. Uygulama yeniden açılınca aynı kimlikler
+    /// üretildiği için ayrıca kayıt tutmak gerekmez.
+    var bildirimKimligi: String { "\(bildirimOnEki)\(id).\(ms).\(metinOzeti)" }
+
+    /// Kararlı FNV-1a özeti (Swift'in hashValue'su her açılışta değişir).
+    private var metinOzeti: String {
+      var h: UInt32 = 2166136261
+      for b in "\(baslik)\u{1F}\(govde)".utf8 {
+        h ^= UInt32(b)
+        h = h &* 16777619
+      }
+      return String(h, radix: 16)
+    }
   }
 
   /// assets/sounds/<ad> → Library/Sounds/<ad> (yoksa ya da boyu farklıysa).
