@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/demo_modu.dart';
 import '../services/sifreleme_service.dart';
@@ -75,6 +76,13 @@ class Ogrenci {
   /// `egitimYili`, `ogrenciId`. Öğrenci kartında "Geçen yıl: 6A" diye
   /// görünür; eski kayıt arşivden silinse de bu bilgi kalır.
   Map<String, String>? oncekiKayit;
+  /// Sıralı kaptanlık (Sabri, 2026-11-28: "bazılarına çok çıkıyor"): bu
+  /// eğitim yılında kaç kez kaptan oldu, en son ne zaman (ms). YALNIZ
+  /// FirestoreService.kaptanliklariKaydet yazar (artım); toMap'e BİLEREK
+  /// girmiyor ki kart kaydı bayat sayıyla üstüne yazmasın. Yeni yıl kopyası
+  /// taşımaz → her yıl sıfırdan.
+  int kaptanSayisi;
+  int? sonKaptanlik;
 
   static const Map<String, String> rozetTanimlari = {
     'cevre_dostu': '🌿 Çevre Dostu',
@@ -105,6 +113,8 @@ class Ogrenci {
     Map<String, int>? kalemSayaclari,
     this.kalemHaritasiVar = true,
     this.oncekiKayit,
+    this.kaptanSayisi = 0,
+    this.sonKaptanlik,
   }) : eslesenIdler = eslesenIdler ?? [],
        saglikNotlari = saglikNotlari ?? [],
        rozetler = rozetler ?? [],
@@ -201,6 +211,19 @@ class Ogrenci {
     );
   }
 
+  /// Takımın kaptanı: bu yıl en az kaptan olmuş; eşitse en uzun süredir
+  /// olmamış (hiç olmamış en önde); o da eşitse rastgele. Sonuç: sınıfta
+  /// herkes bir kez kaptan olmadan kimse ikinci kez olmaz (takım dağılımının
+  /// izin verdiği ölçüde — kaptan, takımına düşenler arasından seçilir).
+  static Ogrenci? kaptanSec(List<Ogrenci> takim, Random rastgele) {
+    if (takim.isEmpty) return null;
+    final enAz = takim.map((o) => o.kaptanSayisi).reduce((a, b) => a < b ? a : b);
+    final az = takim.where((o) => o.kaptanSayisi == enAz).toList();
+    final enEski = az.map((o) => o.sonKaptanlik ?? -1).reduce((a, b) => a < b ? a : b);
+    final adaylar = az.where((o) => (o.sonKaptanlik ?? -1) == enEski).toList();
+    return adaylar[rastgele.nextInt(adaylar.length)];
+  }
+
   /// Listenin son [n] kaydı — sınırsız birikmeyi engeller.
   static List<Map<String, dynamic>> _sonN(
           List<Map<String, dynamic>> liste, int n) =>
@@ -230,6 +253,11 @@ class Ogrenci {
       kalemSayaclari: _kalemSayaclariCoz(map),
       kalemHaritasiVar: map['kalemSayaclari'] is Map,
       oncekiKayit: _oncekiKayitCoz(map['oncekiKayit']),
+      kaptanSayisi: _tamSayi(map['kaptanSayisi'], 0).clamp(0, 9999),
+      sonKaptanlik: switch (map['sonKaptanlik']) {
+        final num n => n.toInt(),
+        _ => null,
+      },
     );
   }
 

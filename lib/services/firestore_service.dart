@@ -377,6 +377,25 @@ class FirestoreService {
     await _ogrenciRef(sinifId, ogrenciId).update({'buradaMi': buradaMi});
   }
 
+  /// Oyun başlayınca kaptanların sayacını artırır (sıralı kaptanlık). Artım
+  /// sunucuda: iki cihaz aynı anda başlatsa da sayı kaybolmaz. Bellekteki
+  /// nesneler de güncellenir ki "Yeniden Karıştır"/sonraki oyun beklemeden
+  /// doğru sırayı görsün.
+  Future<void> kaptanliklariKaydet(String sinifId, List<Ogrenci> kaptanlar, {DateTime? simdi}) async {
+    if (kaptanlar.isEmpty) return;
+    final ms = (simdi ?? DateTime.now()).millisecondsSinceEpoch;
+    final batch = FirebaseFirestore.instance.batch();
+    for (final o in kaptanlar) {
+      o.kaptanSayisi++;
+      o.sonKaptanlik = ms;
+      batch.update(_ogrenciRef(sinifId, o.id), {
+        'kaptanSayisi': FieldValue.increment(1),
+        'sonKaptanlik': ms,
+      });
+    }
+    await batch.commit();
+  }
+
   /// Rozet ekler/çıkarır. `arrayUnion`/`arrayRemove` sunucu tarafında
   /// çalıştığı için listenin tamamını geri yazmaya gerek kalmaz.
   Future<void> rozetEkle(

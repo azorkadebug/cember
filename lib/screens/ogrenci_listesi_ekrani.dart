@@ -2708,10 +2708,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       Color gorselRenk = _takimRenginiBul(takimRenkAdi);
       String komikIsim = takimIsimleri.length > i ? takimIsimleri[i] : "Bilinmeyen";
       final takim = takimlar[i];
-      Ogrenci? kaptan;
-      if (takim.isNotEmpty) {
-        kaptan = takim[Random().nextInt(takim.length)];
-      }
+      // Sıralı kaptanlık: eskiden tamamen rastgeleydi, aynı çocuk art arda
+      // kaptan oluyordu (Sabri, 2026-11-28).
+      final kaptan = Ogrenci.kaptanSec(takim, _random);
       takimBilgileri.add(TakimBilgi(
         isim: komikIsim, renkAdi: takimRenkAdi, renk: gorselRenk,
         oyuncular: takim, kaptan: kaptan,
@@ -2726,7 +2725,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(), // kenarı içerik çiziyor
-      builder: (sheetCtx) => Container(
+      builder: (sheetCtx) => StatefulBuilder(builder: (sheetCtx, setSheet) => Container(
         height: MediaQuery.of(context).size.height * 0.88,
         decoration: BoxDecoration(
           color: sheetCtx.renk.sayfa,
@@ -2772,7 +2771,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   runSpacing: 8,
                   children: [
                     for (final t in takimBilgileri)
-                      SizedBox(width: w, child: _dagilimKarti(t, efektifPuan)),
+                      SizedBox(
+                          width: w,
+                          child: _dagilimKarti(t, efektifPuan, kaptanYap: (o) => setSheet(() => t.kaptan = o))),
                   ],
                 );
               }),
@@ -2811,6 +2812,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   }
                   Navigator.pop(sheetCtx);
                   MacDurumu().macBaslat(widget.sinifId, takimBilgileri);
+                  // Kaptanlık yalnız oyun başlayınca sayılır; Yeniden
+                  // Karıştır'da çekilen kaptanlar sayılmaz.
+                  unawaited(_db.kaptanliklariKaydet(widget.sinifId, [
+                    for (final t in takimBilgileri)
+                      if (t.kaptan != null) t.kaptan!,
+                  ]).catchError((Object e) => debugPrint('kaptanlık kaydı: $e')));
                   unawaited(AnalyticsService.macBasladi(takimSayisi: secilenTakimSayisi, oyuncuSayisi: gelenler.length));
                   unawaited(Navigator.push<String>(context, MaterialPageRoute(
                     builder: (_) => SkorEkrani(takimlar: takimBilgileri),
@@ -2824,11 +2831,11 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
             ),
           ),
         ]),
-      ),
+      )),
     ).ignore();
   }
 
-  Widget _dagilimKarti(TakimBilgi t, Map<String, int> efektifPuan) {
+  Widget _dagilimKarti(TakimBilgi t, Map<String, int> efektifPuan, {required void Function(Ogrenci) kaptanYap}) {
     final r = context.renk;
     // Sarı formada beyaz metin 1,6:1'di (denetim Y4).
     final metin = AppTema.ustMetin(t.renk);
@@ -2865,8 +2872,20 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               for (final o in t.oyuncular)
                 Builder(builder: (_) {
                   final isKaptan = t.kaptan != null && o.id == t.kaptan!.id;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
+                  // Dokununca kaptan olur (sakat / o gün isteksiz öğrenci için).
+                  return Semantics(
+                    button: !isKaptan,
+                    selected: isKaptan,
+                    label: isKaptan ? '${o.gorunenAd}, kaptan' : '${o.gorunenAd}, kaptan yapmak için dokun',
+                    excludeSemantics: true,
+                    onTap: isKaptan ? null : () => kaptanYap(o),
+                    child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: isKaptan ? null : () => kaptanYap(o),
+                    child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 40),
+                    child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
                     child: Row(children: [
                       Container(
                         width: 28, height: 28,
@@ -2903,9 +2922,14 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                         Padding(
                           padding: const EdgeInsets.only(left: 4),
                           child: Icon(Icons.star_rounded, size: 17, color: r.uyari),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: Icon(Icons.star_border_rounded, size: 17, color: r.cizgi),
                         ),
                     ]),
-                  );
+                  ))));
                 }),
             ]),
           ),

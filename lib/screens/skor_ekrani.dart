@@ -18,7 +18,8 @@ class TakimBilgi {
   final String renkAdi;
   final Color renk;
   final List<Ogrenci> oyuncular;
-  final Ogrenci? kaptan;
+  /// Dağılım ekranında öğretmen dokunarak değiştirebilir.
+  Ogrenci? kaptan;
   int skor;
 
   TakimBilgi({
