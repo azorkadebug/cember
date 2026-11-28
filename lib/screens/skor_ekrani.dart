@@ -1215,7 +1215,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     return Positioned.fill(
       child: Semantics(
         liveRegion: true,
-        label: 'Süre bitti',
+        label: 'Süre bitti. ${MacDurumu.sonucBasligi(widget.takimlar) ?? ''}',
         child: AnimatedBuilder(
           animation: _pulseCtrl,
           builder: (context, _) => Material(
@@ -1229,6 +1229,29 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                   child: Text('SÜRE BİTTİ',
                       style: TextStyle(fontFamily: AppTema.baslikFontu, color: Colors.white, fontSize: 72, fontWeight: FontWeight.w700, letterSpacing: 2)),
                 ),
+                if (MacDurumu.sonucBasligi(widget.takimlar) case final baslik?) ...[
+                  const SizedBox(height: 14),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        for (final t in MacDurumu.ondekiler(widget.takimlar))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: Container(
+                              width: 26, height: 26,
+                              decoration: BoxDecoration(
+                                  color: t.renk, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
+                            ),
+                          ),
+                        Text(baslik,
+                            style: TextStyle(
+                                fontFamily: AppTema.baslikFontu, color: Colors.white, fontSize: 40, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Text(
                   widget.takimlar.map((t) => '${t.isim} ${t.skor}').join('   •   '),

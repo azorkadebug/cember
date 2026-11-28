@@ -351,27 +351,36 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     return '${parcalar.join(' ')} ${soyad.characters.first}.';
   }
 
-  /// Süre bitti bildiriminin metni: kazanan (ya da berabere) + skor.
-  /// "Kırmızı kazandı · Kırmızı 5 – Mavi 3", "Berabere · Kırmızı 2 – Mavi 2",
-  /// 3+ takımda en yüksekler eşitse "Kırmızı ve Mavi berabere · …".
+  /// Süre bitince başta olan takım(lar). Tek takımlı maçta ya da herkes
+  /// eşitse boş (kazanan yok).
+  static List<TakimBilgi> ondekiler(List<TakimBilgi> takimlar) {
+    if (takimlar.length < 2) return const [];
+    final enYuksek = takimlar.map((t) => t.skor).reduce((a, b) => a > b ? a : b);
+    final onde = takimlar.where((t) => t.skor == enYuksek).toList();
+    return onde.length == takimlar.length ? const [] : onde;
+  }
+
+  /// "Turbo Tavşanlar kazandı!", "Berabere!", "Turbo Tavşanlar ve Uçan
+  /// Filler berabere!"; tek takımlı maçta null. Takım ADI (komik ad) yazılır,
+  /// yoksa forma rengi (Sabri 2026-11-28: "kazanan takımın ismini söylesin").
+  static String? sonucBasligi(List<TakimBilgi> takimlar) {
+    if (takimlar.length < 2) return null;
+    String ad(TakimBilgi t) => t.isim.isNotEmpty ? t.isim : t.renkAdi;
+    final onde = ondekiler(takimlar);
+    if (onde.isEmpty) return 'Berabere!';
+    if (onde.length == 1) return '${ad(onde.single)} kazandı!';
+    final adlar = onde.map(ad).toList();
+    return '${adlar.sublist(0, adlar.length - 1).join(', ')} ve ${adlar.last} berabere!';
+  }
+
+  /// Süre bitti bildiriminin metni: kazanan (ya da berabere) + forma
+  /// renkleriyle skor. "Turbo Tavşanlar kazandı! Kırmızı 5 – Mavi 3".
   @visibleForTesting
   static String sonucMetni(List<TakimBilgi> takimlar) {
     if (takimlar.isEmpty) return 'Maç süresi doldu.';
-    String ad(TakimBilgi t) => t.renkAdi.isNotEmpty ? t.renkAdi : t.isim;
-    final skorlar = takimlar.map((t) => '${ad(t)} ${t.skor}').join(' – ');
-    if (takimlar.length == 1) return 'Maç süresi doldu · $skorlar';
-    final enYuksek = takimlar.map((t) => t.skor).reduce((a, b) => a > b ? a : b);
-    final onde = takimlar.where((t) => t.skor == enYuksek).toList();
-    final String sonuc;
-    if (onde.length == 1) {
-      sonuc = '${ad(onde.single)} kazandı';
-    } else if (onde.length == takimlar.length) {
-      sonuc = 'Berabere';
-    } else {
-      final adlar = onde.map(ad).toList();
-      sonuc = '${adlar.sublist(0, adlar.length - 1).join(', ')} ve ${adlar.last} berabere';
-    }
-    return '$sonuc · $skorlar';
+    String renk(TakimBilgi t) => t.renkAdi.isNotEmpty ? t.renkAdi : t.isim;
+    final skorlar = takimlar.map((t) => '${renk(t)} ${t.skor}').join(' – ');
+    return '${sonucBasligi(takimlar) ?? 'Maç süresi doldu.'} $skorlar';
   }
 
   void _alarmlariEsitle() => unawaited(AlarmServisi.esitle(planliAlarmlar()));

@@ -73,8 +73,8 @@ void main() {
   });
 
   group('Bildirim metinleri', () {
-    TakimBilgi t(String renk, int skor) =>
-        TakimBilgi(isim: 'T', renkAdi: renk, renk: Colors.red, oyuncular: const [], skor: skor);
+    TakimBilgi t(String renk, int skor, [String isim = '']) =>
+        TakimBilgi(isim: isim, renkAdi: renk, renk: Colors.red, oyuncular: const [], skor: skor);
 
     test('kısa ad', () {
       expect(MacDurumu.kisaAd('Ayşe'), 'Ayşe');
@@ -83,14 +83,15 @@ void main() {
       expect(MacDurumu.kisaAd('Ece Şahin'), 'Ece Ş.');
     });
 
-    test('kazanan, berabere, 3+ takım', () {
-      expect(MacDurumu.sonucMetni([t('Kırmızı', 5), t('Mavi', 3)]), 'Kırmızı kazandı · Kırmızı 5 – Mavi 3');
-      expect(MacDurumu.sonucMetni([t('Kırmızı', 2), t('Mavi', 4)]), 'Mavi kazandı · Kırmızı 2 – Mavi 4');
-      expect(MacDurumu.sonucMetni([t('Kırmızı', 2), t('Mavi', 2)]), 'Berabere · Kırmızı 2 – Mavi 2');
-      expect(MacDurumu.sonucMetni([t('Kırmızı', 4), t('Mavi', 4), t('Sarı', 1)]),
-          'Kırmızı ve Mavi berabere · Kırmızı 4 – Mavi 4 – Sarı 1');
-      expect(MacDurumu.sonucMetni([t('Kırmızı', 1), t('Mavi', 3), t('Sarı', 2)]),
-          'Mavi kazandı · Kırmızı 1 – Mavi 3 – Sarı 2');
+    test('kazanan takımın adı, berabere, 3+ takım', () {
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 5, 'Turbo Tavşanlar'), t('Mavi', 3, 'Uçan Filler')]),
+          'Turbo Tavşanlar kazandı! Kırmızı 5 – Mavi 3');
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 2), t('Mavi', 4)]), 'Mavi kazandı! Kırmızı 2 – Mavi 4');
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 2, 'A'), t('Mavi', 2, 'B')]), 'Berabere! Kırmızı 2 – Mavi 2');
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 4, 'A'), t('Mavi', 4, 'B'), t('Sarı', 1, 'C')]),
+          'A ve B berabere! Kırmızı 4 – Mavi 4 – Sarı 1');
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 1, 'A'), t('Mavi', 3, 'B'), t('Sarı', 2, 'C')]),
+          'B kazandı! Kırmızı 1 – Mavi 3 – Sarı 2');
     });
 
     test('skor değişince süre bildirimi yeni metinle yeniden gönderilir', () async {
@@ -98,11 +99,11 @@ void main() {
       m.sureAyarla(300);
       m.baslat();
       await _bekle();
-      expect(gonderilenler.last.single['govde'], 'Maç süresi doldu · Kırmızı 0');
+      expect(gonderilenler.last.single['govde'], 'Maç süresi doldu. Kırmızı 0');
       m.takimlar![0].skor = 3;
       await m.kaydet();
       await _bekle();
-      expect(gonderilenler.last.single['govde'], 'Maç süresi doldu · Kırmızı 3');
+      expect(gonderilenler.last.single['govde'], 'Maç süresi doldu. Kırmızı 3');
     });
   });
 
