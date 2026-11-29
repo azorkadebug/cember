@@ -887,8 +887,9 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
 
   /// Hazırlarda olmayan süre (6:00, 15:00…): hızlı seçim + dakika/saniye ±.
   Future<void> _ozelSureSec() async {
-    var dk = _toplamSaniye > 0 && !_hazirSureler.contains(_toplamSaniye) ? _toplamSaniye ~/ 60 : 15;
-    var sn = _toplamSaniye > 0 && !_hazirSureler.contains(_toplamSaniye) ? _toplamSaniye % 60 : 0;
+    // Seçili süreyle açılır (denetim: hep 15:00 açılıyordu); seçim yoksa 15.
+    var dk = _toplamSaniye > 0 ? (_toplamSaniye ~/ 60).clamp(0, 90) : 15;
+    var sn = _toplamSaniye > 0 && dk < 90 ? (_toplamSaniye % 60) ~/ 15 * 15 : 0;
     final sonuc = await showDialog<int>(
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
@@ -931,9 +932,10 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               const SizedBox(height: 18),
               Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 12, children: [
                 sutun('Dakika', '$dk',
-                    eksi: () => dk--, arti: () => dk++, eksiEtkin: dk > 0, artiEtkin: dk < 90),
+                    // Üst sınır 90:00 (90:45 seçilebiliyordu).
+                    eksi: () => dk--, arti: () { dk++; if (dk >= 90) sn = 0; }, eksiEtkin: dk > 0, artiEtkin: dk < 90),
                 sutun('Saniye', sn.toString().padLeft(2, '0'),
-                    eksi: () => sn -= 15, arti: () => sn += 15, eksiEtkin: sn > 0, artiEtkin: sn < 45),
+                    eksi: () => sn -= 15, arti: () => sn += 15, eksiEtkin: sn > 0, artiEtkin: sn < 45 && dk < 90),
               ]),
             ]),
           ),
