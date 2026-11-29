@@ -255,7 +255,7 @@ class Ogrenci {
       oncekiKayit: _oncekiKayitCoz(map['oncekiKayit']),
       kaptanSayisi: _tamSayi(map['kaptanSayisi'], 0).clamp(0, 9999),
       sonKaptanlik: switch (map['sonKaptanlik']) {
-        final num n => n.toInt(),
+        final num n when n.isFinite => n.toInt(),
         _ => null,
       },
     );

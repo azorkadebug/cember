@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../tema.dart';
 import '../models/ogrenci.dart';
@@ -377,23 +378,42 @@ class FirestoreService {
     await _ogrenciRef(sinifId, ogrenciId).update({'buradaMi': buradaMi});
   }
 
-  /// Oyun başlayınca kaptanların sayacını artırır (sıralı kaptanlık). Artım
-  /// sunucuda: iki cihaz aynı anda başlatsa da sayı kaybolmaz. Bellekteki
-  /// nesneler de güncellenir ki "Yeniden Karıştır"/sonraki oyun beklemeden
-  /// doğru sırayı görsün.
-  Future<void> kaptanliklariKaydet(String sinifId, List<Ogrenci> kaptanlar, {DateTime? simdi}) async {
-    if (kaptanlar.isEmpty) return;
+  /// Oyun başlayınca kaptanların sayacını artırır (sıralı kaptanlık).
+  /// [atlananlar]: otomatik seçilip öğretmenin elle değiştirdiği öğrenciler
+  /// — sayaçları artmaz, yalnız "son kaptanlık" tarihi bugüne çekilir ki bir
+  /// sonraki oyunda yine ilk onlar gelmesin (Sabri 2026-11-29: ayrı "pas"
+  /// düğmesi yerine).
+  ///
+  /// Öğrenci başına AYRI yazma: tek batch'te biri silinmiş olsa (NOT_FOUND)
+  /// bütün oyunun kaptanlıkları kayboluyordu (denetim 2026-11-28).
+  Future<void> kaptanliklariKaydet(String sinifId, List<Ogrenci> kaptanlar,
+      {List<Ogrenci> atlananlar = const [], DateTime? simdi}) async {
     final ms = (simdi ?? DateTime.now()).millisecondsSinceEpoch;
-    final batch = FirebaseFirestore.instance.batch();
-    for (final o in kaptanlar) {
-      o.kaptanSayisi++;
-      o.sonKaptanlik = ms;
-      batch.update(_ogrenciRef(sinifId, o.id), {
-        'kaptanSayisi': FieldValue.increment(1),
-        'sonKaptanlik': ms,
-      });
+    Future<void> yaz(Ogrenci o, Map<String, Object> alanlar) async {
+      try {
+        await _ogrenciRef(sinifId, o.id).update(alanlar);
+      } on FirebaseException catch (e) {
+        if (e.code != 'not-found') rethrow;
+      }
     }
-    await batch.commit();
+
+    await Future.wait([
+      for (final o in kaptanlar) yaz(o, {'kaptanSayisi': FieldValue.increment(1), 'sonKaptanlik': ms}),
+      for (final o in atlananlar)
+        if (!kaptanlar.any((k) => k.id == o.id)) yaz(o, {'sonKaptanlik': ms}),
+    ]);
+  }
+
+  /// Sınıfın kaptan sırasını sıfırlar (Sınıf menüsü → Kaptan sırasını sıfırla).
+  Future<void> kaptanSirasiniSifirla(String sinifId) async {
+    final ogrenciler = await ogrencileriGetir(sinifId);
+    await Future.wait([
+      for (final o in ogrenciler)
+        if (o.kaptanSayisi != 0 || o.sonKaptanlik != null)
+          _ogrenciRef(sinifId, o.id)
+              .update({'kaptanSayisi': 0, 'sonKaptanlik': FieldValue.delete()})
+              .catchError((Object e) => debugPrint('kaptan sıfırlama: $e')),
+    ]);
   }
 
   /// Rozet ekler/çıkarır. `arrayUnion`/`arrayRemove` sunucu tarafında

@@ -14,6 +14,19 @@ void main() {
     expect(Ogrenci.kaptanSec([], Random(1)), isNull);
   });
 
+  test('elle atlanan öğrenci (sayaç aynı, tarih bugün) bir sonraki oyunda öne gelmez', () {
+    final atlanan = Ogrenci(id: 'a', ad: 'A', sonKaptanlik: 100); // bugün atlandı
+    final b = Ogrenci(id: 'b', ad: 'B', sonKaptanlik: 50);
+    final c = Ogrenci(id: 'c', ad: 'C');
+    expect(Ogrenci.kaptanSec([atlanan, b, c], Random(1))!.id, 'c');
+    expect(Ogrenci.kaptanSec([atlanan, b], Random(1))!.id, 'b');
+  });
+
+  test('bozuk sonKaptanlik (NaN/sonsuz) listeyi çökertmez', () {
+    expect(Ogrenci.fromMap('x', {'ad': 'X', 'sonKaptanlik': double.nan}).sonKaptanlik, isNull);
+    expect(Ogrenci.fromMap('x', {'ad': 'X', 'sonKaptanlik': double.infinity}).sonKaptanlik, isNull);
+  });
+
   test('fromMap sayaç ve tarihi okur; toMap YAZMAZ (bayat üstüne yazma olmasın)', () {
     final o = Ogrenci.fromMap('x', {'ad': 'X', 'kaptanSayisi': 3, 'sonKaptanlik': 1234});
     expect(o.kaptanSayisi, 3);
@@ -46,7 +59,9 @@ void main() {
     }
   });
 
-  test('karşılaştırma: eski tamamen rastgele seçimde aynı çocuk 3-4 kez olabiliyordu', () {
+  // Referans (üretim kodunu çağırmaz): eski tamamen rastgele seçimin
+  // ne kadar kümelendiğini gösterir.
+  test('referans: eski tamamen rastgele seçimde aynı çocuk 3+ kez olabiliyordu', () {
     final r = Random(42);
     var enCok = 0;
     for (var deneme = 0; deneme < 200; deneme++) {
