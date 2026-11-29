@@ -425,7 +425,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                 YardimBolumu(
                   ikon: Icons.timer_rounded,
                   baslik: 'Süre sayacı',
-                  aciklama: 'Geri sayım: hazır süreyi seç (0:30 … 10:00), Başlat/Durdur ile yönet. Sıfırla, seçili süreye geri döndürür. Süre bitince tam ekran uyarı, titreşim ve düdük.',
+                  aciklama: 'Geri sayım: hazır süreyi seç (0:30 … 10:00) ya da "Özel" ile istediğin süreyi (ör. 6:00, 15:00) ayarla; Başlat/Durdur ile yönet. Sıfırla, seçili süreye geri döndürür. Süre bitince tam ekran uyarı, titreşim ve düdük.',
                   renk: Color(0xFF1976D2),
                 ),
                 YardimBolumu(
@@ -820,8 +820,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
             ],
             const SizedBox(height: 12),
             Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 8, children: [
-              _presetBtn("0:30", 30), _presetBtn("1:00", 60), _presetBtn("2:00", 120),
-              _presetBtn("3:00", 180), _presetBtn("5:00", 300), _presetBtn("10:00", 600),
+              ..._sureDugmeleri(),
             ]),
             const SizedBox(height: 14),
             Wrap(
@@ -871,25 +870,113 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     );
   }
 
-  Widget _presetBtn(String label, int saniye) {
+  static const _hazirSureler = [30, 60, 120, 180, 300, 600];
+
+  static String _sureEtiketi(int saniye) =>
+      '${saniye ~/ 60}:${(saniye % 60).toString().padLeft(2, '0')}';
+
+  /// Hazır süreler + "Özel" (seçili süre hazırlardan değilse onu gösterir).
+  List<Widget> _sureDugmeleri() {
+    final ozelSecili = _toplamSaniye > 0 && !_hazirSureler.contains(_toplamSaniye);
+    return [
+      for (final s in _hazirSureler) _presetBtn(_sureEtiketi(s), s),
+      _presetBtn(ozelSecili ? _sureEtiketi(_toplamSaniye) : 'Özel', _toplamSaniye,
+          secili: ozelSecili, onTap: _ozelSureSec, simge: Icons.edit_rounded),
+    ];
+  }
+
+  /// Hazırlarda olmayan süre (6:00, 15:00…): hızlı seçim + dakika/saniye ±.
+  Future<void> _ozelSureSec() async {
+    // Seçili süreyle açılır (denetim: hep 15:00 açılıyordu); seçim yoksa 15.
+    var dk = _toplamSaniye > 0 ? (_toplamSaniye ~/ 60).clamp(0, 90) : 15;
+    var sn = _toplamSaniye > 0 && dk < 90 ? (_toplamSaniye % 60) ~/ 15 * 15 : 0;
+    final sonuc = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
+        final r = ctx.renk;
+        Widget adim(String etiket, IconData ikon, bool etkin, VoidCallback f) => IconButton.filledTonal(
+              tooltip: etiket,
+              onPressed: etkin ? () => setD(f) : null,
+              icon: Icon(ikon),
+              iconSize: 28,
+            );
+        Widget sutun(String baslik, String deger, {required VoidCallback eksi, required VoidCallback arti,
+            required bool eksiEtkin, required bool artiEtkin}) =>
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(baslik, style: TextStyle(color: r.metinIkincil, fontWeight: FontWeight.w700, fontSize: 13)),
+              const SizedBox(height: 4),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                adim('$baslik azalt', Icons.remove_rounded, eksiEtkin, eksi),
+                SizedBox(
+                  width: 64,
+                  child: Text(deger,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontFamily: AppTema.baslikFontu, fontSize: 34, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
+                ),
+                adim('$baslik artır', Icons.add_rounded, artiEtkin, arti),
+              ]),
+            ]);
+        return AlertDialog(
+          title: const Text('Süre seç'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+                for (final d in const [4, 6, 8, 12, 15, 20, 25, 30, 40, 45])
+                  ChoiceChip(
+                    label: Text('$d dk', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    selected: dk == d && sn == 0,
+                    onSelected: (_) => setD(() { dk = d; sn = 0; }),
+                  ),
+              ]),
+              const SizedBox(height: 18),
+              Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 12, children: [
+                sutun('Dakika', '$dk',
+                    // Üst sınır 90:00 (90:45 seçilebiliyordu).
+                    eksi: () => dk--, arti: () { dk++; if (dk >= 90) sn = 0; }, eksiEtkin: dk > 0, artiEtkin: dk < 90),
+                sutun('Saniye', sn.toString().padLeft(2, '0'),
+                    eksi: () => sn -= 15, arti: () => sn += 15, eksiEtkin: sn > 0, artiEtkin: sn < 45 && dk < 90),
+              ]),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
+            FilledButton(
+              onPressed: dk * 60 + sn > 0 ? () => Navigator.pop(ctx, dk * 60 + sn) : null,
+              child: Text('${_sureEtiketi(dk * 60 + sn)} ayarla'),
+            ),
+          ],
+        );
+      }),
+    );
+    if (sonuc != null && mounted) _sureAyarla(sonuc);
+  }
+
+  Widget _presetBtn(String label, int saniye, {bool? secili, VoidCallback? onTap, IconData? simge}) {
     final r = context.renk;
-    final secili = _toplamSaniye == saniye;
+    secili ??= _toplamSaniye == saniye;
     final sekil = StadiumBorder(side: BorderSide(color: secili ? AppTema.ana : r.kenar, width: 2));
     return Material(
       color: secili ? const Color(0xFFFFD84D) : r.kart,
       shape: sekil,
       child: InkWell(
         customBorder: sekil,
-        onTap: () => _sureAyarla(saniye),
+        onTap: onTap ?? () => _sureAyarla(saniye),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 56),
           child: Center(
             widthFactor: 1,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(label,
-                  style: TextStyle(
-                      color: secili ? AppTema.ana : r.metin, fontWeight: FontWeight.w800, fontSize: 15, fontFeatures: _tabular)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (simge != null) ...[
+                  Icon(simge, size: 15, color: secili ? AppTema.ana : r.metin),
+                  const SizedBox(width: 4),
+                ],
+                Text(label,
+                    style: TextStyle(
+                        color: secili ? AppTema.ana : r.metin, fontWeight: FontWeight.w800, fontSize: 15, fontFeatures: _tabular)),
+              ]),
             ),
           ),
         ),
@@ -1202,8 +1289,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
           ],
           const SizedBox(height: 8),
           Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-            _presetBtn("0:30", 30), _presetBtn("1:00", 60), _presetBtn("2:00", 120),
-            _presetBtn("3:00", 180), _presetBtn("5:00", 300), _presetBtn("10:00", 600),
+            ..._sureDugmeleri(),
           ]),
         ]);
         }),
