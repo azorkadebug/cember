@@ -4,7 +4,8 @@ import '../utils/bekleyen_yazma.dart';
 import '../utils/metin.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import '../services/alarm_servisi.dart' show BildirimTercihi;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/girdi.dart';
@@ -387,6 +388,25 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                   onChanged: (v) => DemoModu.aktif = v,
                                 ),
                               ),
+                              // Yalnız iOS uygulamasında telefon bildirimi var.
+                              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
+                                Divider(height: 1, color: r.cizgi),
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: BildirimTercihi.adGoster,
+                                  builder: (context, acik, _) => SwitchListTile(
+                                    secondary: Icon(Icons.notifications_active_rounded, color: r.ikonAna),
+                                    title: const Text('Mola bildiriminde öğrenci adı',
+                                        style: TextStyle(fontWeight: FontWeight.w800)),
+                                    subtitle: Text(
+                                        acik
+                                            ? 'Kilit ekranında “Ali Y. (Kırmızı) oyuna dönebilir” yazar. Tam ad hiç yazılmaz.'
+                                            : 'Kilit ekranında yalnız takım rengi yazar: “Kırmızı takımındaki oyuncu oyuna dönebilir”.',
+                                        style: TextStyle(color: r.metinIkincil, fontSize: 13)),
+                                    value: acik,
+                                    onChanged: BildirimTercihi.ayarla,
+                                  ),
+                                ),
+                              ],
                               Divider(height: 1, color: r.cizgi),
                               ListTile(
                                 leading: Icon(Icons.help_outline_rounded, color: r.ikonAna),

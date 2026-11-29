@@ -14,6 +14,7 @@ import 'screens/siniflar_ekrani.dart';
 import 'screens/tanitim_ekrani.dart';
 import 'services/analytics_service.dart';
 import 'services/firestore_service.dart';
+import 'services/alarm_servisi.dart' show BildirimTercihi;
 import 'services/demo_modu.dart';
 import 'services/mac_durumu.dart';
 import 'services/sifreleme_service.dart';
@@ -28,6 +29,7 @@ void main() async {
   await initializeDateFormatting('tr');
   await TemaTercihi.yukle();
   await DemoModu.yukle();
+  await BildirimTercihi.yukle();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // Çevrimdışı önbellek: spor salonunda internet gidince liste ve yoklama
   // önbellekten gelsin, yazmalar kuyruğa girip bağlanınca gitsin. Kapalıyken

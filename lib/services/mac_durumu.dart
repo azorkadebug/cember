@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ogrenci.dart';
 import '../screens/skor_ekrani.dart';
 import 'alarm_servisi.dart';
+import 'demo_modu.dart';
 import 'firestore_service.dart';
 
 /// Skor ekranındaki 2 dakikalık molanın kaydı: hangi takımdan hangi oyuncu,
@@ -43,7 +44,12 @@ class MacMolasi {
 class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   static final MacDurumu _instance = MacDurumu._();
   factory MacDurumu() => _instance;
-  MacDurumu._();
+  MacDurumu._() {
+    // Demo modu ya da "bildirimde ad" değişince kurulu bildirimin metni de
+    // değişsin: demo açılınca kilit ekranında gerçek ad kalıyordu.
+    DemoModu.durum.addListener(_alarmlariEsitle);
+    BildirimTercihi.adGoster.addListener(_alarmlariEsitle);
+  }
 
   static const String _anahtarOnEki = 'aktif_mac';
 
@@ -245,7 +251,10 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) kontrolEt();
+    if (state == AppLifecycleState.resumed) {
+      kontrolEt();
+      unawaited(AlarmServisi.teslimEdilenleriTemizle());
+    }
   }
 
   void _degisti() {
@@ -305,33 +314,107 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     molaKaldir(m);
     final takimlar = _takimlar;
     if (takimlar == null || m.takimIndex >= takimlar.length) return;
-    final takim = takimlar[m.takimIndex];
-    final oyuncu = takim.oyuncular.where((o) => o.id == m.oyuncuId).firstOrNull;
-    if (oyuncu == null) return;
+    final bulunan = _oyuncuBul(takimlar, m);
+    if (bulunan == null) return;
+    final (takim, oyuncu) = bulunan;
     if (uygulamaIciSesGerekir(m.bitis)) molaSesiCal();
     molaBittiDuyuru?.call(takim.renkAdi, oyuncu);
   }
 
   /// Telefonun çalacağı alarmlar: çalışan süre ve süren molalar. Bildirim
-  /// kilit ekranında görünür; öğrenci adı yazılmaz (bkz. AlarmServisi).
+  /// kilit ekranında görünür; öğrenci adı yalnız ad + soyadın baş harfi
+  /// (bkz. AlarmServisi). Süre bildirimi o anki skorla kurulur; skor her
+  /// değiştiğinde kaydet() yeniden eşitler.
   List<PlanliAlarm> planliAlarmlar() {
     final takimlar = _takimlar;
     if (takimlar == null) return const [];
     return [
       if (_bitis != null)
         PlanliAlarm(
-            id: 'sure', zaman: _bitis!, baslik: 'Süre bitti', govde: 'Maç süresi doldu.', ses: 'sure_bitti.wav'),
-      for (final m in _molalar)
-        PlanliAlarm(
-          id: 'mola_${m.oyuncuId}',
-          zaman: m.bitis,
-          baslik: 'Mola bitti',
-          ses: 'mola_bitti.wav',
-          govde: m.takimIndex < takimlar.length && takimlar[m.takimIndex].renkAdi.isNotEmpty
-              ? '${takimlar[m.takimIndex].renkAdi} takımındaki oyuncu oyuna dönebilir.'
-              : 'Moladaki oyuncu oyuna dönebilir.',
-        ),
+            id: 'sure', zaman: _bitis!, baslik: 'Süre bitti', govde: sonucMetni(takimlar), ses: 'sure_bitti.wav'),
+      for (final m in _molalar) _molaAlarmi(m, takimlar),
     ];
+  }
+
+  /// Moladaki oyuncu ve ŞU ANKİ takımı. Mola sürerken başka takıma
+  /// sürüklenebiliyor; yalnız kaydedilen takımda arayınca ad kayboluyor,
+  /// renk yanlış çıkıyordu (denetim 2026-11-28).
+  static (TakimBilgi, Ogrenci)? _oyuncuBul(List<TakimBilgi> takimlar, MacMolasi m) {
+    final sira = [
+      if (m.takimIndex < takimlar.length) takimlar[m.takimIndex],
+      for (var i = 0; i < takimlar.length; i++)
+        if (i != m.takimIndex) takimlar[i],
+    ];
+    for (final t in sira) {
+      final o = t.oyuncular.where((o) => o.id == m.oyuncuId).firstOrNull;
+      if (o != null) return (t, o);
+    }
+    return null;
+  }
+
+  PlanliAlarm _molaAlarmi(MacMolasi m, List<TakimBilgi> takimlar) {
+    final bulunan = _oyuncuBul(takimlar, m);
+    final takim = bulunan?.$1 ?? (m.takimIndex < takimlar.length ? takimlar[m.takimIndex] : null);
+    final oyuncu = BildirimTercihi.adGoster.value ? bulunan?.$2 : null;
+    final renk = takim != null && takim.renkAdi.isNotEmpty ? takim.renkAdi : null;
+    final String govde;
+    if (oyuncu != null) {
+      govde = '${kisaAd(oyuncu.gorunenAd)}${renk != null ? ' ($renk)' : ''} oyuna dönebilir.';
+    } else if (renk != null) {
+      govde = '$renk takımındaki oyuncu oyuna dönebilir.';
+    } else {
+      govde = 'Moladaki oyuncu oyuna dönebilir.';
+    }
+    return PlanliAlarm(id: 'mola_${m.oyuncuId}', zaman: m.bitis, baslik: 'Mola bitti', ses: 'mola_bitti.wav', govde: govde);
+  }
+
+  /// Kilit ekranı için: "Ayşe Nur Kaya" → "Ayşe Nur K.". Harf içermeyen
+  /// sondaki parçalar ("(2)", "12") atlanır; tek kelimeyse aynen.
+  @visibleForTesting
+  static String kisaAd(String tamAd) {
+    final harfli = RegExp(r'\p{L}', unicode: true);
+    final parcalar = tamAd.trim().split(RegExp(r'\s+')).where((p) => harfli.hasMatch(p)).toList();
+    if (parcalar.isEmpty) return tamAd.trim();
+    if (parcalar.length < 2) return parcalar.single;
+    final soyad = parcalar.removeLast();
+    final harf = harfli.firstMatch(soyad)!.group(0)!;
+    return '${parcalar.join(' ')} $harf.';
+  }
+
+  /// Süre bitince başta olan takım(lar). Tek takımlı maçta ya da herkes
+  /// eşitse boş (kazanan yok).
+  static List<TakimBilgi> ondekiler(List<TakimBilgi> takimlar) {
+    if (takimlar.length < 2) return const [];
+    final enYuksek = takimlar.map((t) => t.skor).reduce((a, b) => a > b ? a : b);
+    final onde = takimlar.where((t) => t.skor == enYuksek).toList();
+    return onde.length == takimlar.length ? const [] : onde;
+  }
+
+  /// "Turbo Tavşanlar kazandı!", "Berabere!", "Turbo Tavşanlar ve Uçan
+  /// Filler berabere!"; tek takımlı maçta null. Takım ADI (komik ad) yazılır,
+  /// yoksa forma rengi (Sabri 2026-11-28: "kazanan takımın ismini söylesin").
+  static String? sonucBasligi(List<TakimBilgi> takimlar) {
+    if (takimlar.length < 2) return null;
+    String ad(TakimBilgi t) => t.isim.isNotEmpty
+        ? t.isim
+        : t.renkAdi.isNotEmpty
+            ? t.renkAdi
+            : 'Takım ${takimlar.indexOf(t) + 1}';
+    final onde = ondekiler(takimlar);
+    if (onde.isEmpty) return 'Berabere!';
+    if (onde.length == 1) return '${ad(onde.single)} kazandı!';
+    final adlar = onde.map(ad).toList();
+    return '${adlar.sublist(0, adlar.length - 1).join(', ')} ve ${adlar.last} berabere!';
+  }
+
+  /// Süre bitti bildiriminin metni: kazanan (ya da berabere) + forma
+  /// renkleriyle skor. "Turbo Tavşanlar kazandı! Kırmızı 5 – Mavi 3".
+  @visibleForTesting
+  static String sonucMetni(List<TakimBilgi> takimlar) {
+    if (takimlar.isEmpty) return 'Maç süresi doldu.';
+    String renk(TakimBilgi t) => t.renkAdi.isNotEmpty ? t.renkAdi : t.isim;
+    final skorlar = takimlar.map((t) => '${renk(t)} ${t.skor}').join(' – ');
+    return '${sonucBasligi(takimlar) ?? 'Maç süresi doldu.'} $skorlar';
   }
 
   void _alarmlariEsitle() => unawaited(AlarmServisi.esitle(planliAlarmlar()));
@@ -378,6 +461,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   void macBitir() {
     _bellegiSifirla();
     _alarmlariEsitle();
+    unawaited(AlarmServisi.teslimEdilenleriTemizle());
     _temizle();
     notifyListeners();
   }

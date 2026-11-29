@@ -17,16 +17,18 @@ var alarmSayisi = 0;
 var molaSesiSayisi = 0;
 final gonderilenler = <List<Map<String, Object>>>[];
 String yerelYanit = 'bildirim';
+var temizlemeSayisi = 0;
 final duyurular = <String>[];
 
 final _ayse = Ogrenci(id: 'a1', ad: 'Ayşe', isMale: false);
 final _ali = Ogrenci(id: 'a2', ad: 'Ali');
+final _zeynep = Ogrenci(id: 'a3', ad: 'Zeynep Nur Kaya', isMale: false);
 
 MacDurumu _mac() {
   MacDurumu.kullaniciAyarla('uid_1');
   final m = MacDurumu();
   m.macBaslat('s1', [
-    TakimBilgi(isim: 'A', renkAdi: 'Kırmızı', renk: Colors.red, oyuncular: [_ayse, _ali], kaptan: _ayse),
+    TakimBilgi(isim: 'A', renkAdi: 'Kırmızı', renk: Colors.red, oyuncular: [_ayse, _ali, _zeynep], kaptan: _ayse),
   ]);
   return m;
 }
@@ -63,6 +65,9 @@ void main() {
     MacDurumu.skorEkraniSayisi = 0;
     duyurular.clear();
     MacDurumu.molaBittiDuyuru = (renk, o) => duyurular.add('$renk:${o.ad}');
+    BildirimTercihi.adGoster.value = false;
+    temizlemeSayisi = 0;
+    AlarmServisi.temizleGonder = () async => temizlemeSayisi++;
   });
 
   tearDown(() async {
@@ -71,17 +76,103 @@ void main() {
     AlarmServisi.sifirla();
   });
 
-  group('Telefona kurulan alarmlar', () {
-    test('mola eklenince alarm kurulur; metinde öğrenci adı YOK, takım rengi var', () async {
+  group('Bildirim metinleri', () {
+    TakimBilgi t(String renk, int skor, [String isim = '']) =>
+        TakimBilgi(isim: isim, renkAdi: renk, renk: Colors.red, oyuncular: const [], skor: skor);
+
+    test('kısa ad', () {
+      expect(MacDurumu.kisaAd('Ayşe'), 'Ayşe');
+      expect(MacDurumu.kisaAd('Ali Yılmaz'), 'Ali Y.');
+      expect(MacDurumu.kisaAd(' Zeynep  Nur Kaya '), 'Zeynep Nur K.');
+      expect(MacDurumu.kisaAd('Ece Şahin'), 'Ece Ş.');
+      expect(MacDurumu.kisaAd('Ali Can (2)'), 'Ali C.');
+      expect(MacDurumu.kisaAd('Ali 12'), 'Ali');
+    });
+
+    test('ad ve renk boşsa "Takım N"', () {
+      expect(MacDurumu.sonucBasligi([t('', 3), t('', 1)]), 'Takım 1 kazandı!');
+    });
+
+    test('kazanan takımın adı, berabere, 3+ takım', () {
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 5, 'Turbo Tavşanlar'), t('Mavi', 3, 'Uçan Filler')]),
+          'Turbo Tavşanlar kazandı! Kırmızı 5 – Mavi 3');
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 2), t('Mavi', 4)]), 'Mavi kazandı! Kırmızı 2 – Mavi 4');
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 2, 'A'), t('Mavi', 2, 'B')]), 'Berabere! Kırmızı 2 – Mavi 2');
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 4, 'A'), t('Mavi', 4, 'B'), t('Sarı', 1, 'C')]),
+          'A ve B berabere! Kırmızı 4 – Mavi 4 – Sarı 1');
+      expect(MacDurumu.sonucMetni([t('Kırmızı', 1, 'A'), t('Mavi', 3, 'B'), t('Sarı', 2, 'C')]),
+          'B kazandı! Kırmızı 1 – Mavi 3 – Sarı 2');
+    });
+
+    test('skor değişince süre bildirimi yeni metinle yeniden gönderilir', () async {
       final m = _mac();
-      m.molaEkle(0, 'a1');
+      m.sureAyarla(300);
+      m.baslat();
+      await _bekle();
+      expect(gonderilenler.last.single['govde'], 'Maç süresi doldu. Kırmızı 0');
+      m.takimlar![0].skor = 3;
+      await m.kaydet();
+      await _bekle();
+      expect(gonderilenler.last.single['govde'], 'Maç süresi doldu. Kırmızı 3');
+    });
+  });
+
+  group('Telefona kurulan alarmlar', () {
+    test('mola sürerken başka takıma sürüklenen oyuncu: yeni takımın rengi ve adı', () async {
+      BildirimTercihi.adGoster.value = true;
+      MacDurumu.kullaniciAyarla('uid_1');
+      final m = MacDurumu();
+      final mavi = TakimBilgi(isim: 'B', renkAdi: 'Mavi', renk: Colors.blue, oyuncular: []);
+      m.macBaslat('s1', [
+        TakimBilgi(isim: 'A', renkAdi: 'Kırmızı', renk: Colors.red, oyuncular: [_ayse, _ali, _zeynep]),
+        mavi,
+      ]);
+      m.molaEkle(0, 'a3');
+      m.takimlar![0].oyuncular.remove(_zeynep);
+      mavi.oyuncular.add(_zeynep);
+      await m.kaydet();
+      await _bekle();
+      expect(gonderilenler.last.single['govde'], 'Zeynep Nur K. (Mavi) oyuna dönebilir.');
+    });
+
+    test('ayar ya da demo modu değişince bildirim metni hemen yenilenir', () async {
+      final m = _mac();
+      m.molaEkle(0, 'a3');
+      await _bekle();
+      expect(gonderilenler.last.single['govde'], contains('Kırmızı takımındaki'));
+      BildirimTercihi.adGoster.value = true;
+      await _bekle();
+      expect(gonderilenler.last.single['govde'], startsWith('Zeynep Nur K.'));
+    });
+
+    test('maç bitince ve uygulama öne gelince çalmış bildirimler silinir', () async {
+      final m = _mac();
+      m.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await _bekle();
+      expect(temizlemeSayisi, 1);
+      m.macBitir();
+      await _bekle();
+      expect(temizlemeSayisi, 2);
+    });
+
+    test('varsayılan: mola bildiriminde AD YOK, yalnız takım rengi', () async {
+      final m = _mac();
+      m.molaEkle(0, 'a3');
+      await _bekle();
+      expect(gonderilenler.last.single['govde'], 'Kırmızı takımındaki oyuncu oyuna dönebilir.');
+    });
+
+    test('ayar açıkken: ad + soyadın baş harfi ve takım rengi var, tam ad YOK', () async {
+      BildirimTercihi.adGoster.value = true;
+      final m = _mac();
+      m.molaEkle(0, 'a3');
       await _bekle();
       final mola = gonderilenler.last.single;
-      expect(mola['id'], 'mola_a1');
+      expect(mola['id'], 'mola_a3');
       expect(mola['baslik'], 'Mola bitti');
       expect(mola['ses'], 'mola_bitti.wav');
-      expect(mola['govde'], contains('Kırmızı'));
-      expect(mola['govde'], isNot(contains('Ayşe')));
+      expect(mola['govde'], 'Zeynep Nur K. (Kırmızı) oyuna dönebilir.');
+      expect(mola['govde'], isNot(contains('Kaya')));
       expect(mola['zaman'], simdi.add(const Duration(seconds: 120)).millisecondsSinceEpoch);
     });
 
