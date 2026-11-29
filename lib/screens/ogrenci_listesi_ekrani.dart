@@ -32,53 +32,68 @@ import 'kontrol_kalemleri_ekrani.dart';
 import 'kura_ekrani.dart';
 import 'gecen_yildan_ekle_ekrani.dart';
 
-// Rastgele takım adları: yalnız Türkçe, ortaokul mizahı (Sabri, 2026-10-04:
-// İngilizce olanlar — FC, United, Lag, AFK, WiFi… — çıkarıldı). Kimseyi
-// etiketlemeyen, kaba olmayan absürtler; denetim #4'te ayıklananlar geri
-// gelmesin (Sus Len, Biber Gazı Spor, taraftar göndermeleri…).
+// Rastgele takım adları: yalnız Türkçe, ilkokul/ortaokul çocuğunun hemen
+// anlayıp güleceği, ENERJİK adlar (Sabri, 2026-11-28: "Türev Canavarları"nı
+// 5. sınıf anlamıyor, "Yoklama Ustaları" komik değil — ders/matematik
+// esprileri, öğretmen gözünden "tembel öğrenci" şakaları ve uykulu/perişan
+// adlar çıkarıldı). Önceki kurallar sürüyor: İngilizce yok (2026-10-04),
+// kimseyi etiketleyen, kaba, mafya/çete-suç ya da taraftar göndermesi yok
+// (denetim #4: Sus Len, Biber Gazı Spor…). 2026-11-29 denetimi: kulüp/-spor
+// adları, afet (deprem, tsunami), silah/patlayıcı (dinamit, torpido, ışın
+// kılıcı), siyasi çağrışım (Reis), alaycı nidalar, kişi adıyla başlayanlar
+// (Volkan) çıktı; "Roket" 6'dan 3'e indi; en çok ~20 karakter.
 const List<String> _takimIsimHavuzu = [
-  // Kantin & yemek
-  "Tost Mafyası", "Ayran Kardeşliği", "Simit Karteli", "Poğaça Operasyonu",
-  "Kantin Korsanları", "Çikolata Çetesi", "Kraker Komandoları", "Cips Fırtınası",
-  "Susamlı Şimşekler", "Ketçap Canavarları", "Uçan Lahmacunlar", "Galaktik Börekler",
-  "Patlayan Mısırlar", "Kozmik Köfteciler", "Turşu Yıldızları", "Dinamit Domatesler",
-  "Kaptan Patlıcan", "Kızgın Bamyalar", "Fırtınalı Fasulyeler", "Hızlı Hıyarlar",
-  "Şaşkın Şalgamlar", "Gizemli Gofretler", "Fırıldak Fındıklar", "Zıpzıp Zerdeçallar",
-  "Lazerli Lokumlar", "Uçan Köfteler", "Pilav Üstü Kahramanlar", "Mercimek Muhafızları",
-  "Sucuklu Yumurta Birliği", "Kaşık Düşmanları", "Çorba Savaşçıları", "Pişmaniye Paşaları",
-  // Okul & ders
-  "Teneffüs Kaplanları", "Teneffüs Tayfası", "Ödev Avcıları", "Zil Korsanları",
-  "Silgi Savaşçıları", "Uçan Tebeşirler", "Dev Cetvel", "Defter Ejderhaları",
-  "Çılgın Silgiler", "Kalemtıraş Kardeşliği", "Kozmik Kalemtıraşlar", "Kayıp Kalem Uçları",
-  "Sıra Arkası Spor", "Yoklama Ustaları", "Beslenme Çantası Birliği", "Kırmızı Kalem Korkusu",
-  "Pisagor Çetesi", "Bölen Bulunmaz", "Kesirli Kahramanlar", "Virgülden Sonrası",
-  "Türev Canavarları", "X'i Bulanlar", "Çarpım Tablosu Çetesi", "Pi Sayısı Takımı",
-  // Sınıf içi klasikler
-  "Son Sıra Kulübü", "Geç Kalanlar Birliği", "Unuttum Spor", "Ders Bitti Spor",
-  "Pardon Hocam", "Ben Yapmadım Spor", "Beş Dakika Daha", "Zil Çalsın Yeter",
-  "Tahtaya Kalkmam", "Hocam Bir Soru", "Kalem Ödünç Alanlar", "Yarın Getiririm",
-  "Defterim Evde Kaldı", "Sessiz Sınıf", "Parmak Kaldıranlar",
+  // Hız & güç
+  "Turbo Tavşanlar", "Şimşek Ayaklar", "Roket Kirpiler", "Jet Kaplumbağalar",
+  "Fırtına Kartalları", "Yıldırım Çitaları", "Kasırga Kaplanları", "Fokur Fokur Kazanlar",
+  "Ateş Topları", "Meteor Yağmuru", "Kuyruklu Yıldızlar", "Süpernova",
+  "Hortum Takımı", "Gök Gürültüsü", "Şelale Takımı", "Kahkaha Dalgası",
+  "Şimşek Şemsiyeler", "Kar Topu Ordusu", "Buz Kırıcılar", "Lav Lambaları",
+  "Rüzgar Gibi Geçenler", "Sesten Hızlı Sincaplar", "Işık Hızı", "Ay Yürüyüşçüleri",
+  // Ses efektli
+  "Vınnn Takımı", "Bum Bum Takımı", "Zıp Zıp Kurbağalar", "Hop Hop Kangurular",
+  "Gümbür Gümbür", "Vız Vız Arılar", "Pat Pat Patatesler", "Hoppala Takımı",
+  "Fır Fır Fırıldaklar", "Şak Şak Yengeçler", "Tak Tak Ağaçkakanlar", "Zınk Takımı",
   // Absürt hayvanlar
-  "Korsan Papağanlar", "Viking Kedileri", "Şimşek Hamsterlar", "Perişan Penguenler",
-  "Sesten Hızlı Sincaplar", "Panik Ahtapotlar", "Halaycı Arılar", "Roketli Salyangozlar",
-  "Karambol Kedileri", "Torpido Tilkileri", "Roket Tavukları", "Lazer Koyunları",
-  "Bumerang Balıkları", "Dalgalı Tavşanlar", "Atom Karıncaları", "Kızgın Flamingolar",
-  "Parkurcu Pandalar", "Göbek Atan Yunuslar", "Uykucu Kaplumbağalar", "Hapşıran Zürafalar",
-  "Kaykaycı Kirpiler", "Gözlüklü Baykuşlar", "Davulcu Ördekler", "Mırmır Aslanlar",
-  // Absürt eşya & doğa
-  "Çaydanlık Kardeşliği", "Ejder Çorapları", "Gizli Ajanlar", "Gök Gürültüsü Takımı",
-  "Buldozer Kelebekler", "Sihirli Noktalar", "Nükleer Cevizler", "Dalga Delileri",
-  "Yıkılmaz Yumurtalar", "Uçan Halıcılar", "Fırtına Fıstıkları", "Yanan Buzlar",
-  "Demir Elmalar", "Altın Sakızlar", "Elmas Dirsekler", "Atomik Ayakkabılar",
-  "Yağmur Botları", "Hortum Takımı", "Kar Topu Ordusu", "Şimşek Şemsiyeler",
-  // Epik & komik
-  "Meşhur Patatesler", "Efsane Peçeteler", "Korkusuz Krakerler", "Asi Kurabiyeler",
-  "Efsane Çocuklar", "Aynen Öyle Takımı", "Tamamdır Reis", "Yok Artık",
-  "Valla Olmaz", "Hadi Canım", "Kimse Bizi Tutamaz", "Bugün Bizim Günümüz",
-  // Süper kahraman & çakma spor
-  "Kaptan Kek", "Süper Simit", "Işın Kılıçlı Kalemler", "Radyoaktif Silgiler",
-  "Pelerinli Pankekler", "Görünmez Çantalar",
-  "Real Mısır", "Barçelona Börek", "Mantıspor", "Lahmacunspor",
+  "Korsan Papağanlar", "Viking Kedileri", "Şimşek Hamsterlar", "Panik Ahtapotlar",
+  "Halaycı Arılar", "Roketli Salyangozlar", "Tıpış Tıpış Tilkiler", "Taklacı Tavuklar",
+  "Lazer Koyunları", "Bumerang Balıkları", "Çılgın Karıncalar", "Patenci Flamingolar",
+  "Parkurcu Pandalar", "Göbek Atan Yunuslar", "Hapşıran Zürafalar", "Kaykaycı Kirpiler",
+  "Gözlüklü Baykuşlar", "Davulcu Ördekler", "Karateci Kediler", "Dansçı Ahtapotlar",
+  "Ninja Penguenler", "Gitarcı Goriller", "Süper Salyangozlar", "Pelerinli Pandalar",
+  "Uçan Filler", "Dans Eden Develer", "Paraşütçü Pelikanlar", "Sörfçü Sincaplar",
+  "Kahkahacı Sırtlanlar", "Disko Dinozorlar", "Roller Ayılar", "Zıplayan Zebralar",
+  // Yemekli & komik
+  "Uçan Lahmacunlar", "Galaktik Börekler", "Patlayan Mısırlar", "Kozmik Köfteciler",
+  "Kıpır Domatesler", "Kaptan Patlıcan", "Kızgın Bamyalar", "Fırtınalı Fasulyeler",
+  "Hızlı Hıyarlar", "Lazerli Lokumlar", "Cips Fırtınası", "Çikolata Şelalesi",
+  "Susamlı Şimşekler", "Ketçap Canavarları", "Kantin Korsanları", "Kraker Komandoları",
+  "Turşu Yıldızları", "Gizemli Gofretler", "Fırıldak Fındıklar", "Uçan Köfteler",
+  "Pilav Kahramanları", "Çorba Savaşçıları", "Pişmaniye Paşaları", "Ayran Fırtınası",
+  "Pofuduk Poğaçalar", "Fırlayan Tostlar", "Uzaylı Patatesler", "Karpuz Kayıkları",
+  "Dondurma Dalgası", "Kıtır Kurabiyeler", "Hulahoplu Horozlar", "Sakız Balonu",
+  // Okul & teneffüs (hepsi tanıdık eşya)
+  "Teneffüs Kaplanları", "Teneffüs Tayfası", "Zil Korsanları", "Silgi Savaşçıları",
+  "Uçan Tebeşirler", "Defter Ejderhaları", "Çılgın Silgiler", "Kozmik Kalemtıraşlar",
+  "Işıklı Kalemler", "Seksekçi Serçeler", "Roket Kalemler", "Uçan Çantalar",
+  "Beslenme Tayfası", "Zil Çaldı Koşun", "Pelerinli Cetveller", "Saklambaç Kralları",
+  // Süper kahraman & epik
+  "Kaptan Kek", "Süper Simit", "Pelerinli Pankekler", "Efsane Çocuklar",
+  "Durdurulamazlar", "Yenilmezler Takımı", "Kimse Bizi Tutamaz", "Bugün Bizim Günümüz",
+  "Altın Ayaklar", "Elmas Dirsekler", "Atomik Ayakkabılar", "Demir Elmalar",
+  "Gol Makineleri", "Süper Yıldızlar", "Şampiyonlar Takımı", "Gizli Ajanlar",
+  "Yıkılmaz Yumurtalar", "Ejder Çorapları", "Sabun Köpükleri", "Uçan Halıcılar",
+  // Neşeli nidalar
+  "Vay Canına", "Haydi Bakalım", "Tam İsabet", "Tamamdır Kaptan",
+  // Yemekli (eski çakma spor yerine)
+  "Közde Mısırlar", "Bıcır Börekler", "Minik Mantılar", "Limonlu Lahmacunlar", "Tostçu Timsahlar", "Simitçi Martılar",
+  // Fable önerileri (2026-11-29): yansımalı, hareketli hayvan, uzay, oyun
+  "Pıtır Pıtır Pumalar", "Cıvıl Civcivler", "Lıkır Lıkır Lamalar", "Çıt Çıt Çekirgeler",
+  "Şıpır Şıpır Samurlar", "İp Atlayan Ayılar", "Şarkıcı Şempanzeler", "Kayakçı Kunduzlar",
+  "Bisikletli Balinalar", "Islıkçı Istakozlar", "Misketçi Maymunlar", "Gezegen Gezginleri",
+  "Kutup Işıkları", "Halkalı Satürnler", "Samanyolu Kâşifleri", "Gökkuşağı Kuşları",
+  "Topaç Tayfası", "Yoyo Yıldızları", "Ebelemece Ekibi", "Uçurtma Takımı",
+  "Salıncak Sultanları", "Kaydırakçılar",
 ];
 
 class OgrenciListesiEkrani extends StatefulWidget {
