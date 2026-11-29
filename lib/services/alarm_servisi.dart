@@ -1,6 +1,31 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// "Mola bildiriminde öğrenci adı" tercihi (Profil → Uygulama). Varsayılan
+/// KAPALI: App Store'daki her öğretmen için kilit ekranında ad çıkması
+/// bilinçli bir seçim olsun (Sabri, 2026-11-29). Cihazda saklanır.
+class BildirimTercihi {
+  BildirimTercihi._();
+  static const _anahtar = 'bildirimde_ogrenci_adi';
+  static final ValueNotifier<bool> adGoster = ValueNotifier(false);
+
+  static Future<void> yukle() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      adGoster.value = p.getBool(_anahtar) ?? false;
+    } catch (_) {}
+  }
+
+  static Future<void> ayarla(bool v) async {
+    adGoster.value = v;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(_anahtar, v);
+    } catch (_) {}
+  }
+}
 
 /// Telefonun kendisinin çalacağı bir alarm: maç süresi ya da oyuncu molası.
 @immutable
@@ -64,9 +89,11 @@ enum AlarmYolu {
 /// gerektirmez; uygulama yeniden açılınca kalan eski alarmlar da temizlenir.
 ///
 /// MAHREMİYET: bildirim kilit ekranında görünür, öğrencilerin önünde
-/// açılabilir. Bu yüzden öğrencinin tam adı YAZILMAZ: yalnız ad + soyadın
-/// baş harfi ("Ayşe K.") ve takım rengi (Sabri'nin kararı, 2026-11-28;
-/// önceden hiç ad yazılmıyordu, sahada kimin döneceği anlaşılmıyordu).
+/// açılabilir. Öğrencinin tam adı ASLA yazılmaz. Varsayılan yalnız takım
+/// rengi; öğretmen [BildirimTercihi.adGoster]'i açarsa ad + soyadın baş
+/// harfi ("Ayşe K."). Teslim edilmiş bildirimler uygulama öne gelince ve maç
+/// bitince Bildirim Merkezi'nden silinir ([teslimEdilenleriTemizle]) ki ad
+/// dersten sonra telefonda kalmasın (denetim 2026-11-28).
 class AlarmServisi {
   AlarmServisi._();
 
@@ -92,6 +119,22 @@ class AlarmServisi {
 
   static Future<String?> _varsayilanGonder(List<Map<String, Object>> alarmlar) =>
       _kanal.invokeMethod<String>('esitle', {'alarmlar': alarmlar});
+
+  /// Teslim edilmiş (çalmış) Çember bildirimlerini siler; testte sahtesi.
+  @visibleForTesting
+  static Future<void> Function() temizleGonder = _varsayilanTemizle;
+  static Future<void> _varsayilanTemizle() => _kanal.invokeMethod<void>('temizle');
+
+  /// Bildirim Merkezi'nde kalmış mola/süre bildirimlerini siler (uygulama
+  /// öne gelince, maç bitince). Hata uygulamayı durdurmaz.
+  static Future<void> teslimEdilenleriTemizle() async {
+    if (!destekleniyor()) return;
+    try {
+      await temizleGonder();
+    } catch (e) {
+      debugPrint('AlarmServisi temizle: $e');
+    }
+  }
 
   /// İstenen alarm listesini telefona bildirir. Liste son gönderilenle
   /// aynıysa bir şey yapmaz. Çağrılar sırayla gider; hata uygulamayı
@@ -124,6 +167,7 @@ class AlarmServisi {
     _yol = AlarmYolu.yok;
     _sira = Future.value();
     gonder = _varsayilanGonder;
+    temizleGonder = _varsayilanTemizle;
     destekleniyor = () => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   }
 }

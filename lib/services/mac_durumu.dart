@@ -4,11 +4,12 @@ import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show WidgetsBinding, WidgetsBindingObserver, AppLifecycleState, StringCharacters;
+import 'package:flutter/widgets.dart' show WidgetsBinding, WidgetsBindingObserver, AppLifecycleState;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ogrenci.dart';
 import '../screens/skor_ekrani.dart';
 import 'alarm_servisi.dart';
+import 'demo_modu.dart';
 import 'firestore_service.dart';
 
 /// Skor ekranındaki 2 dakikalık molanın kaydı: hangi takımdan hangi oyuncu,
@@ -43,7 +44,12 @@ class MacMolasi {
 class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   static final MacDurumu _instance = MacDurumu._();
   factory MacDurumu() => _instance;
-  MacDurumu._();
+  MacDurumu._() {
+    // Demo modu ya da "bildirimde ad" değişince kurulu bildirimin metni de
+    // değişsin: demo açılınca kilit ekranında gerçek ad kalıyordu.
+    DemoModu.durum.addListener(_alarmlariEsitle);
+    BildirimTercihi.adGoster.addListener(_alarmlariEsitle);
+  }
 
   static const String _anahtarOnEki = 'aktif_mac';
 
@@ -245,7 +251,10 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) kontrolEt();
+    if (state == AppLifecycleState.resumed) {
+      kontrolEt();
+      unawaited(AlarmServisi.teslimEdilenleriTemizle());
+    }
   }
 
   void _degisti() {
@@ -305,9 +314,9 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     molaKaldir(m);
     final takimlar = _takimlar;
     if (takimlar == null || m.takimIndex >= takimlar.length) return;
-    final takim = takimlar[m.takimIndex];
-    final oyuncu = takim.oyuncular.where((o) => o.id == m.oyuncuId).firstOrNull;
-    if (oyuncu == null) return;
+    final bulunan = _oyuncuBul(takimlar, m);
+    if (bulunan == null) return;
+    final (takim, oyuncu) = bulunan;
     if (uygulamaIciSesGerekir(m.bitis)) molaSesiCal();
     molaBittiDuyuru?.call(takim.renkAdi, oyuncu);
   }
@@ -327,9 +336,26 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     ];
   }
 
+  /// Moladaki oyuncu ve ŞU ANKİ takımı. Mola sürerken başka takıma
+  /// sürüklenebiliyor; yalnız kaydedilen takımda arayınca ad kayboluyor,
+  /// renk yanlış çıkıyordu (denetim 2026-11-28).
+  static (TakimBilgi, Ogrenci)? _oyuncuBul(List<TakimBilgi> takimlar, MacMolasi m) {
+    final sira = [
+      if (m.takimIndex < takimlar.length) takimlar[m.takimIndex],
+      for (var i = 0; i < takimlar.length; i++)
+        if (i != m.takimIndex) takimlar[i],
+    ];
+    for (final t in sira) {
+      final o = t.oyuncular.where((o) => o.id == m.oyuncuId).firstOrNull;
+      if (o != null) return (t, o);
+    }
+    return null;
+  }
+
   PlanliAlarm _molaAlarmi(MacMolasi m, List<TakimBilgi> takimlar) {
-    final takim = m.takimIndex < takimlar.length ? takimlar[m.takimIndex] : null;
-    final oyuncu = takim?.oyuncular.where((o) => o.id == m.oyuncuId).firstOrNull;
+    final bulunan = _oyuncuBul(takimlar, m);
+    final takim = bulunan?.$1 ?? (m.takimIndex < takimlar.length ? takimlar[m.takimIndex] : null);
+    final oyuncu = BildirimTercihi.adGoster.value ? bulunan?.$2 : null;
     final renk = takim != null && takim.renkAdi.isNotEmpty ? takim.renkAdi : null;
     final String govde;
     if (oyuncu != null) {
@@ -342,13 +368,17 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     return PlanliAlarm(id: 'mola_${m.oyuncuId}', zaman: m.bitis, baslik: 'Mola bitti', ses: 'mola_bitti.wav', govde: govde);
   }
 
-  /// Kilit ekranı için: "Ayşe Nur Kaya" → "Ayşe Nur K.". Tek kelimeyse aynen.
+  /// Kilit ekranı için: "Ayşe Nur Kaya" → "Ayşe Nur K.". Harf içermeyen
+  /// sondaki parçalar ("(2)", "12") atlanır; tek kelimeyse aynen.
   @visibleForTesting
   static String kisaAd(String tamAd) {
-    final parcalar = tamAd.trim().split(RegExp(r'\s+'));
-    if (parcalar.length < 2) return tamAd.trim();
+    final harfli = RegExp(r'\p{L}', unicode: true);
+    final parcalar = tamAd.trim().split(RegExp(r'\s+')).where((p) => harfli.hasMatch(p)).toList();
+    if (parcalar.isEmpty) return tamAd.trim();
+    if (parcalar.length < 2) return parcalar.single;
     final soyad = parcalar.removeLast();
-    return '${parcalar.join(' ')} ${soyad.characters.first}.';
+    final harf = harfli.firstMatch(soyad)!.group(0)!;
+    return '${parcalar.join(' ')} $harf.';
   }
 
   /// Süre bitince başta olan takım(lar). Tek takımlı maçta ya da herkes
@@ -365,7 +395,11 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   /// yoksa forma rengi (Sabri 2026-11-28: "kazanan takımın ismini söylesin").
   static String? sonucBasligi(List<TakimBilgi> takimlar) {
     if (takimlar.length < 2) return null;
-    String ad(TakimBilgi t) => t.isim.isNotEmpty ? t.isim : t.renkAdi;
+    String ad(TakimBilgi t) => t.isim.isNotEmpty
+        ? t.isim
+        : t.renkAdi.isNotEmpty
+            ? t.renkAdi
+            : 'Takım ${takimlar.indexOf(t) + 1}';
     final onde = ondekiler(takimlar);
     if (onde.isEmpty) return 'Berabere!';
     if (onde.length == 1) return '${ad(onde.single)} kazandı!';
@@ -427,6 +461,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   void macBitir() {
     _bellegiSifirla();
     _alarmlariEsitle();
+    unawaited(AlarmServisi.teslimEdilenleriTemizle());
     _temizle();
     notifyListeners();
   }

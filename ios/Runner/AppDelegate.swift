@@ -39,6 +39,16 @@ enum CemberAlarm {
   static func kaydet(_ messenger: FlutterBinaryMessenger) {
     let kanal = FlutterMethodChannel(name: "cember/alarm", binaryMessenger: messenger)
     kanal.setMethodCallHandler { call, result in
+      if call.method == "temizle" {
+        // Çalmış bildirimler Bildirim Merkezi'nde öğrenci adıyla kalmasın.
+        let merkez = UNUserNotificationCenter.current()
+        merkez.getDeliveredNotifications { teslim in
+          let kimlikler = teslim.map(\.request.identifier).filter { $0.hasPrefix(bildirimOnEki) }
+          if !kimlikler.isEmpty { merkez.removeDeliveredNotifications(withIdentifiers: kimlikler) }
+          DispatchQueue.main.async { result(nil) }
+        }
+        return
+      }
       guard call.method == "esitle" else {
         result(FlutterMethodNotImplemented)
         return

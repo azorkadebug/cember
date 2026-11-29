@@ -1222,46 +1222,48 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
             color: Color.lerp(const Color(0xFFB3261E), const Color(0xFFE53935), _pulseCtrl.value),
             child: InkWell(
               onTap: () { _pulseCtrl.reset(); setState(() => _alarmGoster = false); },
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              // Yatay küçük ekranda (SE, 375 px yükseklik) taşmasın.
+              child: LayoutBuilder(builder: (context, c) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: c.maxHeight, minWidth: c.maxWidth),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.alarm_rounded, color: Colors.white, size: 96),
                 const SizedBox(height: 16),
                 FittedBox(
                   child: Text('SÜRE BİTTİ',
                       style: TextStyle(fontFamily: AppTema.baslikFontu, color: Colors.white, fontSize: 72, fontWeight: FontWeight.w700, letterSpacing: 2)),
                 ),
+                // Renk noktası kaldırıldı: kırmızı takımda kırmızı zeminde
+                // boş halka gibi görünüyordu. Uzun ad/beraberlik FittedBox'la
+                // 12-14 px'e küçülüyordu → alt alta, en çok 3 satır.
                 if (MacDurumu.sonucBasligi(widget.takimlar) case final baslik?) ...[
                   const SizedBox(height: 14),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        for (final t in MacDurumu.ondekiler(widget.takimlar))
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: Container(
-                              width: 26, height: 26,
-                              decoration: BoxDecoration(
-                                  color: t.renk, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
-                            ),
-                          ),
-                        Text(baslik,
-                            style: TextStyle(
-                                fontFamily: AppTema.baslikFontu, color: Colors.white, fontSize: 40, fontWeight: FontWeight.w700)),
-                      ]),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(baslik,
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontFamily: AppTema.baslikFontu, color: Colors.white, fontSize: 36, fontWeight: FontWeight.w700, height: 1.15)),
                   ),
                 ],
                 const SizedBox(height: 12),
-                Text(
-                  widget.takimlar.map((t) => '${t.isim} ${t.skor}').join('   •   '),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white.withAlpha(230), fontSize: 22, fontWeight: FontWeight.w700),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    // Takım adı ortasından satır kırılmasın ("Roket / Kalemler 1").
+                    widget.takimlar.map((t) => '${t.isim} ${t.skor}'.replaceAll(' ', '\u00A0')).join('   •   '),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white.withAlpha(230), fontSize: 22, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 const SizedBox(height: 40),
                 // %70 beyaz 3,7:1'di (denetim #3).
                 const Text('Kapatmak için dokun', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
               ]),
+                ),
+              )),
             ),
           ),
         ),
@@ -1300,6 +1302,9 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
           kaynak.oyuncular.remove(details.data.ogrenci);
           t.oyuncular.add(details.data.ogrenci);
         });
+        // Kadro değişikliği kaydedilmiyordu: yeniden açılışta eski kadro
+        // geliyor, moladaki oyuncunun bildirimi eski takımı gösteriyordu.
+        MacDurumu().kaydet();
       },
       builder: (context, candidateData, rejectedData) {
         final uzerindeHover = candidateData.isNotEmpty;
