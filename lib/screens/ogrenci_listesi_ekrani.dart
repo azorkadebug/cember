@@ -207,6 +207,30 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     if (eski.sinifAd != widget.sinifAd && widget.sinifAd != null) _sinifAd = widget.sinifAd;
   }
 
+  Future<void> _kaptanSirasiniSifirla() async {
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Kaptan sırası sıfırlansın mı?'),
+        content: const Text('Bu sınıftaki herkesin kaptanlık sayısı 0 olur; sıra baştan başlar. '
+            'Yeni eğitim yılında sıra zaten kendiliğinden sıfırlanır.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sıfırla')),
+        ],
+      ),
+    );
+    if (onay != true || !mounted) return;
+    try {
+      await _db.kaptanSirasiniSifirla(widget.sinifId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kaptan sırası sıfırlandı.')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sıfırlanamadı: $e')));
+    }
+  }
+
   List<String> _rastgeleTakimIsimleri(int adet) {
     final havuz = [..._takimIsimHavuzu]..shuffle(_random);
     return havuz.take(adet).toList();
@@ -416,6 +440,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                       unawaited(_gecenYildanEkle());
                     case 'renkler':
                       _renkYonetimi();
+                    case 'kaptanSifirla':
+                      unawaited(_kaptanSirasiniSifirla());
                   }
                 },
                 itemBuilder: (_) => const [
@@ -449,6 +475,14 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.palette_outlined),
                       title: Text('Takım Renkleri'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'kaptanSifirla',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.star_outline_rounded),
+                      title: Text('Kaptan Sırasını Sıfırla'),
                     ),
                   ),
                 ],
@@ -1845,6 +1879,20 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                           child: Text('Çatışan elementler ayrı takıma, eşleşenler aynı takıma düşer.',
                               style: TextStyle(fontSize: 12, color: r.metinUcuncul)),
                         ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Row(children: [
+                            Icon(Icons.star_rounded, size: 18, color: r.uyari),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                  o.kaptanSayisi > 0
+                                      ? 'Bu yıl ${o.kaptanSayisi} kez kaptan oldu'
+                                      : 'Bu yıl henüz kaptan olmadı',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.metinIkincil)),
+                            ),
+                          ]),
+                        ),
 
                         // 5. Kimlik — en nadir değişen alanlar en altta.
                         bolumBasligi('BİLGİLER', ikon: Icons.badge_rounded),
@@ -2723,10 +2771,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       Color gorselRenk = _takimRenginiBul(takimRenkAdi);
       String komikIsim = takimIsimleri.length > i ? takimIsimleri[i] : "Bilinmeyen";
       final takim = takimlar[i];
-      Ogrenci? kaptan;
-      if (takim.isNotEmpty) {
-        kaptan = takim[Random().nextInt(takim.length)];
-      }
+      // Sıralı kaptanlık: eskiden tamamen rastgeleydi, aynı çocuk art arda
+      // kaptan oluyordu (Sabri, 2026-11-28).
+      final kaptan = Ogrenci.kaptanSec(takim, _random);
       takimBilgileri.add(TakimBilgi(
         isim: komikIsim, renkAdi: takimRenkAdi, renk: gorselRenk,
         oyuncular: takim, kaptan: kaptan,
@@ -2734,6 +2781,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     }
 
     unawaited(AnalyticsService.takimKuruldu(takimSayisi: secilenTakimSayisi, oyuncuSayisi: gelenler.length));
+    // Elle değiştirilirse atlanan öğrenci sıranın sonuna geçer (sayacı artmaz).
+    final otomatikKaptanlar = [for (final t in takimBilgileri) t.kaptan];
+    var baslatiliyor = false;
 
     showModalBottomSheet(
       barrierLabel: 'Kapat',
@@ -2741,7 +2791,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(), // kenarı içerik çiziyor
-      builder: (sheetCtx) => Container(
+      builder: (sheetCtx) => StatefulBuilder(builder: (sheetCtx, setSheet) => Container(
         height: MediaQuery.of(context).size.height * 0.88,
         decoration: BoxDecoration(
           color: sheetCtx.renk.sayfa,
@@ -2759,6 +2809,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     style: TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 26, fontWeight: FontWeight.w600)),
                 Text("${gelenler.length} öğrenci  •  $secilenTakimSayisi takım",
                     style: TextStyle(color: sheetCtx.renk.metinIkincil, fontWeight: FontWeight.w700)),
+                // ☆ tek başına keşfedilmiyordu (denetim 2026-11-28).
+                Text("★ kaptan · değiştirmek için isme dokun",
+                    style: TextStyle(color: sheetCtx.renk.metinIkincil, fontSize: 13)),
               ]),
               IconButton(
                 icon: Icon(Icons.refresh_rounded, color: sheetCtx.renk.metin, size: 28),
@@ -2787,7 +2840,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   runSpacing: 8,
                   children: [
                     for (final t in takimBilgileri)
-                      SizedBox(width: w, child: _dagilimKarti(t, efektifPuan)),
+                      SizedBox(
+                          width: w,
+                          child: _dagilimKarti(t, efektifPuan, kaptanYap: (o) => setSheet(() => t.kaptan = o))),
                   ],
                 );
               }),
@@ -2804,6 +2859,11 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 icon: const Icon(Icons.sports_rounded, size: 26),
                 label: const Text("Oyunu Başlat", style: TextStyle(fontSize: 20)),
                 onPressed: () async {
+                  // Çift dokunuşta iki onay penceresi açılıp kaptanlar iki
+                  // kez sayılabiliyordu (denetim 2026-11-28).
+                  if (baslatiliyor) return;
+                  baslatiliyor = true;
+                  try {
                   // Süren bir etkinlik varken onaysız üstüne yazılıyordu;
                   // Sınıflarım'daki "Etkinliği Bitir" ise onay istiyor (denetim O2).
                   if (MacDurumu().aktif) {
@@ -2826,6 +2886,16 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   }
                   Navigator.pop(sheetCtx);
                   MacDurumu().macBaslat(widget.sinifId, takimBilgileri);
+                  // Kaptanlık yalnız oyun başlayınca sayılır; Yeniden
+                  // Karıştır'da çekilen kaptanlar sayılmaz.
+                  unawaited(_db.kaptanliklariKaydet(widget.sinifId, [
+                    for (final t in takimBilgileri)
+                      if (t.kaptan != null) t.kaptan!,
+                  ], atlananlar: [
+                    for (var i = 0; i < takimBilgileri.length; i++)
+                      if (otomatikKaptanlar[i] != null && otomatikKaptanlar[i]!.id != takimBilgileri[i].kaptan?.id)
+                        otomatikKaptanlar[i]!,
+                  ]).catchError((Object e) => debugPrint('kaptanlık kaydı: $e')));
                   unawaited(AnalyticsService.macBasladi(takimSayisi: secilenTakimSayisi, oyuncuSayisi: gelenler.length));
                   unawaited(Navigator.push<String>(context, MaterialPageRoute(
                     builder: (_) => SkorEkrani(takimlar: takimBilgileri),
@@ -2833,17 +2903,20 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     if (sonuc != 'geridon') MacDurumu().macBitir();
                     setState(() {});
                   }));
+                  } finally {
+                    baslatiliyor = false;
+                  }
                 },
               ),
             ),
             ),
           ),
         ]),
-      ),
+      )),
     ).ignore();
   }
 
-  Widget _dagilimKarti(TakimBilgi t, Map<String, int> efektifPuan) {
+  Widget _dagilimKarti(TakimBilgi t, Map<String, int> efektifPuan, {required void Function(Ogrenci) kaptanYap}) {
     final r = context.renk;
     // Sarı formada beyaz metin 1,6:1'di (denetim Y4).
     final metin = AppTema.ustMetin(t.renk);
@@ -2880,8 +2953,21 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               for (final o in t.oyuncular)
                 Builder(builder: (_) {
                   final isKaptan = t.kaptan != null && o.id == t.kaptan!.id;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
+                  // Dokununca kaptan olur (sakat / o gün isteksiz öğrenci için).
+                  return Semantics(
+                    button: !isKaptan,
+                    selected: isKaptan,
+                    label: '${o.gorunenAd}${o.kaptanSayisi > 0 ? ', bu yıl ${o.kaptanSayisi} kez kaptan' : ''}'
+                        '${isKaptan ? ', kaptan' : ', kaptan yapmak için dokun'}',
+                    excludeSemantics: true,
+                    onTap: isKaptan ? null : () => kaptanYap(o),
+                    child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: isKaptan ? null : () => kaptanYap(o),
+                    child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
                     child: Row(children: [
                       Container(
                         width: 28, height: 28,
@@ -2914,13 +3000,27 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                           padding: const EdgeInsets.only(left: 4),
                           child: Icon(Icons.link_rounded, size: 15, color: r.metinIkincil),
                         ),
-                      if (isKaptan)
+                      // Bu yıl kaç kez kaptan oldu: "neden hep o?" sorusunun
+                      // cevabı ekranda (Sabri 2026-11-29).
+                      if (o.kaptanSayisi > 0)
                         Padding(
                           padding: const EdgeInsets.only(left: 4),
+                          child: Text('${o.kaptanSayisi}×',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: r.metinIkincil)),
+                        ),
+                      if (isKaptan)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 2),
                           child: Icon(Icons.star_rounded, size: 17, color: r.uyari),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.only(left: 2),
+                          // r.cizgi 1,4:1'di, görünmüyordu.
+                          child: Icon(Icons.star_border_rounded, size: 17, color: r.ikonPasif),
                         ),
                     ]),
-                  );
+                  ))));
                 }),
             ]),
           ),

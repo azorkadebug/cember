@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+import '../models/ogrenci.dart' show Ogrenci;
 import '../tema.dart';
 import '../tema_renkleri.dart';
 import '../widgets/kalem_simgeleri.dart';
@@ -1282,20 +1284,27 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
         renkAdi: renk1,
         renk: _renkBul(renk1),
         oyuncular: gelenler1,
-        kaptan: gelenler1.first,
+        // Hep listenin ilk öğrencisiydi; sıralı kaptanlık (2026-11-28).
+        kaptan: Ogrenci.kaptanSec(gelenler1, Random()),
       ),
       TakimBilgi(
         isim: ad2,
         renkAdi: renk2,
         renk: _renkBul(renk2),
         oyuncular: gelenler2,
-        kaptan: gelenler2.first,
+        kaptan: Ogrenci.kaptanSec(gelenler2, Random()),
       ),
     ];
 
     // Deplasman sınıfı da kaydedilir; yoksa yeniden açılışta o kadronun
     // adları çözülemiyor, takım boş geliyordu (denetim #5 O2).
     MacDurumu().macBaslat(sinif1Id, takimlar, ekSinifIdler: [sinif2Id]);
+    // Her sınıfın kaptanı kendi sınıf yoluna yazılır.
+    for (final (sid, t) in [(sinif1Id, takimlar[0]), (sinif2Id, takimlar[1])]) {
+      if (t.kaptan case final k?) {
+        unawaited(_db.kaptanliklariKaydet(sid, [k]).catchError((Object e) => debugPrint('kaptanlık kaydı: $e')));
+      }
+    }
     unawaited(AnalyticsService.macBasladi(takimSayisi: 2, oyuncuSayisi: gelenler1.length + gelenler2.length));
     return takimlar;
   }
