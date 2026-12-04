@@ -13,15 +13,15 @@ const METIN = {
       ['Topu kapan atıcı olur', 'Atıcı topla en fazla 3 adım atar ve istediği oyuncuya atar. Hedef dizden aşağısı.'],
       ['Vurulan mantar olur', 'Top değen oyuncu olduğu yere oturur: artık mantardır. Boşta kalan topu ayaktaki herkes kapabilir.'],
       ['Mantar oturarak ebeler', 'Mantar yerinden kalkmadan, yanından geçen oyuncuya dokunabilir. Dokunulan da oturur.'],
-      ['Mantarlar paslaşırsa kalkar', 'Mantar boşta kalan topu alırsa mantarlar aralarında paslaşır. Araya girilmeden {n} pas yaparlarsa hepsi kalkar. Pas sayısı sınıf seviyesine göre 5–8.'],
+      ['Mantarlar paslaşırsa kalkar', 'Mantar boşta kalan topu alırsa mantarlar aralarında paslaşır. Araya girilmeden {n} pas yaparlarsa hepsi kalkar. Sınıf seviyesine göre pas sayısı artırılabilir.'],
       ['Son ayakta kalan kazanır', 'Herkes mantar olunca ayakta kalan tek oyuncu turu kazanır, yeni tur başlar.']
     ],
     durum: ['Öğretmen topu ortaya atıyor. En yakındaki oyuncular topa koşuyor.', 'Topu kapan atıcı oldu: 1, 2, 3 adım… ve dizden aşağı atış.', 'Vurulan oyuncu oturdu, mantar oldu. Boştaki topu başka bir oyuncu kapıp atıyor.', 'Topa koşan oyuncu mantarın yanından geçti: mantar oturduğu yerden dokundu, o da mantar oldu.', 'Mantar boştaki topu aldı ve paslaşıyorlar. Ayaktaki oyuncu araya giremedi: {n} pas tamamlandı, hepsi kalkıyor!', 'Oyun böyle sürer. Herkes mantar olunca ayakta kalan son oyuncu kazanır.'],
     bilgi: 'Kurallar ve öneriler', kurulumB: 'Kurulum', yorumB: 'Ayrıntılar', uyarlaB: 'Derse uyarlama',
     kurulum: ['4–8. sınıf (9–14 yaş) için önerilir', '1 sünger top, salon ya da bahçe', 'Bütün sınıf birlikte oynar, takım yok', 'Başlangıç: öğretmen topu ortaya atar'],
-    yorum: ['Atıcı topla en fazla 3 adım atar', 'Güvenli hedef konuşulur: dizden aşağı', 'Mantar yerinden kalkamaz ama uzanıp dokunabilir', 'Pas sayısı sınıf seviyesine göre 5 ile 8 arasında seçilir: küçük sınıflarda 5, büyüklerde 8', 'Mantarların pası ayaktaki biri tarafından kapılırsa sayım bozulur, mantarlar oturmaya devam eder'],
-    uyarla: ['Kalabalık sınıfta 2 top kullanın', 'Pas sayısını sınıfa göre ayarlayın: mantarlar çok çabuk kalkıyorsa artırın, hiç kalkamıyorsa azaltın', 'Küçük yaşlarda alanı daraltın, topu yalnız yuvarlayarak atın', 'Turu uzatmamak için süre koyun: süre bitince ayakta kalanlar kazanır'],
-    not: 'Kurallar PhysEdGames’in “Mushroom Ball” oyunundan (fikir: Eric Grohs) alınmıştır. 5–8 pas kuralı bizim okul uyarlamamızdır.', pasEt: 'Kalkmak için pas'
+    yorum: ['Atıcı topla en fazla 3 adım atar', 'Güvenli hedef konuşulur: dizden aşağı', 'Mantar yerinden kalkamaz ama uzanıp dokunabilir', 'Mantarların pası ayaktaki biri tarafından kapılırsa sayım bozulur, mantarlar oturmaya devam eder'],
+    uyarla: ['Kalabalık sınıfta 2 top kullanın', 'Sınıf seviyesine göre pas sayısı artırılabilir: büyük sınıflarda 6–8 pas isteyin', 'Küçük yaşlarda alanı daraltın, topu yalnız yuvarlayarak atın', 'Turu uzatmamak için süre koyun: süre bitince ayakta kalanlar kazanır'],
+    not: 'Kurallar PhysEdGames’in “Mushroom Ball” oyunundan (fikir: Eric Grohs) alınmıştır. 5 pas kuralı bizim okul uyarlamamızdır; sınıf seviyesine göre artırılabilir.'
   },
   en: {
     sekme: 'Mushroom Ball · Çember', aciklama: 'How to play Mushroom Ball: get hit and you sit down as a mushroom, explained with an animation.',
@@ -36,15 +36,15 @@ const METIN = {
       ['Whoever gets it throws', 'The thrower may take up to 3 steps, then throws at any player. Aim below the knee.'],
       ['Hit? You are a mushroom', 'A player who is hit sits down on the spot: now a mushroom. Any standing player can pick up the loose ball.'],
       ['Mushrooms tag sitting down', 'Without getting up, a mushroom can tag a player who passes close by. That player sits down too.'],
-      ['Pass it round to stand up', 'If a mushroom gets a loose ball, the mushrooms pass it among themselves. {n} passes without an interception and they all stand up. Choose 5–8 passes by grade level.'],
+      ['Pass it round to stand up', 'If a mushroom gets a loose ball, the mushrooms pass it among themselves. {n} passes without an interception and they all stand up. The number can be raised for older classes.'],
       ['Last one standing wins', 'When everyone else is a mushroom, the last player standing wins and a new round starts.']
     ],
     durum: ['The teacher tosses the ball in. The nearest players run for it.', 'The player who got it is the thrower: 1, 2, 3 steps… and a throw below the knee.', 'The player who was hit sits down as a mushroom. Another player grabs the loose ball and throws.', 'A player runs past a mushroom: the mushroom tags from where it sits, and that player becomes a mushroom too.', 'A mushroom got the loose ball and they pass it round. The standing player is too late to intercept: {n} passes done, and they all stand up!', 'Play goes on like this. When everyone else is a mushroom, the last player standing wins.'],
     bilgi: 'Rules and tips', kurulumB: 'Setup', yorumB: 'Details', uyarlaB: 'Adapting it for class',
     kurulum: ['Suggested for grades 4–8 (ages 9–14)', '1 foam ball, gym or field', 'The whole class plays together, no teams', 'Start: the teacher tosses the ball in'],
-    yorum: ['The thrower may take up to 3 steps with the ball', 'Agree on safe targets: below the knee', 'A mushroom cannot move, but may reach out to tag', 'The number of passes is set between 5 and 8 by grade level: 5 for younger classes, 8 for older ones', 'If a standing player intercepts a pass, the count is broken and the mushrooms stay down'],
-    uyarla: ['Use 2 balls with a big class', 'Tune the pass count to the class: raise it if mushrooms get up too easily, lower it if they never do', 'With younger children, shrink the area and roll the ball only', 'Set a time limit: everyone still standing at the end wins'],
-    not: 'Rules from “Mushroom Ball” on PhysEdGames (game idea by Eric Grohs). The 5–8 pass rule is our school adaptation.', pasEt: 'Passes to stand up'
+    yorum: ['The thrower may take up to 3 steps with the ball', 'Agree on safe targets: below the knee', 'A mushroom cannot move, but may reach out to tag', 'If a standing player intercepts a pass, the count is broken and the mushrooms stay down'],
+    uyarla: ['Use 2 balls with a big class', 'The pass count can be raised by grade level: ask older classes for 6–8 passes', 'With younger children, shrink the area and roll the ball only', 'Set a time limit: everyone still standing at the end wins'],
+    not: 'Rules from “Mushroom Ball” on PhysEdGames (game idea by Eric Grohs). The 5-pass rule is our school adaptation and can be raised by grade level.'
   },
   fr: {
     sekme: 'Balle champignon · Çember', aciklama: "Comment jouer à la balle champignon : touché, on s'assoit en champignon. Expliqué en animation.",
@@ -59,15 +59,15 @@ const METIN = {
       ['Qui l’attrape devient tireur', 'Le tireur peut faire 3 pas au maximum, puis il tire sur le joueur de son choix. On vise sous le genou.'],
       ['Touché ? Champignon !', "Le joueur touché s'assoit sur place : c'est un champignon. Tout joueur debout peut ramasser le ballon libre."],
       ['Le champignon touche assis', "Sans se lever, le champignon peut toucher un joueur qui passe près de lui. Ce joueur s'assoit à son tour."],
-      ['Des passes pour se relever', "Si un champignon récupère un ballon libre, les champignons se font des passes. Après {n} passes sans interception, ils se relèvent tous. De 5 à 8 passes selon le niveau."],
+      ['Des passes pour se relever', "Si un champignon récupère un ballon libre, les champignons se font des passes. Après {n} passes sans interception, ils se relèvent tous. On peut augmenter le nombre selon le niveau."],
       ['Le dernier debout gagne', 'Quand tous les autres sont des champignons, le dernier joueur debout gagne et une nouvelle manche commence.']
     ],
     durum: ["L'enseignant lance le ballon au centre. Les joueurs les plus proches courent le chercher.", 'Celui qui l’a attrapé est le tireur : 1, 2, 3 pas… et un tir sous le genou.', "Le joueur touché s'assoit : c'est un champignon. Un autre joueur ramasse le ballon libre et tire.", "Un joueur passe près d'un champignon : le champignon le touche sans se lever, il devient champignon lui aussi.", "Un champignon a récupéré le ballon et ils se font des passes. Le joueur debout arrive trop tard : {n} passes réussies, ils se relèvent tous !", 'Le jeu continue ainsi. Quand tous les autres sont des champignons, le dernier debout gagne.'],
     bilgi: 'Règles et conseils', kurulumB: 'Mise en place', yorumB: 'Détails', uyarlaB: 'Adapter en classe',
     kurulum: ['Conseillé de 9 à 14 ans', '1 ballon en mousse, gymnase ou terrain', 'Toute la classe joue ensemble, sans équipes', "Départ : l'enseignant lance le ballon au centre"],
-    yorum: ['Le tireur fait 3 pas au maximum avec le ballon', 'On convient des zones sûres : sous le genou', 'Un champignon ne bouge pas, mais peut tendre le bras pour toucher', 'Le nombre de passes se choisit entre 5 et 8 selon le niveau : 5 pour les plus jeunes, 8 pour les plus grands', "Si un joueur debout intercepte une passe, le compte est rompu et les champignons restent assis"],
-    uyarla: ['Avec une grande classe, 2 ballons', 'Adapter le nombre de passes : l’augmenter si les champignons se relèvent trop vite, le baisser s’ils n’y arrivent jamais', 'Avec les plus jeunes, réduire l’espace et faire rouler le ballon', 'Fixer une durée : ceux encore debout à la fin gagnent'],
-    not: "Règles tirées de « Mushroom Ball » sur PhysEdGames (idée d'Eric Grohs). La règle des 5 à 8 passes est notre adaptation.", pasEt: 'Passes pour se relever'
+    yorum: ['Le tireur fait 3 pas au maximum avec le ballon', 'On convient des zones sûres : sous le genou', 'Un champignon ne bouge pas, mais peut tendre le bras pour toucher', "Si un joueur debout intercepte une passe, le compte est rompu et les champignons restent assis"],
+    uyarla: ['Avec une grande classe, 2 ballons', 'Le nombre de passes peut augmenter avec le niveau : 6 à 8 passes pour les plus grands', 'Avec les plus jeunes, réduire l’espace et faire rouler le ballon', 'Fixer une durée : ceux encore debout à la fin gagnent'],
+    not: "Règles tirées de « Mushroom Ball » sur PhysEdGames (idée d'Eric Grohs). La règle des 5 passes est notre adaptation ; on peut l’augmenter selon le niveau."
   }
 };
 const $ = id => document.getElementById(id), t = k => Dil.t(k), e = s => Dil.esc(s);
@@ -115,12 +115,12 @@ const ballAt = tt => { const g = B.find(g => tt < g.b) || B[B.length - 1], u = M
   return { p: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - g.arc * 4 * u * (1 - u)], z: 4 * u * (1 - u) }; };
 // Pas evresi: özgün zamanda 9–11.2; ekranda N pasa göre uzar (D saniye)
 const PA = 9, PB = 11.2, HOLD = [4, 2, 5];
-let N = 5; try { const v = +localStorage.getItem('mantar-pas'); if (v >= 5 && v <= 8) N = v; } catch (x) {}
+const N = 5; // sınıf seviyesine göre artırılabilir (metinde not olarak)
 let D, LEN, EV, STEP;
 const orig = x => x < PA ? x : x < PA + D ? PA + (x - PA) * (PB - PA) / D : x - D + (PB - PA);
 const tau = a => a < PA ? a : a >= PB ? a - (PB - PA) + D : PA + (a - PA) * D / (PB - PA);
-function setN(n) {
-  N = n; D = .4 + N * .6; LEN = tau(20);
+function setN() {
+  D = .4 + N * .6; LEN = tau(20);
   B[13].h = HOLD[N % 3];
   EV = [[2.2, 0, 'kapti'], [4.4, 2, 'vuruldu'], [6.7, 4, 'vuruldu'], [7.95, 5, 'ebelendi'], [PA, 4, 'mantarTop']];
   for (let j = 0; j < N; j++) EV.push([PA + .4 + j * .6 + .45, HOLD[(j + 1) % 3], `${j + 1}/${N}`]);
@@ -145,7 +145,7 @@ let floor = ''; for (let x = 0; x < 1000; x += 46) floor += `<rect x="${x}" y="0
 floor += '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="40" y="30" width="920" height="520" rx="4"/><line x1="500" y1="30" x2="500" y2="550"/><circle cx="500" cy="290" r="70"/></g>';
 
 let tNow = 0, play = !matchMedia('(prefers-reduced-motion: reduce)').matches, sp = 1, last = 0;
-setN(N);
+setN();
 if (!play) tNow = PA + 1.5;
 const q0 = parseFloat(new URLSearchParams(location.search).get('t')); if (q0 >= 0) { tNow = q0; play = false; }
 function draw() {
@@ -187,16 +187,12 @@ function dilDegisti() {
   $('st').innerHTML = floor;
   $('steps').innerHTML = t('adim').map(([b, s]) => `<li tabindex="0"><div><b>${e(b)}</b><span>${e(s.replace('{n}', N))}</span></div></li>`).join('');
   [...$('steps').children].forEach((li, i) => { li.onclick = () => jump(i); li.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); jump(i); } }; });
-  $('pasEt').textContent = t('pasEt');
-  $('pas').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === N));
   etiketler(); draw();
 }
 function loop(ms) { const dt = last ? Math.min(.1, (ms - last) / 1000) : 0; last = ms; if (play) { tNow += dt * sp; if (tNow > LEN) tNow = 0; } draw(); requestAnimationFrame(loop); }
 $('play').onclick = () => { play = !play; etiketler(); };
 const SP = [1, 2, .5]; $('spd').onclick = () => { sp = SP[(SP.indexOf(sp) + 1) % 3]; etiketler(); };
 $('scrub').oninput = ev => { tNow = +ev.target.value; };
-$('pas').innerHTML = [5, 6, 7, 8].map(n => `<button type="button" data-n="${n}">${n}</button>`).join('');
-$('pas').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const old = tNow >= PA + D ? tNow - D : null; setN(+b.dataset.n); if (old != null) tNow = old + D; try { localStorage.setItem('mantar-pas', N); } catch (x) {} dilDegisti(); };
 Dil.basla(METIN, dilDegisti);
 requestAnimationFrame(loop);
 }
