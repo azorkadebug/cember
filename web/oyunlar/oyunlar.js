@@ -37,5 +37,22 @@ window.OYUNLAR = [
     kapak: '<g fill="none" stroke="var(--line)" stroke-width="4"><line x1="160" y1="0" x2="160" y2="180"/><circle cx="160" cy="90" r="38"/></g>'
       + [[70,60],[230,120],[260,50],[110,135]].map(([x,y])=>`<g transform="translate(${x} ${y})"><ellipse cx="2" cy="12" rx="18" ry="6" fill="#000" opacity=".2"/><rect x="-7" y="-2" width="14" height="14" rx="5" fill="#f6ead3"/><path d="M-20 2 A20 17 0 0 1 20 2 Z" fill="#d2553a"/><circle cx="-8" cy="-6" r="3.2" fill="#fff"/><circle cx="5" cy="-10" r="2.6" fill="#fff"/></g>`).join('')
       + '<circle cx="160" cy="90" r="19" fill="none" stroke="var(--or)" stroke-width="4"/><circle cx="160" cy="90" r="13" fill="var(--tq)" stroke="#fff" stroke-width="3"/><circle cx="200" cy="70" r="13" fill="var(--tq)" stroke="#fff" stroke-width="3"/><circle cx="185" cy="105" r="8" fill="var(--ball)" stroke="#b8860b" stroke-width="1.5"/>'
+  },
+  {
+    yol: 'mafya',
+    ad: { tr: 'Mafya Topu', en: 'Mafia Ball', fr: 'Balle mafia' },
+    ozet: {
+      tr: 'Küçük takımlarla yakar top. Vurulan kenara çıkar; takım arkadaşı topu havada tutarsa geri girer. Son kalan takım kazanır.',
+      en: 'Dodgeball in small teams. Get hit and wait on the side; a teammate’s clean catch brings you back. Last team standing wins.',
+      fr: "Balle au prisonnier en petites équipes. Touché, on attend sur le côté ; un ballon attrapé par un coéquipier fait revenir. La dernière équipe gagne."
+    },
+    cipler: {
+      tr: ['2–5 kişilik takımlar', '3–5 sünger top', 'Tüm salon', '4–8. sınıf'],
+      en: ['Teams of 2–5', '3–5 foam balls', 'Whole gym', 'Ages 9–14'],
+      fr: ['Équipes de 2 à 5', '3 à 5 ballons en mousse', 'Tout le gymnase', '9–14 ans']
+    },
+    kapak: '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="12" y="10" width="296" height="130" rx="3"/><line x1="160" y1="10" x2="160" y2="140"/></g><rect x="12" y="148" width="296" height="26" rx="8" fill="var(--line)" opacity=".3"/>'
+      + [[60,50,'#e8475f'],[95,95,'#e8475f'],[200,60,'#3d6fd8'],[250,105,'#3d6fd8'],[150,110,'#f2a516'],[265,40,'#7b4bc4']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="13" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
+      + '<circle cx="40" cy="161" r="10" fill="#3d6fd8" opacity=".6"/><circle cx="68" cy="161" r="10" fill="#f2a516" opacity=".6"/><path d="M108 88Q150 50 188 62" stroke="var(--ball)" stroke-width="3" stroke-dasharray="5 5" fill="none"/><circle cx="188" cy="62" r="8" fill="var(--ball)" stroke="#b8860b" stroke-width="1.5"/>'
   }
 ];
