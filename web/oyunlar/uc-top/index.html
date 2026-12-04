@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Üç Top · Çember</title>
+<meta name="description" content="Üç Top nasıl oynanır: üç topla herkes tek başına; vurulan dışarı çıkar, dışarıdan vurarak ya da ebeleyerek geri girer.">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/oyunlar/ortak.css">
+</head>
+<body>
+<header class="ust"><a class="marka" href="/oyunlar/">Çember <span data-t="oyunlar">Oyunlar</span></a><div class="dil" id="dil" role="group"></div></header>
+<section class="band"><div class="wrap">
+<a class="geri" href="/oyunlar/" data-t="geri">← Tüm oyunlar</a>
+<h1 data-t="baslik">Üç Top nasıl oynanır?</h1>
+<p class="lede" data-t="giris"></p>
+<div class="stage">
+<div>
+<div class="field"><svg id="svg" viewBox="0 0 1000 600" role="img"><g id="st"></g><g id="dyn"></g></svg></div>
+<div class="ctrl">
+<button class="main" id="play"></button>
+<button id="spd"></button>
+<input type="range" id="scrub" min="0" step="0.05">
+<span class="score" id="score"></span>
+</div>
+<p class="status" id="status" aria-live="off"></p>
+</div>
+<ol class="steps" id="steps"></ol>
+</div>
+</div></section>
+<section class="band info"><div class="wrap">
+<h2 data-t="bilgi">Sayfada yazanlar ve yazmayanlar</h2>
+<div class="cols">
+<div><h3 data-t="kurulumB"></h3><ul data-tl="kurulum"></ul></div>
+<div><h3 data-t="yorumB"></h3><ul data-tl="yorum"></ul></div>
+<div><h3 data-t="uyarlaB"></h3><ul data-tl="uyarla"></ul></div>
+</div>
+<p class="note" data-t="not"></p>
+</div></section>
+<footer class="alt"><a href="/" data-t="alt">Çember</a></footer>
+<script src="/oyunlar/dil.js"></script>
+<script src="/oyunlar/uc-top/app.js"></script>
+</body>
+</html>
