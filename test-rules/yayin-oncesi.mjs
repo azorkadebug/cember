@@ -38,7 +38,7 @@ const CANLI = (process.env.CANLI_URL ?? 'https://cember.org').replace(/\/$/, '')
 // Canlıda yaşayan, build/web'e flutter build dışında giren alt siteler.
 // cakabey depodaki web/cakabey'den gelir; milestones depoda YOK, ayrı
 // kaynaktan (~/milestones-coffee) kopyalanır — bkz. README "Web yayını".
-const ALT_SITELER = ['milestones', 'cakabey'];
+const ALT_SITELER = ['milestones', 'cakabey', 'oyunlar'];
 
 let hataVar = false;
 const hata = (m) => {
