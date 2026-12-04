@@ -74,7 +74,7 @@ const $ = id => document.getElementById(id), t = k => Dil.t(k), e = s => Dil.esc
 // Oyuncu anahtar kareleri: [zaman, x, y, mantar(1)/ayakta(0)]
 const P = [
   [[0,430,250,0],[1.6,470,290,0],[2.2,488,300,0],[2.6,488,300,0],[2.8,505,300,0],[3,505,300,0],[3.2,520,300,0],[3.4,520,300,0],[3.6,535,300,0],[12,520,280,0],[13,520,280,1]],
-  [[0,580,360,0],[1.6,525,325,0],[2.4,545,350,0],[5,600,440,0],[12,610,450,0],[13.4,610,450,1]],
+  [[0,580,360,0],[1.6,525,325,0],[2.4,545,350,0],[5,585,400,0],[12,595,405,0],[13.4,595,405,1]],
   [[0,700,380,0],[4.4,700,380,1],[11.2,700,380,0],[12,690,390,0],[13.8,690,390,1]],
   [[0,780,240,0],[4.4,775,260,0],[5.4,752,412,0],[6.2,752,412,0],[9,790,300,0],[12,790,300,0],[14.2,790,300,1]],
   [[0,860,470,0],[6.7,860,470,1],[11.2,860,470,0],[12,850,460,0],[14.6,850,460,1]],
@@ -115,8 +115,13 @@ const ballAt = tt => { const g = B.find(g => tt < g.b) || B[B.length - 1], u = M
   return { p: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - g.arc * 4 * u * (1 - u)], z: 4 * u * (1 - u) }; };
 const EV = [[2.2, 0, 'kapti'], [4.4, 2, 'vuruldu'], [6.7, 4, 'vuruldu'], [7.95, 5, 'ebelendi'], [9, 4, 'mantarTop'], [9.05, 4, '1/3'], [9.9, 2, '2/3'], [10.7, 5, '3/3'], [11.2, -1, 'kalkin']];
 const STEP = [0, 2.2, 4.4, 7.6, 9, 12.4], LEN = 20;
-const tok = (x, y, op = 1, thr = false, win = false) => `<g transform="translate(${x} ${y})" opacity="${op}"><ellipse cx="3" cy="5" rx="14" ry="12" fill="#000" opacity=".22"/>${thr ? '<circle r="19" fill="none" stroke="var(--or)" stroke-width="4"/>' : ''}${win ? '<circle r="24" fill="none" stroke="var(--ball)" stroke-width="5"/>' : ''}<circle r="13" fill="var(--tq)" stroke="#fff" stroke-width="3"/><circle cx="-4" cy="-4" r="4" fill="#fff" opacity=".35"/></g>`;
-const shroom = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="2" cy="12" rx="18" ry="6" fill="#000" opacity=".2"/><rect x="-7" y="-2" width="14" height="14" rx="5" fill="#f6ead3" stroke="#c9b28f" stroke-width="1.5"/><path d="M-20 2 A20 17 0 0 1 20 2 Z" fill="#d2553a"/><path d="M-20 2 A20 17 0 0 1 20 2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><circle cx="-8" cy="-6" r="3.2" fill="#fff"/><circle cx="5" cy="-10" r="2.6" fill="#fff"/><circle cx="11" cy="-3" r="2.2" fill="#fff"/></g>`;
+const RENK = ['#0b9e9e', '#e8475f', '#3d6fd8', '#f2a516', '#7b4bc4', '#2fa84f', '#ff7a2b', '#d63e9a', '#24366b', '#9a6a34'];
+const SAC = ['#2b1d14', '#5a3a1e', '#1b1b1b', '#b0702a', '#3a2418', '#1b1b1b', '#6b3f1f', '#2b1d14', '#c08a3e', '#1b1b1b'];
+// Üstten çocuk: omuzlar (forma rengi), eller, baş, saç
+const kid = (x, y, i, thr = false, win = false) => `<g transform="translate(${x} ${y}) scale(1.3)"><ellipse cx="3" cy="6" rx="17" ry="12" fill="#000" opacity=".2"/>${win ? '<circle r="27" fill="none" stroke="var(--ball)" stroke-width="5"/>' : ''}${thr ? '<circle r="23" fill="none" stroke="var(--or)" stroke-width="4" stroke-dasharray="7 5"/>' : ''}<circle cx="-17" cy="3" r="4.5" fill="#f1c7a0" stroke="#c99b75"/><circle cx="17" cy="3" r="4.5" fill="#f1c7a0" stroke="#c99b75"/><ellipse rx="16" ry="11" fill="${RENK[i]}" stroke="#fff" stroke-width="2"/><circle r="8" fill="#f1c7a0"/><path d="M-8 1A8 8 0 0 1 8 1Q8 -3 4 -5Q0 -2 -8 1Z" fill="${SAC[i]}"/><path d="M-8 1A8 8 0 0 1 8 1" fill="none" stroke="${SAC[i]}" stroke-width="3"/></g>`;
+// Mantar: şapka kırmızı, sapta oturan çocuğun forma rengi
+const shroom = (x, y, s = 1, i = 0) => `<g transform="translate(${x} ${y}) scale(${1.25 * s})"><ellipse cx="2" cy="12" rx="18" ry="6" fill="#000" opacity=".2"/><rect x="-7" y="-2" width="14" height="14" rx="5" fill="#f6ead3" stroke="#c9b28f" stroke-width="1.5"/><rect x="-7" y="5" width="14" height="4" fill="${RENK[i]}"/><path d="M-20 2 A20 17 0 0 1 20 2 Z" fill="#d2553a"/><path d="M-20 2 A20 17 0 0 1 20 2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><circle cx="-8" cy="-6" r="3.2" fill="#fff"/><circle cx="5" cy="-10" r="2.6" fill="#fff"/><circle cx="11" cy="-3" r="2.2" fill="#fff"/></g>`;
+const burst = (x, y, k) => { let d = ''; for (let a = 0; a < 8; a++) { const r = a * Math.PI / 4, r1 = 18 + 14 * k, r2 = 26 + 22 * k; d += `M${(x + Math.cos(r) * r1).toFixed(1)} ${(y + Math.sin(r) * r1).toFixed(1)}L${(x + Math.cos(r) * r2).toFixed(1)} ${(y + Math.sin(r) * r2).toFixed(1)}`; } return `<path d="${d}" stroke="var(--ball)" stroke-width="4" stroke-linecap="round" opacity="${1 - k}"/>`; };
 const ball = (x, y, s = 1, op = 1) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${op}"><circle r="8" fill="var(--ball)" stroke="#b8860b" stroke-width="1.5"/><path d="M-8 0Q0 -5 8 0M0 -8Q-4 0 0 8" stroke="#b8860b" stroke-width="1.2" fill="none"/></g>`;
 let floor = ''; for (let x = 0; x < 1000; x += 46) floor += `<rect x="${x}" y="0" width="2" height="600" fill="var(--plank)"/>`;
 floor += '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="40" y="30" width="920" height="520" rx="4"/><line x1="500" y1="30" x2="500" y2="550"/><circle cx="500" cy="290" r="70"/></g>';
@@ -132,13 +137,16 @@ function draw() {
   if (tt > 7.55 && tt < 8.4) { const a = S[2], b = S[5]; h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#d2553a" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/>`; }
   if (tt > 2.6 && tt < 4.6) [[505, '1', 2.8], [520, '2', 3.2], [535, '3', 3.6]].forEach(([x, n, a]) => { if (tt >= a) h += `<text class="sm" x="${x}" y="330" text-anchor="middle" style="fill:var(--or);opacity:1">${n}</text>`; });
   S.forEach((s, i) => {
-    if (s.m) h += shroom(s.x, s.y, s.since < .3 ? .4 + 2 * s.since : 1);
-    else { up++; const pop = s.since < .3 && tt > 1 ? 1.3 - s.since : 1; h += `<g transform="translate(${s.x} ${s.y}) scale(${pop}) translate(${-s.x} ${-s.y})">${tok(s.x, s.y, 1, thrower === i && !S[i].m, i === 7 && tt >= 16)}</g>`; }
+    if (s.m) h += shroom(s.x, s.y, s.since < .3 ? .4 + 2 * s.since : 1, i);
+    else { up++; const pop = s.since < .3 && tt > 1 ? 1.3 - s.since : 1; h += `<g transform="translate(${s.x} ${s.y}) scale(${pop}) translate(${-s.x} ${-s.y})">${kid(s.x, s.y, i, thrower === i && !S[i].m, i === 7 && tt >= 16)}</g>`; }
   });
   h += `<g transform="translate(500 572)"><rect x="-46" y="-14" width="92" height="28" rx="14" fill="var(--bg)" opacity=".85"/><text class="sm" text-anchor="middle" y="6">${e(t('ogretmen'))}</text></g>`;
+  for (const [a, p, k] of EV) if ((k === 'vuruldu' || k === 'ebelendi') && tt >= a && tt < a + .5) h += burst(S[p].x, S[p].y, (tt - a) / .5);
+  if (tt < 13.2) { const g = B.find(g => tt < g.b); if (g && g.f) for (let k = 1; k <= 6; k++) { const q = tt - k * .04; if (q > g.a) { const b = ballAt(q); h += `<circle cx="${b.p[0]}" cy="${b.p[1]}" r="${7 - k}" fill="var(--ball)" opacity="${.5 - k * .07}"/>`; } }
+  }
   if (tt < 13.2) { const b = ballAt(tt); h += ball(b.p[0], b.p[1], 1 + .5 * b.z, tt > 12.8 ? (13.2 - tt) / .4 : 1); }
   for (const [a, p, k] of EV) if (tt >= a && tt < a + (k.includes('/') ? .8 : 1.3)) {
-    const lab = k.includes('/') ? k : t(k), pos = p < 0 ? [760, 250] : [S[p].x, S[p].y - 30];
+    const lab = k.includes('/') ? k : t(k), pos = p < 0 ? [760, 250] : [S[p].x, S[p].y + (k.includes('/') ? 48 : -34)];
     h += `<text class="lbl" x="${pos[0]}" y="${pos[1]}" text-anchor="middle" style="fill:${k === 'kazandi' || k === 'kalkin' ? 'var(--tq)' : k.includes('/') ? 'var(--or)' : '#d2553a'}">${e(lab)}</text>`;
   }
   if (tt >= 16) h += `<text class="lbl" x="${S[7].x}" y="${S[7].y + 52}" text-anchor="middle" style="fill:var(--tq);font-size:26px">${e(t('kazandi'))}</text>`;
