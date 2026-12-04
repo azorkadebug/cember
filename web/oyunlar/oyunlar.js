@@ -54,5 +54,23 @@ window.OYUNLAR = [
     kapak: '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="12" y="10" width="296" height="130" rx="3"/><line x1="160" y1="10" x2="160" y2="140"/></g><rect x="12" y="148" width="296" height="26" rx="8" fill="var(--line)" opacity=".3"/>'
       + [[60,50,'#e8475f'],[95,95,'#e8475f'],[200,60,'#3d6fd8'],[250,105,'#3d6fd8'],[150,110,'#f2a516'],[265,40,'#7b4bc4']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="13" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
       + '<circle cx="40" cy="161" r="10" fill="#3d6fd8" opacity=".6"/><circle cx="68" cy="161" r="10" fill="#f2a516" opacity=".6"/><path d="M108 88Q150 50 188 62" stroke="var(--ball)" stroke-width="3" stroke-dasharray="5 5" fill="none"/><circle cx="188" cy="62" r="8" fill="var(--ball)" stroke="#b8860b" stroke-width="1.5"/>'
+  },
+  {
+    yol: 'yoshi',
+    ad: { tr: 'Yoshi', en: 'Yoshi', fr: 'Yoshi' },
+    ozet: {
+      tr: 'İki takım, iki minder. Rakip yarıda ebelenen oturur, arkadaşı kurtarır. “YOSHI!” denince herkes minderine koşar.',
+      en: 'Two teams, two mats. Tagged on the other side, you sit until a teammate saves you. On “YOSHI!” everyone races to their mat.',
+      fr: "Deux équipes, deux tapis. Touché chez l'adversaire, on s'assoit jusqu'à être libéré. Au cri de « YOSHI ! », tout le monde court vers son tapis."
+    },
+    cipler: {
+      tr: ['2 takım', '2 minder', 'Tüm salon', '4–8. sınıf'],
+      en: ['2 teams', '2 mats', 'Whole gym', 'Ages 9–14'],
+      fr: ['2 équipes', '2 tapis', 'Tout le gymnase', '9–14 ans']
+    },
+    kapak: '<rect x="12" y="10" width="148" height="160" fill="var(--tq)" opacity=".1"/><rect x="160" y="10" width="148" height="160" fill="#9b1d42" opacity=".1"/><g fill="none" stroke="var(--line)" stroke-width="4"><rect x="12" y="10" width="296" height="160" rx="3"/><line x1="160" y1="10" x2="160" y2="170"/></g>'
+      + '<rect x="18" y="60" width="34" height="60" rx="5" fill="#2f6db5" stroke="var(--bd)" stroke-width="3"/><rect x="268" y="60" width="34" height="60" rx="5" fill="#2f6db5" stroke="var(--tq)" stroke-width="3"/>'
+      + [[90,40,'var(--tq)'],[120,130,'var(--tq)'],[285,78,'var(--tq)'],[220,60,'var(--bd)'],[240,140,'var(--bd)'],[200,100,'var(--bd)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
+      + '<rect x="110" y="72" width="100" height="34" rx="17" fill="var(--or)"/><text x="160" y="96" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="22" fill="#fff">YOSHI!</text>'
   }
 ];
