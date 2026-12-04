@@ -30,9 +30,9 @@ window.OYUNLAR = [
       fr: "Chacun pour soi. Touché, on s'assoit en champignon ; le champignon qui touche échange sa place, et les champignons se relèvent par des passes. Le dernier debout gagne."
     },
     cipler: {
-      tr: ['Bütün sınıf', '1 sünger top', 'Salon / bahçe', '4–8. sınıf'],
-      en: ['Whole class', '1 foam ball', 'Gym / field', 'Ages 9–14'],
-      fr: ['Toute la classe', '1 ballon en mousse', 'Gymnase / terrain', '9–14 ans']
+      tr: ['Bütün sınıf', '1 sünger top', 'Yarı saha', '4–8. sınıf'],
+      en: ['Whole class', '1 foam ball', 'Half court', 'Ages 9–14'],
+      fr: ['Toute la classe', '1 ballon en mousse', 'Demi-terrain', '9–14 ans']
     },
     kapak: '<g fill="none" stroke="var(--line)" stroke-width="4"><line x1="160" y1="0" x2="160" y2="180"/><circle cx="160" cy="90" r="38"/></g>'
       + [[70,60],[230,120],[260,50],[110,135]].map(([x,y])=>`<g transform="translate(${x} ${y})"><ellipse cx="2" cy="12" rx="18" ry="6" fill="#000" opacity=".2"/><rect x="-7" y="-2" width="14" height="14" rx="5" fill="#f6ead3"/><path d="M-20 2 A20 17 0 0 1 20 2 Z" fill="#d2553a"/><circle cx="-8" cy="-6" r="3.2" fill="#fff"/><circle cx="5" cy="-10" r="2.6" fill="#fff"/></g>`).join('')
