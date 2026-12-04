@@ -7,7 +7,7 @@ const METIN = {
     giris: 'Herkes kendi için oynar. Topu kapan atıcı olur, vurduğu oyuncu yere oturup mantar olur. Mantar, yanından geçen ayaktaki birine dokunursa yer değiştirirler: dokunulan oturur, mantar kalkar. Mantarlar topu ele geçirip aralarında paslaşırsa hepsi ayağa kalkar. Ayakta kalan son oyuncu kazanır.',
     durdur: 'Durdur', oynat: 'Oynat', hiz: 'Hız', zaman: 'Zaman', sahne: 'Mantar oyununun salondan üstten animasyonu',
     ayakta: 'Ayakta', mantar: 'Mantar',
-    ogretmen: 'öğretmen', disari: 'Oyun alanı dışı', kapti: 'Topu kaptı', vuruldu: 'Vuruldu!', ebelendi: 'Ebelendi!', serbest: 'Serbest!', mantarTop: 'Mantar topu aldı', kalkin: 'Hepsi kalkıyor!', pasDevam: 'Mantar boştaki topu aldı: 6 mantar paslaşıyor. Ayaktakiler araya girmeye çalışıyor…', devam: 'Oyun sürüyor: topu kapan atıyor, vurulan oturup mantar oluyor. Şu an {m} mantar var.', sonra: 'Bir süre sonra…', kazandi: 'Kazandı!',
+    ogretmen: 'öğretmen', kamera: 'Oyun yarı sahada oynanır: kamera oynanan yarıya yaklaşıyor.', kapti: 'Topu kaptı', vuruldu: 'Vuruldu!', ebelendi: 'Ebelendi!', serbest: 'Serbest!', mantarTop: 'Mantar topu aldı', kalkin: 'Hepsi kalkıyor!', pasDevam: 'Mantar boştaki topu aldı: 6 mantar paslaşıyor. Ayaktakiler araya girmeye çalışıyor…', devam: 'Oyun sürüyor: topu kapan atıyor, vurulan oturup mantar oluyor. Şu an {m} mantar var.', sonra: 'Bir süre sonra…', kazandi: 'Kazandı!',
     adim: [
       ['Dağılın, top ortaya', 'Oyun yarı sahada oynanır. Oyuncular yarı sahaya dağılır. Öğretmen sünger topu ortaya atar, herkes topa koşabilir.'],
       ['Topu kapan atıcı olur', 'Atıcı topla en fazla 3 adım atar ve istediği oyuncuya atar. Hedef dizden aşağısı.'],
@@ -30,7 +30,7 @@ const METIN = {
     giris: 'Everyone plays for themselves. Whoever grabs the ball becomes the thrower, and anyone they hit sits down as a mushroom. If a mushroom tags a standing player, they swap: the tagged player sits and the mushroom stands up. If mushrooms get the ball and pass it among themselves, they all stand up. The last player standing wins.',
     durdur: 'Pause', oynat: 'Play', hiz: 'Speed', zaman: 'Time', sahne: 'Top-down animation of a Mushroom Ball game in a gym',
     ayakta: 'Standing', mantar: 'Mushrooms',
-    ogretmen: 'teacher', disari: 'Out of play', kapti: 'Got the ball', vuruldu: 'Hit!', ebelendi: 'Tagged!', serbest: 'Free!', mantarTop: 'A mushroom has the ball', kalkin: 'All stand up!', pasDevam: 'A mushroom got the loose ball: the 6 mushrooms pass it round while standing players try to intercept…', devam: 'Play goes on: whoever gets the ball throws, and anyone hit sits down as a mushroom. Mushrooms now: {m}.', sonra: 'Some time later…', kazandi: 'Winner!',
+    ogretmen: 'teacher', kamera: 'The game is played on half a court: the camera zooms in on that half.', kapti: 'Got the ball', vuruldu: 'Hit!', ebelendi: 'Tagged!', serbest: 'Free!', mantarTop: 'A mushroom has the ball', kalkin: 'All stand up!', pasDevam: 'A mushroom got the loose ball: the 6 mushrooms pass it round while standing players try to intercept…', devam: 'Play goes on: whoever gets the ball throws, and anyone hit sits down as a mushroom. Mushrooms now: {m}.', sonra: 'Some time later…', kazandi: 'Winner!',
     adim: [
       ['Spread out, toss-in', 'The game is played on half a court. Players spread out over that half. The teacher tosses the foam ball into the middle and anyone can go for it.'],
       ['Whoever gets it throws', 'The thrower may take up to 3 steps, then throws at any player. Aim below the knee.'],
@@ -53,7 +53,7 @@ const METIN = {
     giris: "Chacun joue pour soi. Celui qui attrape le ballon devient tireur, et le joueur touché s'assoit : c'est un champignon. Si un champignon touche un joueur debout, ils échangent : le joueur touché s'assoit et le champignon se relève. Si les champignons récupèrent le ballon et se le passent, ils se relèvent tous. Le dernier debout gagne.",
     durdur: 'Pause', oynat: 'Lecture', hiz: 'Vitesse', zaman: 'Temps', sahne: 'Animation vue de dessus d’une partie de balle champignon',
     ayakta: 'Debout', mantar: 'Champignons',
-    ogretmen: 'enseignant', disari: 'Hors jeu', kapti: 'A le ballon', vuruldu: 'Touché !', ebelendi: 'Attrapé !', serbest: 'Libre !', mantarTop: 'Un champignon a le ballon', kalkin: 'Tous debout !', pasDevam: 'Un champignon a récupéré le ballon : les 6 champignons se font des passes, les joueurs debout tentent d’intercepter…', devam: 'Le jeu continue : qui attrape le ballon tire, et chaque joueur touché devient champignon. Champignons : {m}.', sonra: 'Un peu plus tard…', kazandi: 'Gagné !',
+    ogretmen: 'enseignant', kamera: 'On joue sur un demi-terrain : la caméra se rapproche de cette moitié.', kapti: 'A le ballon', vuruldu: 'Touché !', ebelendi: 'Attrapé !', serbest: 'Libre !', mantarTop: 'Un champignon a le ballon', kalkin: 'Tous debout !', pasDevam: 'Un champignon a récupéré le ballon : les 6 champignons se font des passes, les joueurs debout tentent d’intercepter…', devam: 'Le jeu continue : qui attrape le ballon tire, et chaque joueur touché devient champignon. Champignons : {m}.', sonra: 'Un peu plus tard…', kazandi: 'Gagné !',
     adim: [
       ['Dispersion, lancer au centre', "On joue sur un demi-terrain. Les joueurs se dispersent dans cette moitié. L'enseignant lance le ballon en mousse au centre, tout le monde peut aller le chercher."],
       ['Qui l’attrape devient tireur', 'Le tireur peut faire 3 pas au maximum, puis il tire sur le joueur de son choix. On vise sous le genou.'],
@@ -88,7 +88,7 @@ const P = [
 ];
 const W = 2; // son ayakta kalan
 // Yarı saha: sahne x'leri oynanan sağ yarıya (500–960) sıkıştırılır
-const X = x => Math.round(548 + (x - 150) * .51);
+const X = x => x; // yarı saha artık çerçevenin tamamı
 const st = (p, tt) => { const k = P[p]; let i = 0; while (i < k.length - 1 && k[i + 1][0] <= tt) i++; const a = k[i], b = k[i + 1];
   if (!b) return { x: X(a[1]), y: a[2], m: a[3], since: tt - a[0] };
   const u = (tt - a[0]) / (b[0] - a[0]); let j = i; while (j > 0 && k[j - 1][3] === a[3]) j--;
@@ -148,16 +148,20 @@ const kid = (x, y, i, thr = false, win = false) => `<g transform="translate(${x}
 const shroom = (x, y, s = 1, i = 0) => `<g transform="translate(${x} ${y}) scale(${1.25 * s})"><ellipse cx="2" cy="12" rx="18" ry="6" fill="#000" opacity=".2"/><rect x="-7" y="-2" width="14" height="14" rx="5" fill="#f6ead3" stroke="#c9b28f" stroke-width="1.5"/><rect x="-7" y="5" width="14" height="4" fill="${RENK[i]}"/><path d="M-20 2 A20 17 0 0 1 20 2 Z" fill="#d2553a"/><path d="M-20 2 A20 17 0 0 1 20 2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><circle cx="-8" cy="-6" r="3.2" fill="#fff"/><circle cx="5" cy="-10" r="2.6" fill="#fff"/><circle cx="11" cy="-3" r="2.2" fill="#fff"/></g>`;
 const burst = (x, y, k) => { let d = ''; for (let a = 0; a < 8; a++) { const r = a * Math.PI / 4, r1 = 18 + 14 * k, r2 = 26 + 22 * k; d += `M${(x + Math.cos(r) * r1).toFixed(1)} ${(y + Math.sin(r) * r1).toFixed(1)}L${(x + Math.cos(r) * r2).toFixed(1)} ${(y + Math.sin(r) * r2).toFixed(1)}`; } return `<path d="${d}" stroke="var(--ball)" stroke-width="4" stroke-linecap="round" opacity="${1 - k}"/>`; };
 const ball = (x, y, s = 1, op = 1) => `<g transform="translate(${x} ${y}) scale(${s})" opacity="${op}"><circle r="8" fill="var(--ball)" stroke="#b8860b" stroke-width="1.5"/><path d="M-8 0Q0 -5 8 0M0 -8Q-4 0 0 8" stroke="#b8860b" stroke-width="1.2" fill="none"/></g>`;
-let floor = ''; for (let x = 0; x < 1000; x += 46) floor += `<rect x="${x}" y="0" width="2" height="600" fill="var(--plank)"/>`;
-floor += '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="40" y="30" width="920" height="520" rx="4"/><line x1="500" y1="30" x2="500" y2="550"/><circle cx="500" cy="290" r="70"/></g>';
-const disari = () => `<rect x="42" y="32" width="456" height="516" fill="var(--bg)" opacity=".55"/><path d="${Array.from({ length: 22 }, (_, k) => `M${42 + k * 24} 32L${42 + k * 24 - 200} 548`).join('')}" stroke="var(--line)" stroke-width="2" opacity=".35" clip-path="url(#solYari)"/><clipPath id="solYari"><rect x="42" y="32" width="456" height="516"/></clipPath><g transform="translate(270 290)"><rect x="-90" y="-20" width="180" height="38" rx="19" fill="var(--bg)"/><text class="lbl" text-anchor="middle" y="6">${e(t('disari'))}</text></g>`;
-
+// Dünya: oynanan yarı saha x 40–960 (orta çizgi x=40), diğer yarı aynalı x -880–40; kamera girişte tüm sahayı gösterip bu yarıya yaklaşır
+let floor = ''; for (let x = -920; x < 1000; x += 46) floor += `<rect x="${x}" y="-120" width="2" height="840" fill="var(--plank)"/>`;
+const yari = '<path d="M960 60H800A330 230 0 0 0 800 520H960"/><rect x="700" y="215" width="260" height="150"/><circle cx="700" cy="290" r="75" stroke-dasharray="10 8"/><line x1="905" y1="258" x2="905" y2="322" stroke-width="6"/><circle cx="880" cy="290" r="14" stroke="var(--or)"/>';
+floor += `<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="-880" y="30" width="1840" height="520" rx="4"/><line x1="40" y1="30" x2="40" y2="550"/><circle cx="40" cy="290" r="70"/>${yari}<g transform="translate(80 0) scale(-1 1)">${yari}</g></g>`;
+const INTRO = 2.2, ease = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+const kamera = T => { const u = ease(Math.max(0, Math.min(1, (T - .6) / 1.4))), k = .5 + .5 * u; return { k, tx: 480 * (1 - u), ty: 155 * (1 - u), u }; };
 let tNow = 0, play = !matchMedia('(prefers-reduced-motion: reduce)').matches, sp = 1, last = 0;
-$('scrub').max = LEN;
-if (!play) tNow = PA + 1.5;
+$('scrub').max = LEN + INTRO;
+if (!play) tNow = INTRO + PA + 1.5;
 const q0 = parseFloat(new URLSearchParams(location.search).get('t')); if (q0 >= 0) { tNow = q0; play = false; }
 function draw() {
-  const T0 = tNow, tt = T0; let h = '', up = 0;
+  const T0 = Math.max(0, tNow - INTRO), tt = T0; let h = '', up = 0;
+  const c = kamera(tNow); $('cam').setAttribute('transform', `translate(${c.tx.toFixed(1)} ${c.ty.toFixed(1)}) scale(${c.k.toFixed(4)})`);
+  if (c.u < 1) h += `<rect x="40" y="30" width="920" height="520" fill="none" stroke="var(--tq)" stroke-width="10" opacity="${(1 - c.u).toFixed(2)}"/>`;
   const thrower = T0 >= PA && T0 < PB ? null : (B.find(g => tt < g.b) || {}).h;
   const S = P.map((_, i) => st(i, tt));
   if (tt > 7.55 && tt < 8.4) { const a = S[2], b = S[5]; h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#d2553a" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/>`; }
@@ -166,7 +170,7 @@ function draw() {
     if (s.m) h += shroom(s.x, s.y, s.since < .3 ? .4 + 2 * s.since : 1, i);
     else { up++; const pop = s.since < .3 && tt > 1 ? 1.3 - s.since : 1; h += `<g transform="translate(${s.x} ${s.y}) scale(${pop}) translate(${-s.x} ${-s.y})">${kid(s.x, s.y, i, thrower === i && !S[i].m, i === W && tt >= KAZAN)}</g>`; }
   });
-  h += `<g transform="translate(730 572)"><rect x="-46" y="-14" width="92" height="28" rx="14" fill="var(--bg)" opacity=".85"/><text class="sm" text-anchor="middle" y="6">${e(t('ogretmen'))}</text></g>`;
+  h += `<g transform="translate(500 572)"><rect x="-46" y="-14" width="92" height="28" rx="14" fill="var(--bg)" opacity=".85"/><text class="sm" text-anchor="middle" y="6">${e(t('ogretmen'))}</text></g>`;
   for (const [a, p, k] of EV) if ((k === 'vuruldu' || k === 'ebelendi') && T0 >= a && T0 < a + .5) h += burst(S[p].x, S[p].y, (T0 - a) / .5);
   if (tt < BEND && ballTau(T0).z > 0) for (let k = 1; k <= 6; k++) { const b = ballTau(T0 - k * .04); if (b.z > 0) h += `<circle cx="${b.p[0]}" cy="${b.p[1]}" r="${7 - k}" fill="var(--ball)" opacity="${.5 - k * .07}"/>`; }
   if (tt < BEND) { const b = ballTau(T0); h += ball(b.p[0], b.p[1], 1 + .5 * b.z, tt > BEND - .4 ? (BEND - tt) / .4 : 1); }
@@ -175,14 +179,14 @@ function draw() {
     h += `<text class="lbl" x="${pos[0]}" y="${pos[1]}" text-anchor="middle" style="fill:${k === 'kazandi' || k === 'kalkin' || k === 'serbest' ? 'var(--tq)' : k.includes('/') ? 'var(--or)' : '#d2553a'}">${e(lab)}</text>`;
   }
   if (tt >= KAZAN) h += `<text class="lbl" x="${S[W].x}" y="${S[W].y + 52}" text-anchor="middle" style="fill:var(--tq);font-size:26px">${e(t('kazandi'))}</text>`;
-  if (tt >= SONRA && tt < SONRA + 3) h += `<g transform="translate(730 70)"><rect x="-90" y="-22" width="180" height="40" rx="20" fill="var(--ink)" opacity=".8"/><text class="lbl" text-anchor="middle" y="6" style="fill:var(--bg)">${e(t('sonra'))}</text></g>`;
+  if (tt >= SONRA && tt < SONRA + 3) h += `<g transform="translate(500 70)"><rect x="-90" y="-22" width="180" height="40" rx="20" fill="var(--ink)" opacity=".8"/><text class="lbl" text-anchor="middle" y="6" style="fill:var(--bg)">${e(t('sonra'))}</text></g>`;
   $('dyn').innerHTML = h;
   let ph = 0; PH.forEach(([a, i]) => { if (T0 >= a) ph = i; });
-  const msg = T0 >= PA && T0 < PB ? t('pasDevam') : T0 >= 8.6 && T0 < PA ? t('devam').replace('{m}', P.length - up) : t('durum')[ph].replace('{n}', N); if ($('status').textContent !== msg) $('status').textContent = msg;
+  const msg = tNow < INTRO ? t('kamera') : T0 >= PA && T0 < PB ? t('pasDevam') : T0 >= 8.6 && T0 < PA ? t('devam').replace('{m}', P.length - up) : t('durum')[ph].replace('{n}', N); if ($('status').textContent !== msg) $('status').textContent = msg;
   const sc = `<span class="t">${e(t('ayakta'))} ${up}</span> · <span style="color:#d2553a">${e(t('mantar'))} ${P.length - up}</span>`;
   if ($('score').innerHTML !== sc) $('score').innerHTML = sc;
   [...$('steps').children].forEach((li, i) => li.classList.toggle('on', i === ph));
-  $('scrub').value = T0;
+  $('scrub').value = tNow;
 }
 function etiketler() {
   $('play').textContent = play ? t('durdur') : t('oynat');
@@ -190,14 +194,14 @@ function etiketler() {
   $('scrub').setAttribute('aria-label', t('zaman'));
   $('svg').setAttribute('aria-label', t('sahne'));
 }
-const jump = i => { tNow = i === 5 ? KAZAN + .2 : PH.find(x => x[1] === i)[0] + .05; };
+const jump = i => { tNow = INTRO + (i === 5 ? KAZAN + .2 : i === 0 ? 0 : PH.find(x => x[1] === i)[0] + .05); };
 function dilDegisti() {
-  $('st').innerHTML = floor + disari();
+  $('st').innerHTML = floor;
   $('steps').innerHTML = t('adim').map(([b, s]) => `<li tabindex="0"><div><b>${e(b)}</b><span>${e(s.replace('{n}', N))}</span></div></li>`).join('');
   [...$('steps').children].forEach((li, i) => { li.onclick = () => jump(i); li.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); jump(i); } }; });
   etiketler(); draw();
 }
-function loop(ms) { const dt = last ? Math.min(.1, (ms - last) / 1000) : 0; last = ms; if (play) { tNow += dt * sp; if (tNow > LEN) tNow = 0; } draw(); requestAnimationFrame(loop); }
+function loop(ms) { const dt = last ? Math.min(.1, (ms - last) / 1000) : 0; last = ms; if (play) { tNow += dt * sp; if (tNow > LEN + INTRO) tNow = 0; } draw(); requestAnimationFrame(loop); }
 $('play').onclick = () => { play = !play; etiketler(); };
 const SP = [1, 2, .5]; $('spd').onclick = () => { sp = SP[(SP.indexOf(sp) + 1) % 3]; etiketler(); };
 $('scrub').oninput = ev => { tNow = +ev.target.value; };
