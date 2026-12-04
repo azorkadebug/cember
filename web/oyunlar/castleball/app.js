@@ -1,140 +1,138 @@
 {
 const METIN = {
   tr: {
-    sekme: 'Castleball · Çember', aciklama: 'Castleball nasıl oynanır: iki takım, çember içinde iki kale; kaleci korur, rakip kaleyi topla yıkan kazanır.',
+    sekme: 'Castleball · Çember', aciklama: 'Castleball nasıl oynanır: iki takım, her takımın üç kalesi; rakibin üç kalesini ilk yıkan kazanır.',
     oyunlar: 'Oyunlar', geri: '← Tüm oyunlar', alt: 'Çember: sınıf yönetimi uygulaması',
     baslik: 'Castleball nasıl oynanır?',
-    giris: 'İki takımlı bir yakar top, ama asıl hedef kale. Her takımın yarısında, yere konmuş bir çemberin içinde lobutlardan bir kale var; kaleci çemberin dışından onu korur. Rakibi vurarak azaltırsın, rakibin kalesini yıkarak kazanırsın.',
+    giris: 'Her takımın kendi yarısında, yere konmuş çemberlerin içinde üç kalesi var. Kaleci yok: herkes hem atar hem korur. Oyuncular vurulmaz, kimse oyundan çıkmaz; tek hedef kaleler. Rakibin üç kalesini ilk yıkan takım kazanır.',
     durdur: 'Durdur', oynat: 'Oynat', hiz: 'Hız', zaman: 'Zaman', sahne: 'Castleball oyununun salondan üstten animasyonu',
-    tq: 'Turkuaz', bd: 'Bordo', ayakta: 'Sahada', kale: 'Kale', cember: 'Çember', kaleci: 'Kaleci', kenar: 'Vurulanlar kenarda bekler',
-    kurtardi: 'Kaleci kurtardı!', vuruldu: 'Vuruldu: kenara', pas: 'Pas: açı arıyor', yikildi: 'Kale yıkıldı!', kazandi: 'Turkuaz takım kazandı!',
+    tq: 'Turkuaz', bd: 'Bordo', ayakta: 'Ayakta kale', kosu: 'Topla koşulabilir', cizgi: 'Orta çizgi geçilmez', kurtardi: 'Kurtardı!', pas: 'Pas', yikildi: 'Kale yıkıldı!', sonra: 'Bir süre sonra…', kazandi: 'Turkuaz takım kazandı!',
     adim: [
-      ['İki takım, iki kale', 'Her takımın yarısının gerisine bir çember konur, içine lobutlardan bir kale kurulur. Her takımdan bir kaleci kalesinin önünde durur.'],
-      ['Çembere kimse girmez', 'Kaleci dahil hiç kimse çemberin içine basamaz. Kaleci kaleyi dışarıdan eliyle, vücuduyla ya da topu tutarak korur.'],
-      ['Rakibi vur', 'Orta çizgi geçilmez. Omuz altından vurulan oyuncu kenara çıkar ve tur bitene kadar bekler.'],
-      ['Pasla açı bul', 'Kaleci bir yanı kapatınca takım arkadaşına pas ver; boş kalan açıdan kaleye at.'],
-      ['Kaleyi yıkan kazanır', 'Rakibin kalesini deviren takım turu kazanır. Yeni turda kaleci değişir.']
+      ['İki takım, altı kale', 'Her takım kendi yarısının gerisine üç çember koyar, her çemberin içine bir kale kurar.'],
+      ['Herkes hem atar hem korur', 'Kaleci yok. Çemberin içine kimse giremez; kaleler eller, vücut ya da topu tutarak korunur.'],
+      ['Topla koşulur, orta çizgi geçilmez', 'Topu tutan koşabilir ya da pas verebilir ama kimse rakip yarıya geçmez. Oyuncular vurulmaz, kimse oyundan çıkmaz.'],
+      ['Yıkılan kale yıkık kalır', 'Kalesi düşen takım kalan kalelerini korumaya devam eder.'],
+      ['Üç kaleyi ilk yıkan kazanır', 'Rakibin üç kalesini de ilk yıkan takım turu kazanır.']
     ],
-    durum: ['İki takım kendi yarısında; arkalarında çember içinde kaleleri ve önünde kalecileri var.', 'Turkuaz kaleye attı, bordo kaleci kurtardı. Bordo oyuncu topu aldı ve bir turkuazı vurdu: kenara çıktı.', 'Turkuaz pas yaptı ve bir bordoyu vurdu. Bordo da kaleye attı ama turkuaz kaleci kurtardı.', 'Turkuaz kısa pasla öbür yana geçti: bordo kaleci yanlış tarafta kaldı.', 'Top kaleye çarptı, lobutlar devrildi: turkuaz takım turu kazandı.'],
+    durum: ['Her takımın kendi yarısının gerisinde çember içinde üç kalesi var. Kaleci yok: herkes hem atar hem korur.', 'Bordo oyuncu kalesinin önüne geçip topu durdurdu. Çembere girmeden korumak serbest.', 'Turkuaz oyuncu topla orta çizgiye kadar koştu: topla koşmak serbest, rakip yarıya geçmek yasak.', 'Kaleler düştükçe yıkık kalıyor. İki taraf da paslaşıp boş kalan kaleyi arıyor; oyuncular vurulmuyor.', 'Turkuaz bordonun üçüncü kalesini de yıktı: üç kaleyi ilk yıkan turkuaz kazandı.'],
     bilgi: 'Kurallar ve öneriler', kurulumB: 'Kurulum', yorumB: 'Ayrıntılar', uyarlaB: 'Derse uyarlama',
-    kurulum: ['İki çember (hula hoop) ve kale için lobut ya da huni', '2–4 sünger top, takım yelekleri', 'Salon orta çizgiden ikiye bölünür', 'Çemberler iki yarının gerisine, duvardan biraz içeri konur'],
-    yorum: ['Çembere basan oyuncu kenara çıkar; kaleci basarsa kale yıkılmış sayılabilir', 'Kendi takımının kalesini deviren de kaybettirir', 'Yalnız omuz altı vuruşlar sayılır', 'Kenardakiler tur bitince geri girer'],
-    uyarla: ['Kale olarak tek lobut, üç lobut ya da huni kulesi kullanın: ne kadar küçükse o kadar zor', 'Kalabalık sınıfta iki kaleci ya da her yarıya iki kale koyun', 'Tur uzarsa top sayısını artırın', 'Vurulanların geri dönmesi için mafya topundaki gibi tutuş kuralı eklenebilir'],
-    not: 'Çember’in logosuna ilham veren oyun. Kale ve top sayısını sınıfınıza göre değiştirebilirsiniz.'
+    kurulum: ['6 çember (hula hoop), kaleler için lobut ya da huni', 'Sünger toplar, takım yelekleri', 'Salon orta çizgiden ikiye bölünür', 'Her takım kendi yarısının gerisine 3 çember koyar'],
+    yorum: ['Oyuncular vurulmaz, oyundan çıkan olmaz', 'Çembere basmak yasak, korurken de', 'Kendi kalesini deviren takım o kaleyi kaybeder', 'Yıkılan kale tur bitene kadar yeniden kurulmaz'],
+    uyarla: ['Kalabalık sınıfta top sayısını artırın', 'Kaleleri küçültüp büyüterek zorluğu ayarlayın', 'Tur uzarsa süre koyun: daha çok kale yıkan kazanır', 'Her turda kalelerin yerini değiştirin'],
+    not: 'Çember’in logosu bu oyunun kalesinden doğdu: çember, içinde kale. Kurallar okulumuzda oynadığımız haline göre.'
   },
   en: {
-    sekme: 'Castleball · Çember', aciklama: 'How to play Castleball: two teams, two castles inside hoops; a guard protects each, and the team that knocks down the other castle wins.',
+    sekme: 'Castleball · Çember', aciklama: 'How to play Castleball: two teams, three castles each; the first team to knock down all three opposing castles wins.',
     oyunlar: 'Games', geri: '← All games', alt: 'Çember: a classroom management app',
     baslik: 'How to play Castleball',
-    giris: 'Two-team dodgeball where the real target is the castle. At the back of each half a hoop lies on the floor with a castle of pins inside, and a guard protects it from outside the hoop. Hit opponents to thin them out; knock down their castle to win.',
+    giris: 'Each team has three castles inside hoops on the floor in its own half. There are no goalkeepers: everyone attacks and defends. Nobody gets hit out; the only targets are the castles. The first team to knock down all three opposing castles wins.',
     durdur: 'Pause', oynat: 'Play', hiz: 'Speed', zaman: 'Time', sahne: 'Top-down animation of a Castleball game in a gym',
-    tq: 'Teal', bd: 'Maroon', ayakta: 'On court', kale: 'Castle', cember: 'Hoop', kaleci: 'Guard', kenar: 'Hit players wait on the side',
-    kurtardi: 'Saved by the guard!', vuruldu: 'Hit: to the side', pas: 'Pass: find an angle', yikildi: 'Castle down!', kazandi: 'Teal team wins!',
+    tq: 'Teal', bd: 'Maroon', ayakta: 'Castles standing', kosu: 'Running with the ball is fine', cizgi: 'No crossing the centre line', kurtardi: 'Saved!', pas: 'Pass', yikildi: 'Castle down!', sonra: 'Some time later…', kazandi: 'Teal team wins!',
     adim: [
-      ['Two teams, two castles', 'Put a hoop at the back of each half and build a castle of pins inside. Each team has a guard in front of its castle.'],
-      ['Nobody enters the hoop', 'No one, not even the guard, may step inside the hoop. The guard protects the castle from outside with hands, body or by catching the ball.'],
-      ['Hit the opponents', 'No crossing the centre line. A player hit below the shoulders goes to the side until the round ends.'],
-      ['Pass to find an angle', 'When the guard covers one side, pass to a teammate and throw from the open angle.'],
-      ['Knock it down to win', 'The team that knocks down the other castle wins the round. Change guards for the next round.']
+      ['Two teams, six castles', 'Each team puts three hoops at the back of its half and builds a castle inside each.'],
+      ['Everyone attacks and defends', 'No goalkeepers. Nobody may step inside a hoop; castles are defended with hands, body or by catching the ball.'],
+      ['Run with the ball, stay in your half', 'The player with the ball may run or pass, but nobody crosses into the other half. Players are not hit out; nobody leaves the game.'],
+      ['A fallen castle stays down', 'A team that loses a castle keeps defending the ones still standing.'],
+      ['Knock down all three to win', 'The first team to knock down all three opposing castles wins the round.']
     ],
-    durum: ['Both teams in their own half, castles in hoops behind them and guards in front.', 'Teal throws at the castle, the maroon guard saves it. A maroon player picks up the ball and hits a teal player: to the side.', 'Teal passes and hits a maroon player. Maroon throws at the castle, but the teal guard saves it.', 'Teal switches sides with a quick pass: the maroon guard is on the wrong side.', 'The ball hits the castle and the pins fall: teal wins the round.'],
+    durum: ['Each team has three castles in hoops at the back of its half. No goalkeepers: everyone attacks and defends.', 'A maroon player steps in front of the castle and stops the ball. Defending without entering the hoop is fine.', 'A teal player runs with the ball up to the centre line: running with the ball is allowed, crossing it is not.', 'Fallen castles stay down. Both sides pass to find an open castle; nobody is hit out.', 'Teal knocks down maroon’s third castle: first to three, teal wins.'],
     bilgi: 'Rules and tips', kurulumB: 'Setup', yorumB: 'Details', uyarlaB: 'Adapting it for class',
-    kurulum: ['Two hoops, and pins or cones for the castles', '2–4 foam balls, bibs', 'Gym split at the centre line', 'Hoops at the back of each half, a little away from the wall'],
-    yorum: ['A player who steps in the hoop goes to the side; if the guard does, count the castle as knocked down', 'Knocking down your own castle loses too', 'Only hits below the shoulders count', 'Players on the side return when the round ends'],
-    uyarla: ['Use one pin, three pins or a cone tower: the smaller, the harder', 'With a big class, use two guards or two castles per half', 'If a round drags on, add balls', 'To bring hit players back, add the catch rule from Mafia Ball'],
-    not: 'The game that inspired the Çember logo. Change the number of castles and balls to suit your class.'
+    kurulum: ['6 hoops, pins or cones for the castles', 'Foam balls, bibs', 'Gym split at the centre line', 'Each team puts 3 hoops at the back of its half'],
+    yorum: ['Players are never hit out', 'No stepping in a hoop, not even to defend', 'Knock down your own castle and you lose it', 'A fallen castle is not rebuilt until the round ends'],
+    uyarla: ['Add balls for a big class', 'Make castles smaller or bigger to change the difficulty', 'If a round drags on, set a time limit: most castles knocked down wins', 'Move the castles around each round'],
+    not: 'The Çember logo grew out of this game’s castle: a hoop with a castle inside. Rules as we play it at our school.'
   },
   fr: {
-    sekme: 'Castleball · Çember', aciklama: "Comment jouer au Castleball : deux équipes, deux châteaux dans des cerceaux ; un gardien protège chacun, l'équipe qui renverse l'autre château gagne.",
+    sekme: 'Castleball · Çember', aciklama: "Comment jouer au Castleball : deux équipes, trois châteaux chacune ; la première qui renverse les trois châteaux adverses gagne.",
     oyunlar: 'Jeux', geri: '← Tous les jeux', alt: 'Çember : une application de gestion de classe',
     baslik: 'Comment jouer au Castleball ?',
-    giris: "Une balle au prisonnier à deux équipes, mais la vraie cible est le château. Au fond de chaque camp, un cerceau posé au sol contient un château de quilles ; un gardien le protège depuis l'extérieur du cerceau. Touche les adversaires pour les éliminer, renverse leur château pour gagner.",
+    giris: "Chaque équipe a trois châteaux dans des cerceaux posés au sol, dans son camp. Pas de gardien : tout le monde attaque et défend. Personne n'est éliminé ; les seules cibles sont les châteaux. La première équipe qui renverse les trois châteaux adverses gagne.",
     durdur: 'Pause', oynat: 'Lecture', hiz: 'Vitesse', zaman: 'Temps', sahne: "Animation vue de dessus d'une partie de Castleball",
-    tq: 'Turquoise', bd: 'Bordeaux', ayakta: 'Sur le terrain', kale: 'Château', cember: 'Cerceau', kaleci: 'Gardien', kenar: 'Les joueurs touchés attendent sur le côté',
-    kurtardi: 'Arrêt du gardien !', vuruldu: 'Touché : sur le côté', pas: 'Passe : trouver un angle', yikildi: 'Château renversé !', kazandi: "L'équipe turquoise gagne !",
+    tq: 'Turquoise', bd: 'Bordeaux', ayakta: 'Châteaux debout', kosu: 'On peut courir avec le ballon', cizgi: 'On ne franchit pas la ligne médiane', kurtardi: 'Arrêté !', pas: 'Passe', yikildi: 'Château renversé !', sonra: 'Un peu plus tard…', kazandi: "L'équipe turquoise gagne !",
     adim: [
-      ['Deux équipes, deux châteaux', "Un cerceau au fond de chaque camp, avec un château de quilles dedans. Chaque équipe a un gardien devant son château."],
-      ['Personne dans le cerceau', "Personne, même pas le gardien, ne met le pied dans le cerceau. Le gardien protège le château de l'extérieur, avec les mains, le corps ou en attrapant le ballon."],
-      ['Toucher les adversaires', "On ne franchit pas la ligne médiane. Le joueur touché sous les épaules va sur le côté jusqu'à la fin de la manche."],
-      ['Passer pour trouver un angle', "Quand le gardien couvre un côté, fais une passe et tire depuis l'angle libre."],
-      ['Renverser pour gagner', "L'équipe qui renverse le château adverse gagne la manche. On change de gardien à la manche suivante."]
+      ['Deux équipes, six châteaux', "Chaque équipe pose trois cerceaux au fond de son camp et construit un château dans chacun."],
+      ['Tout le monde attaque et défend', "Pas de gardien. Personne n'entre dans un cerceau ; on défend les châteaux avec les mains, le corps ou en attrapant le ballon."],
+      ['Courir avec le ballon, rester dans son camp', "Le porteur peut courir ou passer, mais personne ne passe dans le camp adverse. Personne n'est touché ni éliminé."],
+      ['Un château renversé reste à terre', "L'équipe qui perd un château continue de défendre les autres."],
+      ['Les trois pour gagner', "La première équipe qui renverse les trois châteaux adverses gagne la manche."]
     ],
-    durum: ["Les deux équipes dans leur camp, les châteaux dans les cerceaux derrière elles et les gardiens devant.", "Les turquoise tirent sur le château, le gardien bordeaux l'arrête. Un bordeaux ramasse le ballon et touche un turquoise : sur le côté.", "Les turquoise font une passe et touchent un bordeaux. Les bordeaux tirent sur le château, mais le gardien turquoise l'arrête.", "Les turquoise changent de côté d'une passe rapide : le gardien bordeaux est du mauvais côté.", "Le ballon frappe le château, les quilles tombent : les turquoise gagnent la manche."],
+    durum: ["Chaque équipe a trois châteaux dans des cerceaux au fond de son camp. Pas de gardien : tout le monde attaque et défend.", "Un bordeaux se place devant son château et arrête le ballon. Défendre sans entrer dans le cerceau est permis.", "Un turquoise court avec le ballon jusqu'à la ligne médiane : courir est permis, la franchir non.", "Les châteaux renversés restent à terre. Les deux équipes se font des passes pour trouver un château libre ; personne n'est éliminé.", "Les turquoise renversent le troisième château bordeaux : premiers à trois, ils gagnent."],
     bilgi: 'Règles et conseils', kurulumB: 'Mise en place', yorumB: 'Détails', uyarlaB: 'Adapter en classe',
-    kurulum: ['Deux cerceaux, et des quilles ou des cônes pour les châteaux', '2 à 4 ballons en mousse, chasubles', 'Gymnase coupé à la ligne médiane', "Les cerceaux au fond de chaque camp, un peu à l'écart du mur"],
-    yorum: ["Un joueur qui met le pied dans le cerceau va sur le côté ; si c'est le gardien, le château compte comme renversé", "Renverser son propre château fait perdre aussi", 'Seuls les tirs sous les épaules comptent', 'Les joueurs sur le côté reviennent à la fin de la manche'],
-    uyarla: ['Une quille, trois quilles ou une tour de cônes : plus c’est petit, plus c’est dur', 'Avec une grande classe, deux gardiens ou deux châteaux par camp', "Si la manche s'éternise, ajouter des ballons", 'Pour faire revenir les touchés, ajouter la règle de l’attrape de la Balle mafia'],
-    not: "Le jeu qui a inspiré le logo de Çember. Adaptez le nombre de châteaux et de ballons à votre classe."
+    kurulum: ['6 cerceaux, des quilles ou des cônes pour les châteaux', 'Ballons en mousse, chasubles', 'Gymnase coupé à la ligne médiane', 'Chaque équipe pose 3 cerceaux au fond de son camp'],
+    yorum: ["Personne n'est jamais éliminé", 'Interdit de marcher dans un cerceau, même pour défendre', 'Renverser son propre château, c’est le perdre', "Un château renversé n'est pas reconstruit avant la fin de la manche"],
+    uyarla: ['Ajouter des ballons pour une grande classe', 'Changer la taille des châteaux pour régler la difficulté', "Si la manche s'éternise, fixer une durée : le plus de châteaux renversés gagne", 'Déplacer les châteaux à chaque manche'],
+    not: "Le logo de Çember est né du château de ce jeu : un cerceau avec un château dedans. Règles telles que nous les jouons à l'école."
   }
 };
 const $ = id => document.getElementById(id), t = k => Dil.t(k), e = s => Dil.esc(s);
 const COL = ['var(--tq)', 'var(--bd)'];
 const SAC = ['#2b1d14', '#5a3a1e', '#1b1b1b', '#b0702a', '#3a2418', '#1b1b1b', '#6b3f1f', '#2b1d14', '#c08a3e', '#1b1b1b'];
 const tk = i => i < 5 ? 0 : 1;
-const KALE = [[110, 290], [890, 290]], YIK = 11;
+const LOGO = '<symbol id="cbk" viewBox="40 40 920 920"><circle cx="500" cy="500" r="410" fill="none" stroke="#1F2430" stroke-width="72"/><path d="M273.7 841.9 A410 410 0 0 1 90.1 489.3" fill="none" stroke="#FFA63D" stroke-width="44"/><path d="M909.9 489.3 A410 410 0 0 1 256.1 829.6" fill="none" stroke="#63C77A" stroke-width="44"/><path d="M489.3 90.1 A410 410 0 0 1 909.9 510.7" fill="none" stroke="#FFD84D" stroke-width="44"/><path d="M90.1 510.7 A410 410 0 0 1 510.7 90.1" fill="none" stroke="#FF6B57" stroke-width="44"/><ellipse cx="500" cy="500" rx="392" ry="100" fill="none" stroke="#1F2430" stroke-width="66"/><ellipse cx="500" cy="500" rx="392" ry="100" fill="none" stroke="#B794F6" stroke-width="38"/><ellipse cx="500" cy="800" rx="135" ry="44" fill="none" stroke="#1F2430" stroke-width="64"/><ellipse cx="500" cy="800" rx="135" ry="44" fill="none" stroke="#63C77A" stroke-width="36"/><path d="M332 855 L468 195 Q500 85 532 195 L668 855" fill="none" stroke="#1F2430" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"/><path d="M332 855 L468 195 Q500 85 532 195 L668 855" fill="none" stroke="#4FA3F7" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><defs><mask id="cbon" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect x="0" y="512" width="1000" height="500" fill="#fff"/></mask></defs><g mask="url(#cbon)"><ellipse cx="500" cy="500" rx="392" ry="100" fill="none" stroke="#1F2430" stroke-width="66"/><ellipse cx="500" cy="500" rx="392" ry="100" fill="none" stroke="#B794F6" stroke-width="38"/></g></symbol>';
+const SON = 10.8, E = .01, KAZAN = 13.4, LEN = 17;
+// Kaleler: [x, y, takım, yıkılma anı]; SON = "bir süre sonra" atlamasında düşmüş sayılır
+const KALE = [[110, 150, 0, 99], [175, 290, 0, 4.8], [110, 430, 0, SON], [890, 150, 1, 10.1], [825, 290, 1, 13], [890, 430, 1, 6.9]];
 const P = [
-  [[0,178,290],[7.9,178,290],[8.45,168,318],[9.6,178,300]],
-  [[0,300,150],[3.4,300,150],[3.7,290,160],[3.9,290,160],[4.8,200,560]],
-  [[0,340,260],[1.2,340,260],[2.6,360,240]],
-  [[0,300,400],[4.6,300,400],[5.4,380,440],[6.6,380,440],[8.6,380,440],[9.2,262,396]],
-  [[0,420,330],[3.8,420,330],[4.4,368,212],[5,368,212],[9.4,368,212],[10,445,140]],
-  [[0,822,290],[1.2,822,290],[1.65,848,282],[2.4,822,290],[9.4,822,290],[10.3,842,350]],
-  [[0,700,150],[1.8,700,150],[2.3,748,194],[3.2,748,194]],
-  [[0,660,260],[6.8,660,260],[7.4,628,452]],
-  [[0,700,400],[6.4,700,400],[6.65,700,400],[7.5,700,560]],
-  [[0,580,330]]
+  [[0,240,160],[7.9,240,160],[8.3,150,158],[8.8,150,158],[SON-E,150,158],[SON,230,200]],
+  [[0,240,420],[SON-E,240,420],[SON,260,380]],
+  [[0,300,290],[4.8,300,290],[5.2,236,312],[5.6,236,312],[SON-E,236,312],[SON,470,470]],
+  [[0,380,450],[5.6,380,450],[6,470,430],[6.3,470,430],[SON-E,470,430],[SON,470,300]],
+  [[0,330,140],[1,330,140],[2,470,200],[8.4,470,200],[8.8,450,150],[9.5,470,150],[SON-E,470,150],[SON,420,120]],
+  [[0,760,160],[2.1,760,160],[2.75,852,170],[3.2,800,190],[9.5,800,190],[10,800,250],[SON-E,800,250],[SON,760,200]],
+  [[0,700,290],[2.8,700,290],[3.2,768,238],[4,530,300],[SON-E,530,300],[SON,640,200]],
+  [[0,760,420],[6.3,760,420],[6.8,800,440],[7.3,816,462],[7.6,816,462],[SON-E,816,462],[SON,720,420]],
+  [[0,620,160],[SON-E,620,160],[SON,600,120]],
+  [[0,620,420],[SON-E,620,420],[SON,600,380]]
 ];
 const st = (p, tt) => { const k = P[p]; let i = 0; while (i < k.length - 1 && k[i + 1][0] <= tt) i++; const a = k[i], b = k[i + 1];
   if (!b) return { x: a[1], y: a[2] };
   const u = (tt - a[0]) / (b[0] - a[0]); return { x: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u }; };
 const hand = (p, tt) => { const q = st(p, tt); return [q.x + (tk(p) ? -13 : 13), q.y - 11]; };
 const S = (a, b, p) => ({ a, b, r: [p, p] });
-const TOP = [{ a: 0, b: 1.2, h: 2 }, { a: 1.2, b: 1.7, f: [858, 288], arc: 30 }, { a: 1.7, b: 2.3, r: [[858, 288], [737, 186]] }, { a: 2.3, b: 3.2, h: 6 }, { a: 3.2, b: 3.7, f: [292, 160], arc: 25 },
-  { a: 3.7, b: 4.4, r: [[292, 160], [380, 202]] }, { a: 4.4, b: 5, h: 4 }, { a: 5, b: 5.4, f: [393, 429], arc: 20 }, { a: 5.4, b: 6, h: 3 }, { a: 6, b: 6.65, f: [700, 400], arc: 30 },
-  { a: 6.65, b: 7.3, r: [[700, 400], [618, 445]] }, S(7.3, 7.4, [618, 445]), { a: 7.4, b: 7.9, h: 7 }, { a: 7.9, b: 8.45, f: [176, 312], arc: 35 }, { a: 8.45, b: 9.1, r: [[176, 312], [272, 388]] },
-  S(9.1, 9.2, [272, 388]), { a: 9.2, b: 9.6, h: 3 }, { a: 9.6, b: 10, f: [432, 130], arc: 20 }, { a: 10, b: 10.4, h: 4 }, { a: 10.4, b: YIK, f: [878, 282], arc: 30 }, { a: YIK, b: 11.6, r: [[878, 282], [930, 250]] }, S(11.6, 99, [930, 250])];
+const TOP = [{ a: 0, b: 2.2, h: 4 }, { a: 2.2, b: 2.75, f: [856, 162], arc: 30 }, { a: 2.75, b: 3.2, r: [[856, 162], [781, 227]] }, { a: 3.2, b: 4.2, h: 6 }, { a: 4.2, b: 4.8, f: [175, 290], arc: 35 },
+  { a: 4.8, b: 5.2, r: [[175, 290], [249, 301]] }, { a: 5.2, b: 5.6, h: 2 }, { a: 5.6, b: 6, f: [483, 419], arc: 20 }, { a: 6, b: 6.3, h: 3 }, { a: 6.3, b: 6.9, f: [890, 430], arc: 35 },
+  { a: 6.9, b: 7.3, r: [[890, 430], [803, 451]] }, { a: 7.3, b: 7.6, h: 7 }, { a: 7.6, b: 8.3, f: [163, 147], arc: 40 }, { a: 8.3, b: 8.8, h: 0 }, { a: 8.8, b: 9.2, f: [463, 139], arc: 20 },
+  { a: 9.2, b: 9.5, h: 4 }, { a: 9.5, b: 10.1, f: [890, 150], arc: 35 }, { a: 10.1, b: 10.6, r: [[890, 150], [945, 110]] }, S(10.6, SON, [945, 110]),
+  { a: SON, b: 11.6, h: 3 }, { a: 11.6, b: 12, f: [483, 459], arc: 20 }, { a: 12, b: 12.4, h: 2 }, { a: 12.4, b: 13, f: [825, 290], arc: 35 }, { a: 13, b: 13.5, r: [[825, 290], [880, 330]] }, S(13.5, 99, [880, 330])];
 const topAt = tt => { const g = TOP.find(g => tt < g.b) || TOP[TOP.length - 1], u = Math.max(0, Math.min(1, (tt - g.a) / (g.b - g.a)));
   if (g.h != null) return { p: hand(g.h, tt), z: 0, h: g.h };
   if (g.r) return { p: [g.r[0][0] + (g.r[1][0] - g.r[0][0]) * u, g.r[0][1] + (g.r[1][1] - g.r[0][1]) * u], z: 0 };
   const a = hand(TOP[TOP.indexOf(g) - 1].h, g.a), b = g.f;
   return { p: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - g.arc * 4 * u * (1 - u)], z: 4 * u * (1 - u) }; };
-const EV = [[1.7, 5, 'kurtardi', 'var(--tq)', 64], [3.7, 1, 'vuruldu', '#d2553a'], [5, 4, 'pas', 'var(--ink)'], [6.65, 8, 'vuruldu', '#d2553a'], [8.45, 0, 'kurtardi', 'var(--tq)', 70], [9.6, 3, 'pas', 'var(--ink)', 70]];
-const PATLA = [[3.7, 1], [6.65, 8]];
-const PH = [[0, 0], [1.2, 1], [4.4, 2], [9.2, 3], [YIK, 4]], LEN = 15;
-const kid = (x, y, i, thr, kaleci) => `<g transform="translate(${x} ${y}) scale(1.25)"><ellipse cx="3" cy="6" rx="17" ry="12" fill="#000" opacity=".2"/>${thr ? '<circle r="23" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 5"/>' : ''}<circle cx="-17" cy="3" r="4.5" fill="#f1c7a0" stroke="#c99b75"/><circle cx="17" cy="3" r="4.5" fill="#f1c7a0" stroke="#c99b75"/><ellipse rx="16" ry="11" fill="${COL[tk(i)]}" stroke="${kaleci ? 'var(--ball)' : '#fff'}" stroke-width="${kaleci ? 3.5 : 2}"/><circle r="8" fill="#f1c7a0"/><path d="M-8 1A8 8 0 0 1 8 1Q8 -3 4 -5Q0 -2 -8 1Z" fill="${SAC[i]}"/><path d="M-8 1A8 8 0 0 1 8 1" fill="none" stroke="${SAC[i]}" stroke-width="3"/></g>`;
+const EV = [[1.1, 4, 'kosu', 'var(--ink)'], [2, 4, 'cizgi', 'var(--or)', 70], [2.75, 5, 'kurtardi', 'var(--tq)', 70], [5.8, 3, 'pas', 'var(--ink)'], [8.3, 0, 'kurtardi', 'var(--tq)', 70], [11.8, 2, 'pas', 'var(--ink)']];
+const PH = [[0, 0], [1, 2], [2.75, 1], [4.8, 3], [13, 4]];
+const kid = (x, y, i, thr) => `<g transform="translate(${x} ${y}) scale(1.25)"><ellipse cx="3" cy="6" rx="17" ry="12" fill="#000" opacity=".2"/>${thr ? '<circle r="23" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 5"/>' : ''}<circle cx="-17" cy="3" r="4.5" fill="#f1c7a0" stroke="#c99b75"/><circle cx="17" cy="3" r="4.5" fill="#f1c7a0" stroke="#c99b75"/><ellipse rx="16" ry="11" fill="${COL[tk(i)]}" stroke="#fff" stroke-width="2"/><circle r="8" fill="#f1c7a0"/><path d="M-8 1A8 8 0 0 1 8 1Q8 -3 4 -5Q0 -2 -8 1Z" fill="${SAC[i]}"/><path d="M-8 1A8 8 0 0 1 8 1" fill="none" stroke="${SAC[i]}" stroke-width="3"/></g>`;
 const ball = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle r="8" fill="var(--ball)" stroke="#b8860b" stroke-width="1.5"/><path d="M-8 0Q0 -5 8 0M0 -8Q-4 0 0 8" stroke="#b8860b" stroke-width="1.2" fill="none"/></g>`;
-const burst = (x, y, k, col = 'var(--ball)') => { let d = ''; for (let a = 0; a < 8; a++) { const r = a * Math.PI / 4, r1 = 18 + 14 * k, r2 = 26 + 22 * k; d += `M${(x + Math.cos(r) * r1).toFixed(1)} ${(y + Math.sin(r) * r1).toFixed(1)}L${(x + Math.cos(r) * r2).toFixed(1)} ${(y + Math.sin(r) * r2).toFixed(1)}`; } return `<path d="${d}" stroke="${col}" stroke-width="4" stroke-linecap="round" opacity="${1 - k}"/>`; };
-const lobut = (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#c9b28f" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5.5" fill="none" stroke="#d2553a" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/>`;
-const devrik = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="17" ry="7" fill="#fff" stroke="#c9b28f" stroke-width="1.5"/><path d="M-4 -6.5V6.5M0 -7V7" stroke="#d2553a" stroke-width="2"/><circle cx="13" r="4" fill="#fff" stroke="#c9b28f"/></g>`;
-const kaleCiz = (i, yik, k) => { const [x, y] = KALE[i], c = COL[i];
-  let h = `<circle cx="${x}" cy="${y}" r="44" fill="${c}" opacity=".12"/><circle cx="${x}" cy="${y}" r="44" fill="none" stroke="${c}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="44" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>`;
-  if (!yik) h += lobut(x - 9, y - 9) + lobut(x + 11, y - 2) + lobut(x - 4, y + 13);
-  else { const m = Math.min(1, k * 2); h += devrik(x - 9 - 10 * m, y - 12 - 14 * m, -40 + 20 * m) + devrik(x + 12 + 14 * m, y - 4 - 10 * m, 30 + 40 * m) + devrik(x - 2 + 6 * m, y + 14 + 14 * m, 80 + 30 * m); }
+const burst = (x, y, k, col = 'var(--or)') => { let d = ''; for (let a = 0; a < 8; a++) { const r = a * Math.PI / 4, r1 = 30 + 14 * k, r2 = 40 + 24 * k; d += `M${(x + Math.cos(r) * r1).toFixed(1)} ${(y + Math.sin(r) * r1).toFixed(1)}L${(x + Math.cos(r) * r2).toFixed(1)} ${(y + Math.sin(r) * r2).toFixed(1)}`; } return `<path d="${d}" stroke="${col}" stroke-width="4" stroke-linecap="round" opacity="${1 - k}"/>`; };
+// Kale: yerdeki çember (takım renginde), içinde Çember logosu; yıkılınca logo devrilip yere yatar
+const kale = ([x, y, tm, d], tt) => { const k = tt - d, yik = k >= 0, atla = d === SON, m = atla ? 1 : Math.min(1, Math.max(0, k) / .35);
+  let h = `<circle cx="${x}" cy="${y}" r="42" fill="${COL[tm]}" opacity=".12"/><circle cx="${x}" cy="${y}" r="42" fill="none" stroke="${COL[tm]}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="42" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>`;
+  h += `<g transform="translate(${x} ${y}) rotate(${yik ? (tm ? 1 : -1) * 90 * m : 0}) translate(0 ${yik ? 6 * m : 0})" opacity="${yik ? 1 - .45 * m : 1}"><circle r="31" fill="#fff6ea"/><use href="#cbk" x="-29" y="-29" width="58" height="58"/></g>`;
+  if (yik && !atla && k < .7) h += burst(x, y, k / .7);
+  if (yik && !atla && k < 1.4) h += `<text class="lbl" x="${Math.min(860, Math.max(140, x))}" y="${y - 54}" text-anchor="middle" style="fill:var(--or);paint-order:stroke;stroke:var(--floor);stroke-width:5px">${e(t('yikildi'))}</text>`;
   return h; };
-let floor = ''; for (let x = 0; x < 1000; x += 46) floor += `<rect x="${x}" y="0" width="2" height="600" fill="var(--plank)"/>`;
-floor += '<rect x="40" y="30" width="460" height="490" fill="var(--tq)" opacity=".07"/><rect x="500" y="30" width="460" height="490" fill="#9b1d42" opacity=".07"/>';
-floor += '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="40" y="30" width="920" height="490" rx="4"/><line x1="500" y1="30" x2="500" y2="520"/><circle cx="500" cy="275" r="60"/></g><rect x="40" y="536" width="920" height="56" rx="12" fill="var(--line)" opacity=".25"/>';
+let floor = '<defs>' + LOGO + '</defs>'; for (let x = 0; x < 1000; x += 46) floor += `<rect x="${x}" y="0" width="2" height="600" fill="var(--plank)"/>`;
+floor += '<rect x="40" y="30" width="460" height="540" fill="var(--tq)" opacity=".07"/><rect x="500" y="30" width="460" height="540" fill="#9b1d42" opacity=".07"/>';
+floor += '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="40" y="30" width="920" height="540" rx="4"/><line x1="500" y1="30" x2="500" y2="570"/><circle cx="500" cy="300" r="60"/></g>';
 let tNow = 0, play = !matchMedia('(prefers-reduced-motion: reduce)').matches, sp = 1, last = 0;
-if (!play) tNow = 1.8;
+if (!play) tNow = 5;
 const q0 = parseFloat(new URLSearchParams(location.search).get('t')); if (q0 >= 0) { tNow = q0; play = false; }
 $('scrub').max = LEN;
 function draw() {
   const tt = tNow; let h = '';
   const S0 = P.map((_, i) => st(i, tt)), B = topAt(tt), say = [0, 0];
-  h += kaleCiz(0, false, 0) + kaleCiz(1, tt >= YIK, tt - YIK);
-  S0.forEach((q, i) => { if (q.y < 525) say[tk(i)]++; h += kid(q.x, q.y, i, B.h === i, i === 0 || i === 5); });
-  for (const [a, p] of PATLA) if (tt >= a && tt < a + .5) h += burst(S0[p].x, S0[p].y, (tt - a) / .5);
-  if (tt >= YIK && tt < YIK + .7) h += burst(890, 290, (tt - YIK) / .7, 'var(--or)');
-  if (tt < 11.6) { if (B.z > 0) for (let k = 1; k <= 5; k++) { const q = topAt(tt - k * .04); if (q.z > 0) h += `<circle cx="${q.p[0]}" cy="${q.p[1]}" r="${7 - k}" fill="var(--ball)" opacity="${.45 - k * .07}"/>`; } }
+  KALE.forEach(k => { if (tt < k[3]) say[k[2]]++; h += kale(k, tt); });
+  if (tt >= 1.9 && tt < 3.2) h += '<line x1="500" y1="30" x2="500" y2="570" stroke="var(--or)" stroke-width="6" opacity=".7"/>';
+  S0.forEach((q, i) => { h += kid(q.x, q.y, i, B.h === i); });
+  if (B.z > 0) for (let k = 1; k <= 5; k++) { const q = topAt(tt - k * .04); if (q.z > 0) h += `<circle cx="${q.p[0]}" cy="${q.p[1]}" r="${7 - k}" fill="var(--ball)" opacity="${.45 - k * .07}"/>`; }
   h += ball(B.p[0], B.p[1], 1 + .45 * B.z);
   for (const [a, p, k, col, dy = 0] of EV) if (tt >= a && tt < a + 1.4) h += `<text class="lbl" x="${Math.min(800, Math.max(200, S0[p].x))}" y="${S0[p].y - 36 + dy}" text-anchor="middle" style="fill:${col};paint-order:stroke;stroke:var(--floor);stroke-width:5px">${e(t(k))}</text>`;
-  if (tt >= YIK) h += `<text class="lbl" x="880" y="228" text-anchor="middle" style="fill:var(--or);font-size:26px;paint-order:stroke;stroke:var(--floor);stroke-width:5px">${e(t('yikildi'))}</text>`;
-  if (tt >= YIK + .6) h += `<g transform="translate(500 70)"><rect x="-140" y="-24" width="280" height="44" rx="22" fill="var(--tq)"/><text class="lbl" text-anchor="middle" y="7" style="fill:#fff;font-size:24px">${e(t('kazandi'))}</text></g>`;
-  if (tt < 1.2) h += `<text class="sm" x="${KALE[0][0]}" y="${KALE[0][1] - 54}" text-anchor="middle" style="opacity:1">${e(t('kale'))} · ${e(t('cember'))}</text><text class="sm" x="${KALE[1][0]}" y="${KALE[1][1] - 54}" text-anchor="middle" style="opacity:1">${e(t('kale'))} · ${e(t('cember'))}</text><text class="sm" x="${S0[0].x + 8}" y="${S0[0].y + 40}" text-anchor="middle" style="fill:var(--tq);opacity:1">${e(t('kaleci'))}</text><text class="sm" x="${S0[5].x - 8}" y="${S0[5].y + 40}" text-anchor="middle" style="fill:var(--bd);opacity:1">${e(t('kaleci'))}</text>`;
+  if (tt >= SON && tt < SON + 1.4) h += `<g transform="translate(500 60)"><rect x="-90" y="-20" width="180" height="38" rx="19" fill="var(--ink)" opacity=".85"/><text class="lbl" text-anchor="middle" y="6" style="fill:var(--bg)">${e(t('sonra'))}</text></g>`;
+  if (tt >= KAZAN) h += `<g transform="translate(500 60)"><rect x="-140" y="-24" width="280" height="44" rx="22" fill="var(--tq)"/><text class="lbl" text-anchor="middle" y="7" style="fill:#fff;font-size:24px">${e(t('kazandi'))}</text></g>`;
   $('dyn').innerHTML = h;
   let ph = 0; PH.forEach(([a, i]) => { if (tt >= a) ph = i; });
   const msg = t('durum')[ph]; if ($('status').textContent !== msg) $('status').textContent = msg;
-  const sc = `${e(t('ayakta'))}: <span class="t">${e(t('tq'))} ${say[0]}</span> · <span class="b">${e(t('bd'))} ${say[1]}</span>`;
+  const sc = `${e(t('ayakta'))}: <span class="t">${e(t('tq'))} ${say[0]}/3</span> · <span class="b">${e(t('bd'))} ${say[1]}/3</span>`;
   if ($('score').innerHTML !== sc) $('score').innerHTML = sc;
   [...$('steps').children].forEach((li, i) => li.classList.toggle('on', i === ph));
   $('scrub').value = tt;
@@ -145,9 +143,9 @@ function etiketler() {
   $('scrub').setAttribute('aria-label', t('zaman'));
   $('svg').setAttribute('aria-label', t('sahne'));
 }
-const jump = i => { tNow = i === 4 ? YIK + .05 : PH.find(x => x[1] === i)[0] + .05; };
+const jump = i => { tNow = i === 4 ? KAZAN + .2 : PH.find(x => x[1] === i)[0] + .05; };
 function dilDegisti() {
-  $('st').innerHTML = floor + `<text class="sm" x="944" y="569" text-anchor="end">${e(t('kenar'))}</text>`;
+  $('st').innerHTML = floor;
   $('steps').innerHTML = t('adim').map(([bb, ss]) => `<li tabindex="0"><div><b>${e(bb)}</b><span>${e(ss)}</span></div></li>`).join('');
   [...$('steps').children].forEach((li, i) => { li.onclick = () => jump(i); li.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); jump(i); } }; });
   etiketler(); draw();
