@@ -59,18 +59,35 @@ window.OYUNLAR = [
     yol: 'yoshi',
     ad: { tr: 'Yoshi', en: 'Yoshi', fr: 'Yoshi' },
     ozet: {
-      tr: 'İki takım, iki minder. Rakip yarıda ebelenen oturur, arkadaşı kurtarır. “YOSHI!” denince herkes minderine koşar.',
-      en: 'Two teams, two mats. Tagged on the other side, you sit until a teammate saves you. On “YOSHI!” everyone races to their mat.',
-      fr: "Deux équipes, deux tapis. Touché chez l'adversaire, on s'assoit jusqu'à être libéré. Au cri de « YOSHI ! », tout le monde court vers son tapis."
+      tr: 'İki takım, iki güvenli alan. Rakip yarıda ebelenen oturur, arkadaşı kurtarır. “YOSHI!” denince herkes güvenli alanına koşar.',
+      en: 'Two teams, two safe zones. Tagged on the other side, you sit until a teammate saves you. On “YOSHI!” everyone races to their zone.',
+      fr: "Deux équipes, deux zones refuges. Touché chez l'adversaire, on s'assoit jusqu'à être libéré. Au cri de « YOSHI ! », tout le monde court vers sa zone."
     },
     cipler: {
-      tr: ['2 takım', '2 minder', 'Tüm salon', '4–8. sınıf'],
-      en: ['2 teams', '2 mats', 'Whole gym', 'Ages 9–14'],
-      fr: ['2 équipes', '2 tapis', 'Tout le gymnase', '9–14 ans']
+      tr: ['2 takım', 'Güvenli alan', 'Tüm salon', '4–8. sınıf'],
+      en: ['2 teams', 'Safe zones', 'Whole gym', 'Ages 9–14'],
+      fr: ['2 équipes', 'Zones refuges', 'Tout le gymnase', '9–14 ans']
     },
     kapak: '<rect x="12" y="10" width="148" height="160" fill="var(--tq)" opacity=".1"/><rect x="160" y="10" width="148" height="160" fill="#9b1d42" opacity=".1"/><g fill="none" stroke="var(--line)" stroke-width="4"><rect x="12" y="10" width="296" height="160" rx="3"/><line x1="160" y1="10" x2="160" y2="170"/></g>'
-      + '<rect x="18" y="60" width="34" height="60" rx="5" fill="#2f6db5" stroke="var(--bd)" stroke-width="3"/><rect x="268" y="60" width="34" height="60" rx="5" fill="#2f6db5" stroke="var(--tq)" stroke-width="3"/>'
+      + '<rect x="14" y="12" width="40" height="156" fill="var(--bd)" opacity=".2"/><rect x="266" y="12" width="40" height="156" fill="var(--tq)" opacity=".2"/><g stroke="var(--or)" stroke-width="3"><line x1="54" y1="10" x2="54" y2="170"/><line x1="266" y1="10" x2="266" y2="170"/></g>'
       + [[90,40,'var(--tq)'],[120,130,'var(--tq)'],[285,78,'var(--tq)'],[220,60,'var(--bd)'],[240,140,'var(--bd)'],[200,100,'var(--bd)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
       + '<rect x="110" y="72" width="100" height="34" rx="17" fill="var(--or)"/><text x="160" y="96" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="22" fill="#fff">YOSHI!</text>'
+  },
+  {
+    yol: 'doktor',
+    ad: { tr: 'Doktor', en: 'Medic', fr: 'Balle au docteur' },
+    ozet: {
+      tr: 'İki takımlı yakar top. Vurulan oturur, gizli doktor dokununca kalkar. Doktor vurulursa iyileştirme biter.',
+      en: 'Two-team dodgeball. Get hit and sit; your secret medic’s touch gets you up. Hit the medic and the healing stops.',
+      fr: "Balle au prisonnier à deux équipes. Touché, on s'assoit ; le docteur secret nous relève d'un contact. Docteur touché : plus de soins."
+    },
+    cipler: {
+      tr: ['2 takım', '3–6 sünger top', 'Tüm salon', '1–8. sınıf'],
+      en: ['2 teams', '3–6 foam balls', 'Whole gym', 'Ages 6–14'],
+      fr: ['2 équipes', '3 à 6 ballons en mousse', 'Tout le gymnase', '6–14 ans']
+    },
+    kapak: '<rect x="12" y="10" width="148" height="160" fill="var(--tq)" opacity=".1"/><rect x="160" y="10" width="148" height="160" fill="#9b1d42" opacity=".1"/><g fill="none" stroke="var(--line)" stroke-width="4"><rect x="12" y="10" width="296" height="160" rx="3"/><line x1="160" y1="10" x2="160" y2="170"/></g>'
+      + [[60,50,'var(--tq)'],[110,120,'var(--tq)'],[210,60,'var(--bd)'],[260,120,'var(--bd)'],[230,150,'var(--bd)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
+      + '<circle cx="70" cy="140" r="12" fill="var(--tq)" stroke="#fff" stroke-width="3" opacity=".6"/><circle cx="100" cy="85" r="15" fill="#fff" stroke="#d2553a" stroke-width="3"/><path d="M92 85H108M100 77V93" stroke="#d2553a" stroke-width="4"/><path d="M200 70Q150 40 120 110" stroke="var(--ball)" stroke-width="3" stroke-dasharray="5 5" fill="none"/><circle cx="120" cy="110" r="8" fill="var(--ball)" stroke="#b8860b" stroke-width="1.5"/>'
   }
 ];
