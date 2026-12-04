@@ -25,9 +25,9 @@ window.OYUNLAR = [
     yol: 'mantar',
     ad: { tr: 'Mantar', en: 'Mushroom Ball', fr: 'Balle champignon' },
     ozet: {
-      tr: 'Herkes kendi için oynar. Vurulan oturup mantar olur; mantarlar oturarak ebeler, paslaşırsa kalkar. Son ayakta kalan kazanır.',
-      en: 'Everyone for themselves. Get hit and you sit as a mushroom; mushrooms tag sitting down and stand up by passing. Last one standing wins.',
-      fr: "Chacun pour soi. Touché, on s'assoit en champignon ; les champignons touchent assis et se relèvent par des passes. Le dernier debout gagne."
+      tr: 'Herkes kendi için oynar. Vurulan oturup mantar olur; mantar dokunduğuyla yer değiştirir, mantarlar paslaşırsa kalkar. Son ayakta kalan kazanır.',
+      en: 'Everyone for themselves. Get hit and you sit as a mushroom; a mushroom’s tag swaps places, and mushrooms stand up by passing. Last one standing wins.',
+      fr: "Chacun pour soi. Touché, on s'assoit en champignon ; le champignon qui touche échange sa place, et les champignons se relèvent par des passes. Le dernier debout gagne."
     },
     cipler: {
       tr: ['Bütün sınıf', '1 sünger top', 'Salon / bahçe', '4–8. sınıf'],
