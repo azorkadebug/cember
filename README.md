@@ -20,4 +20,4 @@ samples, guidance on mobile development, and a full API reference.
 
 Her `firebase deploy --only hosting` öncesi: `flutter build web --release && (cd test-rules && npm install && npm run yayin-oncesi)` — sıfırdan farklı çıkarsa deploy etme.
 Betik yalnız kontrol eder: FlutterFire satır içi betik hash'leri `firebase.json` CSP'sinde mi, canlıdaki alt siteler (`/milestones/`, `/cakabey/`) `build/web`'de var mı (deploy tam yansımadır, olmayanı siler).
-`/cakabey/` depodaki `web/cakabey/`'den gelir; `/milestones/` depoda YOKTUR: `~/milestones-coffee` deposunda `python3 scripts/build.py` ile üretilen `dist/milestones` klasörü deploy'dan önce `build/web/milestones` olarak kopyalanmalıdır (bkz. o depodaki `scripts/yayinla.sh`).
+`/cakabey/` ve `/oyunlar/` depodaki `web/cakabey/` ve `web/oyunlar/`'dan gelir (yeni oyun: `web/oyunlar/oyunlar.js` başındaki nota bak); `/milestones/` depoda YOKTUR: `~/milestones-coffee` deposunda `python3 scripts/build.py` ile üretilen `dist/milestones` klasörü deploy'dan önce `build/web/milestones` olarak kopyalanmalıdır (bkz. o depodaki `scripts/yayinla.sh`).
