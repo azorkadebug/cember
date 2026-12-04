@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mantar: tarz denemeleri</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  sakin, öğretmen odası panosu gibi: karşılaştırma için
+   IDEA   aynı Mantar oyunu, beş farklı çizim diliyle yan yana
+   PICTURE her tarzın canlı animasyonu, kendi kontrolleriyle
+   COLOUR Çember turkuazı #0b9e9e, ağaç zemin tonları, sade beyaz
+   TYPE   Barlow Condensed başlık, Barlow metin */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf9,#15110d);--ink:light-dark(#21170f,#f4ece2);--mute:light-dark(#6b5a4a,#b9a894);--tq:#0b9e9e;--edge:light-dark(#e4d6c4,#3a2e24);--panel:light-dark(#f5ede2,#211a14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+h1 span{color:var(--tq)}
+.lede{color:var(--mute);max-width:68ch;margin:10px 0 0}
+.grid{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kart{border:1px solid var(--edge);border-radius:16px;overflow:hidden;background:var(--bg)}
+.kart.oneri{border:3px solid var(--tq)}
+.bas{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:14px 18px 6px}
+.bas h2{font:700 26px "Barlow Condensed",sans-serif;margin:0}
+.no{font:700 15px "Barlow Condensed",sans-serif;background:var(--panel);border-radius:99px;padding:2px 10px}
+.oneri .no{background:var(--tq);color:#fff}
+.bas p{flex-basis:100%;margin:0;color:var(--mute);font-size:15px}
+iframe{display:block;width:100%;aspect-ratio:1000/790;border:0}
+.not{color:var(--mute);font-size:14px;margin-top:24px}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Mantar, beş tarzda</h1>
+<p class="lede">Aynı oyun ve aynı zamanlama; yalnız çizim dili değişiyor. Her kutunun kendi oynat, hız ve zaman çubuğu var. Hiçbiri canlı siteye alınmadı; beğendiğin tarzı ya da tarzların karışımını söylemen yeterli.</p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap grid" id="grid"></div>
+<div class="wrap"><p class="not">İzometrik (2,5 boyutlu) salon da düşündüğüm seçeneklerdendi; kalabalık oyunlarda okunması zor olduğu için buraya koymadım.</p></div></section>
+<script>
+{
+const TARZ = [
+  ['', 'Şimdiki', 'cember.org/oyunlar’da şu an kullanılan: ahşap salon zemini, üstten görülen çocuklar, saçlı başlar.'],
+  ['taktik', 'Taktik tahtası', 'Beyaz tahta, numaralı mıknatıslı pullar, el yazısı etiketler. Kesikli kalem okları kimin nereye koşacağını önceden gösteriyor.'],
+  ['tebesir', 'Tebeşir tahtası', 'Yeşil tahta, titrek tebeşir çizgileri ve numaralı daireler. Öğretmenin tahtaya çizdiği gibi.'],
+  ['karakter', 'Çember karakterleri', 'Yüzü olan yuvarlak karakterler: topu tutan kararlı bakıyor, mantar olan şaşkın, kazanan gülüyor ve yıldızı var. Hafifçe zıplıyorlar.'],
+  ['birlesik', 'Karakterler + taktik okları', 'Önerim: Çember karakterleri, üstüne taktik tahtasının hareket okları. Hem bize ait görünüyor hem oyunu önceden anlatıyor.']
+];
+document.getElementById('grid').innerHTML = TARZ.map(([k, ad, ac], i) => `<article class="kart${k === 'birlesik' ? ' oneri' : ''}"><div class="bas"><span class="no">${i === 4 ? 'Önerim' : i + 1}</span><h2>${ad}</h2><p>${ac}</p></div><iframe src="oyun.html?lang=tr${k ? '#' + k : ''}" title="Mantar, ${ad}" loading="lazy"></iframe></article>`).join('');
+}
+</script>
+</body>
+</html>
