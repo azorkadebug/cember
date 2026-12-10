@@ -1701,7 +1701,7 @@ window.MantarSahne = (() => {
     ctx.lineWidth = outline;
     ctx.strokeStyle = '#261E1A';
     ctx.stroke();
-    drawHair(base.x, headY, hr, '#3B2C24', 'crop');
+    drawHair(base.x, headY, hr, '#C9C9C4', 'crop');
 
     // Subtle "Öğretmen" label below feet during opening
     if (t < 4.5) {
