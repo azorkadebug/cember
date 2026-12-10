@@ -67,3 +67,6 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:s
 .yakinda{border-style:dashed;justify-content:center;align-items:center;text-align:center;padding:28px;color:var(--mute);min-height:220px}
 .alt{padding:20px max(4vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--edge)}
 @media(prefers-reduced-motion:reduce){.kart,.steps li{transition:none}}
+.field.sahne3d{background:linear-gradient(180deg,#f4efe4,#eae3d5);overflow:hidden}
+.field canvas{display:block;width:100%;aspect-ratio:16/10;cursor:pointer}
+@media(max-width:640px){.field canvas{aspect-ratio:4/3}}
