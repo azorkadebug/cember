@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Castleball · Çember</title>
-<meta name="description" content="Castleball nasıl oynanır: iki takım, çember içinde iki kale; kaleci korur, rakip kaleyi topla yıkan kazanır.">
+<meta name="description" content="Castleball nasıl oynanır: iki takım, altı top, hula hoop çemberlerinden kurulu kaleler; üç kalesi aynı anda yıkık kalan takım kaybeder.">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
 <p class="lede" data-t="giris"></p>
 <div class="stage">
 <div>
-<div class="field"><svg id="svg" viewBox="0 0 1000 600" role="img"><g id="st"></g><g id="dyn"></g></svg></div>
+<div class="field sahne3d"><canvas id="stage" role="img"></canvas></div>
 <div class="ctrl">
 <button class="main" id="play"></button>
 <button id="spd"></button>
@@ -41,6 +41,7 @@
 </div></section>
 <footer class="alt"><a href="/" data-t="alt">Çember</a></footer>
 <script src="/oyunlar/dil.js"></script>
+<script src="/oyunlar/castleball/sahne.js"></script>
 <script src="/oyunlar/castleball/app.js"></script>
 </body>
 </html>

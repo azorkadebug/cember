@@ -129,14 +129,14 @@ window.OYUNLAR = [
     yol: 'castleball',
     ad: { tr: 'Castleball', en: 'Castleball', fr: 'Castleball' },
     ozet: {
-      tr: 'İki takım, her takımın çember içinde üç kalesi. Kaleci yok, kimse vurulmaz; rakibin üç kalesini ilk yıkan kazanır. Çember’in logosu bu oyunun kalesi.',
-      en: 'Two teams, three castles each inside hoops. No goalkeepers, nobody is hit out; first to knock down all three wins. The Çember logo is this game’s castle.',
-      fr: "Deux équipes, trois châteaux chacune dans des cerceaux. Pas de gardien, personne n'est éliminé ; les trois châteaux renversés en premier gagnent. Le logo de Çember est ce château."
+      tr: "İki takım, altı top; her takımın çemberlerden kurulu üç kalesi. Kaleci yok, kimse vurulmaz; yıkılan kale yeniden kurulur ama üç kalesi aynı anda yıkılan kaybeder. Çember’in logosu bu oyunun kalesi.",
+      en: "Two teams, six balls, three hoop-built castles each. No goalkeepers, nobody is hit out; fallen castles can be rebuilt, but a team with all three down at once loses. The Çember logo is this game’s castle.",
+      fr: "Deux équipes, six ballons, trois châteaux en cerceaux chacune. Pas de gardien, personne n'est éliminé ; on peut reconstruire, mais l'équipe dont les trois châteaux sont à terre en même temps perd. Le logo de Çember est ce château."
     },
     cipler: {
-      tr: ['2 takım', '6 çember + kale', 'Sünger top', 'Tüm salon'],
-      en: ['2 teams', '6 hoops + castles', 'Foam balls', 'Whole gym'],
-      fr: ['2 équipes', '6 cerceaux + châteaux', 'Ballons en mousse', 'Tout le gymnase']
+      tr: ["2 takım", "36 çember", "6 sünger top", "Tüm salon"],
+      en: ["2 teams", "36 hoops", "6 foam balls", "Whole gym"],
+      fr: ["2 équipes", "36 cerceaux", "6 ballons en mousse", "Tout le gymnase"]
     },
     kapak: '<rect x="12" y="10" width="148" height="160" fill="var(--tq)" opacity=".1"/><rect x="160" y="10" width="148" height="160" fill="#9b1d42" opacity=".1"/><g fill="none" stroke="var(--line)" stroke-width="4"><rect x="12" y="10" width="296" height="160" rx="3"/><line x1="160" y1="10" x2="160" y2="170"/></g>'
       + [[40,45,'var(--tq)'],[58,90,'var(--tq)'],[40,135,'var(--tq)'],[280,45,'var(--bd)'],[262,90,'var(--bd)'],[280,135,'var(--bd)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="19" fill="none" stroke="${c}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="15" fill="#fff6ea"/>`).join('')
