@@ -8,7 +8,7 @@ const el = document.getElementById('kartlar');
 function ciz(l) {
   const e = Dil.esc;
   el.innerHTML = window.OYUNLAR.map(o => `<a class="kart" href="/oyunlar/${e(o.yol)}/">
-    <div class="kapak">${o.kapak ? `<svg viewBox="0 0 320 180" aria-hidden="true">${o.kapak}</svg>` : ''}</div>
+    <div class="kapak">${o.resim ? `<img src="/oyunlar/kapak/${e(o.yol)}.webp" alt="" loading="lazy" width="960" height="540">` : o.kapak ? `<svg viewBox="0 0 320 180" aria-hidden="true">${o.kapak}</svg>` : ''}</div>
     <div class="ic"><h2>${e(o.ad[l] || o.ad.tr)}</h2><p>${e((o.ozet[l] || o.ozet.tr))}</p>
     <div class="cipler">${(o.cipler[l] || o.cipler.tr).map(c => `<span class="cip">${e(c)}</span>`).join('')}</div>
     <span class="git">${e(Dil.t('git'))}</span></div></a>`).join('')

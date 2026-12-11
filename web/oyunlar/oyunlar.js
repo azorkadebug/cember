@@ -1,9 +1,10 @@
 // OYUN KATALOĞU — yeni oyun eklemek için:
 // 1) web/oyunlar/<yol>/ klasörünü oluştur (tic-tac-ball/ klasörünü kopyalayıp başlangıç al)
-// 2) Aşağıdaki listeye bir kayıt ekle. Kapak: 320×180 viewBox'lı SVG içeriği (isteğe bağlı).
+// 2) Aşağıdaki listeye bir kayıt ekle. Kapak: 320×180 viewBox'lı SVG içeriği (isteğe bağlı). resim: true ise /oyunlar/kapak/<yol>.webp (960×540) gösterilir, SVG yedek kalır.
 window.OYUNLAR = [
   {
     yol: 'tic-tac-ball',
+    resim: true,
     ad: { tr: 'Tic-Tac-Ball', en: 'Tic-Tac-Ball', fr: 'Tic-Tac-Ball' },
     ozet: {
       tr: 'Bayrak yarışı ile XOX bir arada. Parkuru vurulmadan bitiren pul kazanır, üçlü yapan takım turu alır.',
@@ -23,6 +24,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'mantar',
+    resim: true,
     ad: { tr: 'Mantar', en: 'Mushroom Ball', fr: 'Balle champignon' },
     ozet: {
       tr: 'Herkes kendi için oynar. Vurulan oturup mantar olur; mantar dokunduğuyla yer değiştirir, mantarlar paslaşırsa kalkar. Son ayakta kalan kazanır.',
@@ -40,6 +42,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'mafya',
+    resim: true,
     ad: { tr: 'Mafya Topu', en: 'Mafia Ball', fr: 'Balle mafia' },
     ozet: {
       tr: 'Küçük takımlarla yakar top. Vurulan kenara çıkar; takım arkadaşı topu havada tutarsa geri girer. Son kalan takım kazanır.',
@@ -57,6 +60,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'yoshi',
+    resim: true,
     ad: { tr: 'Yoshi', en: 'Yoshi', fr: 'Yoshi' },
     ozet: {
       tr: 'İki takım, iki güvenli alan. Rakip yarıda ebelenen oturur, arkadaşı kurtarır. “YOSHI!” denince herkes güvenli alanına koşar.',
@@ -75,6 +79,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'doktor',
+    resim: true,
     ad: { tr: 'Doktor', en: 'Medic', fr: 'Balle au docteur' },
     ozet: {
       tr: 'İki takımlı yakar top. Vurulan oturur, gizli doktor dokununca kalkar. Doktor vurulursa iyileştirme biter.',
@@ -92,6 +97,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'iki-top',
+    resim: true,
     ad: { tr: 'İki Top', en: '2 Ball', fr: 'Deux ballons' },
     ozet: {
       tr: 'Dört takım, dört köşe hapis. Biri elle atılan, biri ayakla vurulan iki top. Tekme topu hapse gelirse basketle kurtuluş.',
@@ -110,6 +116,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'uc-top',
+    resim: true,
     ad: { tr: 'Üç Top', en: '3 Ball', fr: 'Trois ballons' },
     ozet: {
       tr: 'Üç topla herkes tek başına. Vurulan dışarı çıkar ama dışarıdan vurarak ya da ebeleyerek geri girer. Son kalan kazanır.',
@@ -127,6 +134,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'castleball',
+    resim: true,
     ad: { tr: 'Castleball', en: 'Castleball', fr: 'Castleball' },
     ozet: {
       tr: "İki takım, altı top; her takımın çemberlerden kurulu üç kalesi. Kaleci yok, kimse vurulmaz; yıkılan kale yeniden kurulur ama üç kalesi aynı anda yıkılan kaybeder. Çember’in logosu bu oyunun kalesi.",
@@ -146,6 +154,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'tit-for-tat',
+    resim: true,
     ad: { tr: 'Tit for Tat', en: 'Tit for Tat', fr: 'Tit for Tat' },
     ozet: {
       tr: 'Yoshi’nin puanlı çeşidi. Rakip yarının ucundaki 1 ve 2 puanlık bölgelere ulaş, çemberlerde soluklan; süre bitince donun ve sayın.',
