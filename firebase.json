@@ -101,6 +101,28 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/games",
+        "destination": "/oyunlar/",
+        "type": 301
+      },
+      {
+        "source": "/games/",
+        "destination": "/oyunlar/",
+        "type": 301
+      },
+      {
+        "source": "/pe",
+        "destination": "/oyunlar/",
+        "type": 301
+      },
+      {
+        "source": "/pe/",
+        "destination": "/oyunlar/",
+        "type": 301
+      }
     ]
   },
   "firestore": {
