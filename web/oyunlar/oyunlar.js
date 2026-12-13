@@ -171,5 +171,30 @@ window.OYUNLAR = [
       + '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="12" y="10" width="296" height="160" rx="3"/><line x1="160" y1="10" x2="160" y2="170"/></g>'
       + [[215,55],[230,130],[105,90]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="var(--or)" stroke-width="3.5"/>`).join('')
       + [[215,55,'var(--tq)'],[288,33,'var(--tq)'],[120,140,'var(--tq)'],[190,100,'var(--bd)'],[32,90,'var(--bd)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
+  },
+  {
+    yol: 'kaleli-yakan-top',
+    resim: true,
+    ad: {
+      tr: 'Kaleli Yakan Top',
+      en: 'Kaleli Yakan Top (Turkish dodgeball)',
+      fr: 'Kaleli Yakan Top (balle au prisonnier turque)'
+    },
+    ozet: {
+      tr: "İki takım, bir yumuşak top. Kaleci rakip dip çizgisinin gerisindeki kalede; vurulan rakip yarının yan çizgilerinin dışına çıkıp oradan oynamaya devam eder; sahada kimse kalmayınca kaleci girer, vurulunca oyun biter.",
+      en: "Two-team dodgeball with Völkerball rules. The king starts in the baseline kale; hit players move outside the opponent’s sidelines and keep playing from there; when a court empties, the king enters as the last player.",
+      fr: "Balle au prisonnier à deux équipes, règles du Völkerball. Le roi occupe le kale derrière la ligne de fond ; les touchés passent le long des lignes de touche adverses et y continuent le jeu ; camp vide, le roi entre en dernier."
+    },
+    cipler: {
+      tr: ['2 takım (6–12 kişi)', '1 yumuşak top', 'Voleybol sahası', '3–8. sınıf'],
+      en: ['2 teams (6–12 each)', '1 soft ball', 'Volleyball court', 'Grades 3–8'],
+      fr: ['2 équipes de 6 à 12', '1 ballon souple', 'Terrain de volley', '8–14 ans']
+    },
+    kapak: '<rect x="12" y="18" width="38" height="144" fill="var(--bd)" opacity=".18"/><rect x="270" y="18" width="38" height="144" fill="var(--tq)" opacity=".18"/>'
+      + '<rect x="50" y="18" width="110" height="144" fill="var(--tq)" opacity=".08"/><rect x="160" y="18" width="110" height="144" fill="var(--bd)" opacity=".08"/>'
+      + '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="50" y="18" width="220" height="144" rx="2"/><line x1="160" y1="18" x2="160" y2="162"/></g>'
+      + '<g fill="none" stroke-width="2.5" stroke-dasharray="5 4"><polyline points="50,18 12,18 12,162 50,162" stroke="var(--bd)" opacity=".7"/><polyline points="270,18 308,18 308,162 270,162" stroke="var(--tq)" opacity=".7"/></g>'
+      + [[82,52,'var(--tq)'],[118,90,'var(--tq)'],[92,130,'var(--tq)'],[289,78,'var(--tq)'],[196,60,'var(--bd)'],[232,102,'var(--bd)'],[205,134,'var(--bd)'],[31,102,'var(--bd)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
+      + '<path d="M278 78Q240 44 202 60" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" fill="none"/><circle cx="242" cy="54" r="8" fill="var(--ball)" stroke="#24222a" stroke-width="2"/>'
   }
 ];
