@@ -4,7 +4,8 @@
 window.Dil = (() => {
   const D = ['tr', 'en', 'fr'];
   let l = new URLSearchParams(location.search).get('lang');
-  if (!D.includes(l)) { try { l = localStorage.getItem('oyunlar-dil'); } catch (e) {} }
+  if (D.includes(l)) { try { localStorage.setItem('oyunlar-dil', l); } catch (e) {} } // ?lang= (ör. /games → en) oyun sayfalarında da sürsün
+  else { try { l = localStorage.getItem('oyunlar-dil'); } catch (e) {} }
   if (!D.includes(l)) { const n = (navigator.language || 'tr').slice(0, 2).toLowerCase(); l = D.includes(n) ? n : 'tr'; }
   let M = { tr: {}, en: {}, fr: {} }, cb = () => {};
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -105,12 +105,12 @@
     "redirects": [
       {
         "source": "/games",
-        "destination": "/oyunlar/",
+        "destination": "/oyunlar/?lang=en",
         "type": 301
       },
       {
         "source": "/games/",
-        "destination": "/oyunlar/",
+        "destination": "/oyunlar/?lang=en",
         "type": 301
       },
       {
