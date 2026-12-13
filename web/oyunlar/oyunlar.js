@@ -182,8 +182,8 @@ window.OYUNLAR = [
     },
     ozet: {
       tr: "İki takım, bir yumuşak top. Kaleci rakip dip çizgisinin gerisindeki kalede; vurulan rakip yarının yan çizgilerinin dışına çıkıp oradan oynamaya devam eder; sahada kimse kalmayınca kaleci girer, vurulunca oyun biter.",
-      en: "Two-team dodgeball with Völkerball rules. The king starts in the baseline kale; hit players move outside the opponent’s sidelines and keep playing from there; when a court empties, the king enters as the last player.",
-      fr: "Balle au prisonnier à deux équipes, règles du Völkerball. Le roi occupe le kale derrière la ligne de fond ; les touchés passent le long des lignes de touche adverses et y continuent le jeu ; camp vide, le roi entre en dernier."
+      en: "Two-team dodgeball, similar to Völkerball. The king starts in the baseline kale; hit players move outside the opponent’s sidelines and keep playing from there; when a court empties, the king enters as the last player.",
+      fr: "Balle au prisonnier à deux équipes, proche du Völkerball. Le roi occupe le kale derrière la ligne de fond ; les touchés passent le long des lignes de touche adverses et y continuent le jeu ; camp vide, le roi entre en dernier."
     },
     cipler: {
       tr: ['2 takım (6–12 kişi)', '1 yumuşak top', 'Voleybol sahası', '3–8. sınıf'],
