@@ -5,8 +5,8 @@ window.KaleliSahne = (() => {
   const T = k => Dil.t(k);
 
   // 1. CONSTANTS & RULES
-  const DURATION = 39.2;
-  const CUT_T = 29.7;
+  const DURATION = 39.4;
+  const CUT_T = 29.9;
 
   // Single source of truth for key event timestamps
   const OLAY = {
@@ -16,28 +16,29 @@ window.KaleliSahne = (() => {
     b3Hit:        8.25,
     t4Hit:       12.50,
     t4Catch:     13.40,
-    bounce:      15.6775, // 15.10 + 0.55 * (16.15 - 15.10)
-    b5BounceHit: 16.15,
-    lineFault:   18.80,
-    t6Hit:       22.75,
-    b2Hit:       25.45,
-    b4Ricochet:  26.00,
-    b4Hit:       31.30,
-    kingEnter:   32.25,
-    kingDodge:   34.85,
-    kingHit:     36.40
+    bounce:      15.6275, // 15.05 + 0.55 * (16.10 - 15.05)
+    b5BounceHit: 16.10,
+    lineFault:   18.00,
+    b2Hit:       20.75,
+    b4Ricochet:  21.30,
+    passAcross:  24.15,
+    t6Hit:       26.35,
+    b4Hit:       31.50,
+    kingEnter:   32.45,
+    kingDodge:   35.05,
+    kingHit:     36.60
   };
 
   const RULES = [
-    { startT:  0.0, jumpT:  0.0 }, // 0: Jump ball & setup (field + king in kale)
-    { startT:  3.7, jumpT:  3.9 }, // 1: Free passing with king & side out-zones
-    { startT:  7.1, jumpT:  7.3 }, // 2: Direct hit -> opponent's sideline & keep playing
+    { startT:  0.0, jumpT:  0.0 }, // 0: Jump ball & setup (field + keeper in keeper zone)
+    { startT:  3.7, jumpT:  3.9 }, // 1: Free passing with keeper & side out-zones
+    { startT:  7.1, jumpT:  7.3 }, // 2: Direct hit -> opponent's sidelines (alternating) & keep playing
     { startT: 11.1, jumpT: 11.3 }, // 3: Only the hit player can catch it before the floor
     { startT: 14.8, jumpT: 15.0 }, // 4: Bounced ball (no hit) & centre line turnover
-    { startT: 20.4, jumpT: 20.6 }, // 5: Out players keep playing from the side (no coming back in)
-    { startT: 24.4, jumpT: 24.6 }, // 6: Ricochet: only the first hit player is out
-    { startT: 30.5, jumpT: 30.7 }, // 7: King enters from kale when court empties
-    { startT: 35.5, jumpT: 35.7 }  // 8: King hit once -> game over
+    { startT: 19.7, jumpT: 19.9 }, // 5: Ricochet: only the first hit player is out
+    { startT: 23.5, jumpT: 23.7 }, // 6: Out players pass across & keep playing from both sides (no coming back in)
+    { startT: 30.7, jumpT: 30.9 }, // 7: Keeper enters from keeper zone when court empties
+    { startT: 35.7, jumpT: 35.9 }  // 8: Keeper hit once -> game over
   ];
 
   // Court & team palette (identical to Castleball)
@@ -96,9 +97,9 @@ window.KaleliSahne = (() => {
     { id: 'B8', team: 'bd', num: 8, skin: '#E8B892', hair: '#3B251B', style: 'buns',  acc: 'ties',     accColor: '#FF5FA2', isKeeper: true }
   ];
 
-  // Keyframes before time-skip (t < CUT_T = 29.7): [t, x, y, pose, facing]
+  // Keyframes before time-skip (t < CUT_T = 29.9): [t, x, y, pose, facing]
   const TRACKS_PRE = {
-    // T1: Teal captain — Jump ball at center line, taps to T3, then participates in free passing with king T8
+    // T1: Teal captain — Jump ball at center line, taps to T3, then participates in free passing with keeper T8
     T1: [
       [0.00, -0.92,  0.00, 'idle',     1],
       [0.75, -0.92,  0.00, 'defend',   1],
@@ -113,29 +114,27 @@ window.KaleliSahne = (() => {
       [8.40, -3.10, -1.65, 'idle',     1],
       [11.30,-2.15, -2.75, 'defend',  -1],
       [14.80,-2.45, -2.85, 'idle',     1],
-      [16.00,-4.45, -2.85, 'idle',     1],
-      [18.20,-4.45, -2.65, 'idle',     1],
-      [21.80,-4.60, -2.75, 'defend',  -1],
-      [26.00,-4.85, -2.85, 'idle',     1],
-      [29.70,-4.70, -2.75, 'idle',     1]
+      [17.50,-3.80, -2.60, 'idle',     1],
+      [20.50,-2.40, -1.45, 'idle',     1],
+      [22.25,-1.90, -0.75, 'idle',    -1],
+      [24.20,-1.75, -0.55, 'defend',  -1],
+      [26.35,-1.65, -0.35, 'defend',  -1],
+      [29.90,-2.05, -0.45, 'idle',     1]
     ],
-    // T2: catches B5's throw at 18.10, charges & steps over centre line at 18.80 ("Line! Ball over"), stays in & tosses ball to B1
+    // T2: active Teal upper-left player (stays cleanly clear of T6 and B3->T6 throw lane)
     T2: [
       [0.00, -4.55, -2.05, 'idle',    1],
       [3.70, -4.55, -2.05, 'idle',    1],
       [7.40, -4.55, -2.05, 'idle',    1],
       [11.30,-5.35, -2.65, 'defend', -1],
-      [15.00,-5.30, -2.55, 'idle',    1],
-      [17.45,-2.10, -0.85, 'defend',  1],
-      [18.10,-1.85, -0.75, 'catch',   1],
-      [18.80, 0.42, -0.70, 'throw',   1],
-      [19.35,-1.25, -0.70, 'catch',   1],
-      [19.75,-1.40, -0.70, 'follow',  1],
-      [21.80,-4.20, -1.10, 'defend', -1],
-      [25.50,-5.40, -1.15, 'idle',    1],
-      [29.70,-5.30, -1.10, 'idle',    1]
+      [15.00,-5.85, -2.75, 'idle',    1],
+      [18.00,-6.45, -2.75, 'idle',    1],
+      [21.50,-6.35, -2.60, 'idle',    1],
+      [24.50,-5.95, -2.40, 'defend', -1],
+      [26.35,-5.95, -2.40, 'defend', -1],
+      [29.90,-5.75, -2.25, 'idle',    1]
     ],
-    // T3: catches T1's jump-ball tap at 3.05, starts free passing to King T8 at 3.70
+    // T3: catches T1's jump-ball tap at 3.05, starts free passing to Keeper T8 at 3.70
     T3: [
       [0.00, -3.55,  2.05, 'idle',    1],
       [1.80, -3.25,  1.80, 'defend',  1],
@@ -145,12 +144,12 @@ window.KaleliSahne = (() => {
       [7.50, -3.15,  2.15, 'idle',    1],
       [11.30,-3.40,  2.40, 'defend', -1],
       [14.80,-3.15,  2.25, 'idle',    1],
-      [19.80,-3.50,  1.95, 'idle',    1],
-      [21.80,-3.40,  1.85, 'defend', -1],
-      [26.00,-3.55,  1.95, 'idle',    1],
-      [29.70,-3.45,  1.90, 'idle',    1]
+      [19.50,-2.65,  2.15, 'idle',    1],
+      [24.20,-1.85,  2.35, 'defend', -1],
+      [26.35,-1.85,  2.35, 'defend', -1],
+      [29.90,-2.25,  2.20, 'idle',    1]
     ],
-    // T4: struck by B3's throw from Maroon's bottom side strip at 12.50 -> ball pops up -> T4 catches it HERSELF before floor at 13.40 ("Caught it!") -> throws bounced ball at B5 at 15.05!
+    // T4: struck by B3's throw from Maroon's bottom side strip at 12.50 -> ball pops up -> T4 catches it HERSELF before floor at 13.40 ("Caught it!") -> throws bounced ball at B5 at 15.00!
     T4: [
       [0.00, -6.50,  1.35, 'idle',    1],
       [4.20, -6.20,  1.35, 'idle',    1],
@@ -161,44 +160,46 @@ window.KaleliSahne = (() => {
       [12.92,-4.80,  1.15, 'reach',   1],
       [13.40,-4.45,  0.90, 'catch',   1],
       [14.15,-4.05,  0.60, 'catch',   1],
-      [15.05,-3.05,  0.15, 'throw',   1],
-      [15.55,-3.30,  0.20, 'follow',  1],
-      [20.20,-5.05,  1.45, 'idle',    1],
-      [21.80,-4.95,  1.50, 'defend', -1],
-      [26.00,-5.15,  1.45, 'idle',    1],
-      [29.70,-5.20,  1.40, 'idle',    1]
+      [15.00,-3.05,  0.15, 'throw',   1],
+      [15.50,-3.30,  0.20, 'follow',  1],
+      [19.20,-5.25,  1.45, 'idle',    1],
+      [24.20,-6.35,  1.45, 'defend', -1],
+      [26.35,-6.35,  1.45, 'defend', -1],
+      [29.90,-6.10,  1.40, 'idle',    1]
     ],
-    // T5: stays cleanly back during T4's self-catch (no teammate save!); picks up loose ball at 23.90, throws ricochet shot at B2->B4 at 24.60!
+    // T5: stays cleanly back during T4's self-catch; receives B5's line-fault turnover at 19.50 -> throws ricochet shot at B2->B4 at 19.90! Later picks up rebound after T6 hit.
     T5: [
       [0.00, -6.00, -0.85, 'idle',    1],
       [4.20, -5.95, -0.85, 'idle',    1],
       [8.40, -6.45, -0.85, 'idle',    1],
       [11.40,-6.70, -0.85, 'defend', -1],
       [14.80,-6.45, -0.85, 'idle',    1],
-      [19.50,-5.10, -0.95, 'idle',    1],
-      [21.90,-4.65, -1.15, 'defend', -1],
-      [23.90,-4.85, -2.15, 'pickup',  1],
-      [24.20,-4.45, -1.70, 'catch',   1],
-      [24.60,-2.55, -0.35, 'throw',   1],
-      [25.10,-2.85, -0.40, 'follow',  1],
-      [26.60,-3.80, -0.85, 'idle',    1],
-      [29.70,-4.30, -1.20, 'idle',    1]
+      [18.00,-3.45, -0.60, 'defend',  1],
+      [19.50,-2.75, -0.45, 'catch',   1],
+      [19.90,-2.25, -0.30, 'throw',   1],
+      [20.45,-2.55, -0.35, 'follow',  1],
+      [23.80,-5.85, -0.55, 'defend', -1],
+      [26.35,-5.95, -0.45, 'defend', -1],
+      [27.55,-4.60, -1.55, 'pickup',  1],
+      [27.85,-4.50, -1.45, 'catch',   1],
+      [29.90,-4.40, -1.30, 'catch',   1]
     ],
-    // T6: hit directly by B3 from Maroon's bottom side strip at 22.75 (B3 stays outside!), walks cleanly outside far sideline to Teal's top side strip (clear of T5, T1, benches, teacher)
+    // T6: Teal's 1st hit — hit directly by B3 from Maroon's bottom side strip at 26.35 (right after B2->B3 pass across!), walks cleanly outside far sideline (east of B2) to Teal's TOP side strip (3.40, -5.05)
     T6: [
       [0.00, -7.35, -2.10, 'idle',    1],
       [4.50, -7.25, -2.10, 'idle',    1],
       [8.80, -7.25, -2.10, 'idle',    1],
       [11.50,-7.55, -2.05, 'defend', -1],
       [15.20,-7.25, -2.10, 'idle',    1],
-      [20.20,-6.20, -2.10, 'defend', -1],
-      [22.10,-6.10, -2.10, 'defend', -1],
-      [22.75,-6.10, -2.10, 'hit',    -1],
-      [23.25,-6.10, -3.15, 'deflated', 1],
-      [23.85,-6.10, -4.65, 'idle',    1],
-      [26.10, 2.40, -4.65, 'idle',    1],
-      [26.85, 3.40, -5.05, 'idle',   -1],
-      [29.70, 3.40, -5.05, 'idle',   -1]
+      [18.00,-5.50, -1.45, 'idle',    1],
+      [20.00,-4.20, -1.85, 'idle',    1],
+      [23.50,-3.10, -2.05, 'defend', -1],
+      [25.50,-2.90, -2.05, 'defend', -1],
+      [26.35,-2.90, -2.05, 'hit',    -1],
+      [26.85,-2.25, -3.20, 'deflated', 1],
+      [27.45,-1.55, -4.85, 'idle',    1],
+      [28.85, 3.40, -5.05, 'idle',   -1],
+      [29.90, 3.40, -5.05, 'idle',   -1]
     ],
     // T7: active Teal back-near player (positioned cleanly clear of B3's sideline throw lanes)
     T7: [
@@ -207,12 +208,12 @@ window.KaleliSahne = (() => {
       [8.80, -7.65,  2.90, 'idle',    1],
       [11.50,-7.85,  2.90, 'defend', -1],
       [15.20,-7.80,  2.80, 'idle',    1],
-      [20.20,-7.95,  2.60, 'idle',    1],
-      [22.00,-8.05,  2.55, 'defend', -1],
-      [26.00,-7.95,  2.55, 'idle',    1],
-      [29.70,-7.95,  2.55, 'idle',    1]
+      [19.80,-7.95,  2.65, 'idle',    1],
+      [24.50,-7.95,  2.65, 'defend', -1],
+      [26.35,-7.95,  2.65, 'defend', -1],
+      [29.90,-7.95,  2.55, 'idle',    1]
     ],
-    // T8: Teal king (goalkeeper) in RIGHT kale (behind Maroon baseline, x = +10.35)
+    // T8: Teal keeper (goalkeeper) in RIGHT keeper zone (behind Maroon baseline, x = +10.35)
     T8: [
       [0.00, 10.35,  0.00, 'idle',   -1],
       [3.70, 10.35, -0.65, 'defend', -1],
@@ -224,11 +225,11 @@ window.KaleliSahne = (() => {
       [7.40, 10.25,  1.80, 'throw',  -1],
       [7.90, 10.40,  1.80, 'follow', -1],
       [12.30,10.40,  0.60, 'idle',   -1],
-      [18.80,10.35,  0.20, 'idle',   -1],
-      [25.50,10.35,  0.80, 'idle',   -1],
-      [29.70,10.35,  0.80, 'idle',   -1]
+      [18.00,10.35,  0.20, 'idle',   -1],
+      [24.50,10.35,  0.80, 'idle',   -1],
+      [29.90,10.35,  0.80, 'idle',   -1]
     ],
-    // B1: Maroon captain — Jump ball at center line, picks up ball after B3 is hit & passes to B3 on sideline; later receives turnover from T2 & passes to B3 on sideline
+    // B1: Maroon captain — Jump ball at center line, picks up ball after B3 is hit & passes to B3 on bottom sideline
     B1: [
       [0.00,  0.92,  0.00, 'idle',    -1],
       [0.75,  0.92,  0.00, 'defend',  -1],
@@ -244,31 +245,32 @@ window.KaleliSahne = (() => {
       [9.70,  3.45,  1.60, 'catch',   -1],
       [9.90,  3.25,  1.55, 'throw',   -1],
       [10.45, 3.45,  1.55, 'follow',  -1],
-      [15.20, 3.00,  0.65, 'defend',  -1],
-      [19.20, 2.95,  0.70, 'defend',  -1],
-      [20.30, 2.90,  0.75, 'catch',   -1],
-      [20.55, 2.70,  0.70, 'throw',   -1],
-      [21.10, 2.95,  0.70, 'follow',  -1],
-      [23.50, 2.65, -1.65, 'defend',  -1],
-      [26.50, 2.70, -1.75, 'idle',    -1],
-      [29.70, 2.85, -1.45, 'idle',    -1]
+      [15.20, 2.80,  1.35, 'defend',  -1],
+      [18.50, 2.55,  1.85, 'defend',  -1],
+      [20.75, 2.45,  2.35, 'defend',  -1],
+      [24.50, 2.65,  1.95, 'idle',    -1],
+      [29.90, 2.85,  1.65, 'idle',    -1]
     ],
-    // B2: active Maroon player -> FIRST hit in ricochet at 25.45 -> goes out to Maroon's bottom side strip!
+    // B2: Maroon's 2nd hit — FIRST hit in ricochet at 20.75 -> goes to Maroon's OTHER, still-empty TOP side strip (-4.60, -5.05) -> receives from B4 & PASSES ACROSS Teal's half to B3!
     B2: [
       [0.00,  5.65,  3.10, 'idle',    -1],
       [4.50,  5.95,  3.25, 'defend',   1],
       [7.90,  6.50,  3.60, 'defend',   1],
-      [12.30, 5.85,  3.35, 'idle',    -1],
-      [17.20, 5.45,  2.95, 'defend',  -1],
-      [22.40, 4.75,  2.15, 'defend',  -1],
-      [24.40, 4.15,  1.55, 'defend',  -1],
-      [25.45, 4.15,  1.55, 'hit',     -1],
-      [25.95, 3.80,  2.35, 'deflated',-1],
-      [26.75, 2.20,  5.15, 'idle',    -1],
-      [28.50,-3.50,  5.15, 'idle',     1],
-      [29.70,-4.20,  5.15, 'idle',     1]
+      [12.30, 5.85,  2.95, 'idle',    -1],
+      [16.50, 4.95,  1.55, 'defend',  -1],
+      [19.70, 4.25,  0.60, 'defend',  -1],
+      [20.75, 4.15,  0.55, 'hit',     -1],
+      [21.20, 3.45, -0.70, 'deflated',-1],
+      [22.15, 2.10, -4.85, 'idle',    -1],
+      [23.60,-4.60, -5.05, 'idle',     1],
+      [23.80,-4.60, -5.05, 'catch',    1],
+      [24.10,-4.60, -5.00, 'throw',    1],
+      [24.65,-4.60, -5.05, 'follow',   1],
+      [26.50,-4.65, -5.05, 'celebrate',1],
+      [27.60,-4.65, -5.05, 'idle',     1],
+      [29.90,-4.65, -5.05, 'idle',     1]
     ],
-    // B3: hit DIRECTLY by T8 at 8.25 -> walks outside near sideline to Maroon's bottom side strip (-6.20, 5.15) -> throws at T4 (self-caught!) -> later hits T6 at 22.75 and STAYS outside on the side strip!
+    // B3: Maroon's 1st hit — hit DIRECTLY by T8 at 8.25 -> walks outside near sideline to Maroon's BOTTOM side strip -> throws at T4 (self-caught!) -> receives PASS ACROSS from B2 at 25.20 -> hits T6 at 26.35 & STAYS outside!
     B3: [
       [0.00,  3.95,  1.35, 'idle',   -1],
       [4.20,  4.10,  1.35, 'defend',  1],
@@ -277,50 +279,54 @@ window.KaleliSahne = (() => {
       [8.25,  4.75,  2.55, 'hit',     1],
       [8.75,  4.35,  3.25, 'deflated',-1],
       [9.40,  2.80,  5.15, 'idle',   -1],
-      [10.80,-6.20,  5.15, 'idle',   -1],
-      [11.20,-6.20,  5.15, 'catch',   1],
-      [11.60,-6.10,  5.10, 'throw',   1],
-      [12.10,-6.25,  5.15, 'follow',  1],
-      [18.20,-6.55,  5.15, 'idle',    1],
-      [21.65,-6.80,  5.15, 'catch',   1],
-      [21.90,-6.70,  5.10, 'throw',   1],
-      [22.45,-6.80,  5.15, 'follow',  1],
-      [22.80,-6.80,  5.15, 'celebrate', 1],
-      [23.60,-6.65,  5.15, 'celebrate', 1],
-      [24.35,-6.50,  5.15, 'defend',  1],
-      [29.70,-6.40,  5.15, 'idle',    1]
+      [10.80,-5.60,  5.15, 'idle',   -1],
+      [11.20,-5.60,  5.15, 'catch',   1],
+      [11.60,-5.50,  5.10, 'throw',   1],
+      [12.10,-5.65,  5.15, 'follow',  1],
+      [18.00,-5.50,  5.15, 'idle',    1],
+      [24.20,-5.20,  5.15, 'defend',  1],
+      [25.20,-5.20,  5.15, 'catch',   1],
+      [25.50,-5.15,  5.10, 'throw',   1],
+      [26.05,-5.25,  5.15, 'follow',  1],
+      [26.40,-5.25,  5.15, 'celebrate', 1],
+      [27.45,-5.20,  5.15, 'celebrate', 1],
+      [28.20,-5.20,  5.15, 'idle',    1],
+      [29.90,-5.20,  5.15, 'idle',    1]
     ],
-    // B4: active Maroon mid player -> SECOND touched on ricochet off B2 at 26.00 -> STAYS on court & picks up ball!
+    // B4: active Maroon mid player -> SECOND touched on ricochet off B2 at 21.30 -> STAYS on court, picks up ball & passes to B2 on Maroon's top side strip!
     B4: [
       [0.00,  5.90, -0.35, 'idle',   -1],
       [5.00,  6.25, -1.20, 'defend',  1],
       [7.30,  6.50, -1.75, 'defend', -1],
       [8.70,  6.40, -1.70, 'defend',  1],
-      [13.30, 5.90, -0.60, 'idle',   -1],
-      [18.80, 5.85, -0.20, 'defend', -1],
-      [24.30, 6.35,  0.35, 'defend', -1],
-      [25.90, 6.35,  0.35, 'defend', -1],
-      [26.00, 6.35,  0.35, 'hit',    -1],
-      [26.45, 6.45,  0.30, 'defend', -1],
-      [27.05, 7.35, -0.25, 'pickup', -1],
-      [27.35, 7.25, -0.20, 'catch',  -1],
-      [29.70, 6.80, -0.10, 'catch',  -1]
+      [13.30, 5.90,  0.20, 'idle',   -1],
+      [18.20, 6.20,  1.25, 'defend', -1],
+      [20.75, 6.35,  1.45, 'defend', -1],
+      [21.30, 6.35,  1.45, 'hit',    -1],
+      [21.75, 6.50,  1.20, 'defend', -1],
+      [22.20, 7.10,  0.20, 'pickup', -1],
+      [22.50, 7.00,  0.20, 'catch',  -1],
+      [22.75, 6.75,  0.15, 'throw',  -1],
+      [23.30, 7.00,  0.20, 'follow', -1],
+      [26.50, 6.50,  0.30, 'idle',   -1],
+      [29.90, 6.40,  0.30, 'idle',   -1]
     ],
-    // B5: hit by T4's BOUNCED ball at 16.15 ("Bounced — no hit!"), stays in, picks up & throws to T2
+    // B5: hit by T4's BOUNCED ball at 16.10 ("Bounced — no hit!"), picks up, charges & steps over centre line at 18.00 ("Line! Ball over"), stays in & tosses ball to T5
     B5: [
       [0.00,  4.40, -2.05, 'idle',   -1],
       [4.80,  4.50, -2.00, 'defend',  1],
       [8.10,  4.25, -2.05, 'defend',  1],
       [13.30, 4.45, -2.05, 'idle',   -1],
-      [15.45, 4.45, -1.95, 'defend', -1],
-      [16.15, 4.45, -1.95, 'idle',   -1],
-      [16.80, 3.45, -1.75, 'pickup', -1],
-      [17.10, 3.55, -1.75, 'catch',  -1],
-      [17.30, 3.45, -1.75, 'throw',  -1],
-      [17.80, 3.70, -1.80, 'follow', -1],
-      [23.00, 4.65, -2.40, 'idle',   -1],
-      [26.50, 4.75, -2.45, 'idle',   -1],
-      [29.70, 4.65, -2.35, 'idle',   -1]
+      [15.40, 4.45, -1.95, 'defend', -1],
+      [16.10, 4.45, -1.95, 'idle',   -1],
+      [16.75, 3.45, -1.75, 'pickup', -1],
+      [17.05, 3.35, -1.70, 'catch',  -1],
+      [18.00,-0.42, -1.35, 'throw',  -1],
+      [18.55, 1.15, -1.35, 'catch',  -1],
+      [18.95, 1.45, -1.40, 'follow', -1],
+      [20.60, 4.85, -2.55, 'defend', -1],
+      [24.50, 4.80, -2.45, 'idle',   -1],
+      [29.90, 4.65, -2.35, 'idle',   -1]
     ],
     // B6: active Maroon back-far player (cleanly inside far sideline)
     B6: [
@@ -328,9 +334,9 @@ window.KaleliSahne = (() => {
       [5.00,  7.45, -2.40, 'defend',  1],
       [8.30,  7.75, -2.55, 'defend',  1],
       [13.80, 7.35, -2.35, 'idle',   -1],
-      [19.80, 7.30, -2.35, 'defend', -1],
+      [19.80, 7.35, -2.40, 'defend', -1],
       [25.50, 7.50, -2.50, 'idle',   -1],
-      [29.70, 7.45, -2.40, 'idle',   -1]
+      [29.90, 7.45, -2.40, 'idle',   -1]
     ],
     // B7: active Maroon back-near player (clear of T8->B3 & T5->B2->B4 lanes)
     B7: [
@@ -338,159 +344,160 @@ window.KaleliSahne = (() => {
       [5.00,  7.70,  2.90, 'defend',  1],
       [8.00,  8.05,  3.55, 'defend',  1],
       [13.80, 7.50,  2.75, 'idle',   -1],
-      [19.80, 7.60,  2.85, 'defend', -1],
-      [25.50, 7.85,  3.00, 'idle',   -1],
-      [29.70, 7.75,  2.85, 'idle',   -1]
+      [19.80, 7.85,  3.35, 'defend', -1],
+      [25.50, 7.85,  3.20, 'idle',   -1],
+      [29.90, 7.75,  2.85, 'idle',   -1]
     ],
-    // B8: Maroon king (goalkeeper) — sole occupant of LEFT kale (behind Teal baseline, x = -10.35)
+    // B8: Maroon keeper (goalkeeper) — sole occupant of LEFT keeper zone (behind Teal baseline, x = -10.35)
     B8: [
       [0.00,-10.35,  0.00, 'idle',    1],
       [4.50,-10.35, -0.45, 'defend',  1],
       [9.40,-10.35, -0.65, 'defend',  1],
       [13.00,-10.35,-0.30, 'defend',  1],
-      [18.80,-10.35, 0.20, 'defend',  1],
-      [25.50,-10.35, 0.05, 'idle',    1],
-      [29.70,-10.35, 0.00, 'idle',    1]
+      [18.00,-10.35, 0.20, 'defend',  1],
+      [24.50,-10.35, 0.05, 'idle',    1],
+      [29.90,-10.35, 0.00, 'idle',    1]
     ]
   };
 
-  // Keyframes after time-skip (t >= CUT_T = 29.7): endgame climax!
-  // Teal has 4 field players (T1, T3, T5, T7) + King T8 alone in right baseline kale; T2, T4, T6 are out in Teal's side strips (top & bottom of Maroon's half).
-  // Maroon has 1 field player left (B4) + King B8 alone in left baseline kale; B1, B2, B3, B5, B6, B7 are in Maroon's side strips (top & bottom of Teal's half).
+  // Keyframes after time-skip (t >= CUT_T = 29.9): endgame climax!
+  // Teal has 4 field players (T1, T3, T5, T7) + Keeper T8 alone in right keeper zone; T6 & T2 (top) and T4 (bottom) are out in Teal's side strips (alternating!).
+  // Maroon has 1 field player left (B4) + Keeper B8 alone in left keeper zone; B5, B2, B7 (top) and B1, B6, B3 (bottom) are in Maroon's side strips, plus 7th hit B4 joining bottom.
   const TRACKS_POST = {
-    // T1: hits last Maroon field player B4 (31.30), receives pass from T8 (33.75), throws at King B8 (34.30 -> B8 dodges, T8 catches!), celebrates win
+    // T1: hits last Maroon field player B4 (31.50), receives pass from T8 (33.95), throws at Keeper B8 (34.50 -> B8 dodges, T8 catches!), celebrates win
     T1: [
-      [29.70, -2.50, -0.55, 'catch',     1],
-      [30.50, -2.10, -0.45, 'throw',     1],
-      [31.05, -2.35, -0.45, 'follow',    1],
-      [32.80, -2.15, -0.35, 'idle',      1],
-      [33.75, -1.90, -0.30, 'catch',     1],
-      [34.25, -1.65, -0.25, 'throw',     1],
-      [34.80, -1.90, -0.25, 'follow',    1],
-      [36.25, -1.95, -0.25, 'defend',    1],
-      [36.60, -1.85, -0.20, 'celebrate', 1],
-      [39.20, -1.75, -0.15, 'celebrate', 1]
+      [29.90, -2.50, -0.55, 'catch',     1],
+      [30.70, -2.10, -0.45, 'throw',     1],
+      [31.25, -2.35, -0.45, 'follow',    1],
+      [33.00, -2.15, -0.35, 'idle',      1],
+      [33.95, -1.90, -0.30, 'catch',     1],
+      [34.45, -1.65, -0.25, 'throw',     1],
+      [35.00, -1.90, -0.25, 'follow',    1],
+      [36.45, -1.95, -0.25, 'defend',    1],
+      [36.80, -1.85, -0.20, 'celebrate', 1],
+      [39.40, -1.75, -0.15, 'celebrate', 1]
     ],
-    // T2 (out in Teal's top side strip along Maroon's half)
+    // T2 (3rd Teal hit -> out in Teal's top side strip along Maroon's half)
     T2: [
-      [29.70,  6.60, -5.05, 'idle',     -1],
-      [36.55,  6.60, -5.05, 'idle',     -1],
-      [36.70,  6.55, -5.05, 'celebrate',-1],
-      [39.20,  6.55, -5.05, 'celebrate',-1]
+      [29.90,  6.60, -5.05, 'idle',     -1],
+      [36.75,  6.60, -5.05, 'idle',     -1],
+      [36.90,  6.55, -5.05, 'celebrate',-1],
+      [39.40,  6.55, -5.05, 'celebrate',-1]
     ],
     // T3 (in Teal half)
     T3: [
-      [29.70, -3.80,  2.15, 'defend',    1],
-      [36.15, -3.40,  1.95, 'idle',      1],
-      [36.65, -3.10,  1.75, 'celebrate', 1],
-      [39.20, -2.90,  1.65, 'celebrate', 1]
+      [29.90, -3.80,  2.15, 'defend',    1],
+      [36.35, -3.40,  1.95, 'idle',      1],
+      [36.85, -3.10,  1.75, 'celebrate', 1],
+      [39.40, -2.90,  1.65, 'celebrate', 1]
     ],
-    // T4 (out in Teal's bottom side strip along Maroon's half — well clear of B4 & B8 paths)
+    // T4 (2nd Teal hit -> out in Teal's bottom side strip along Maroon's half — well clear of B4 & B8 paths)
     T4: [
-      [29.70,  6.20,  5.15, 'idle',     -1],
-      [36.55,  6.20,  5.15, 'idle',     -1],
-      [36.70,  6.15,  5.15, 'celebrate',-1],
-      [39.20,  6.15,  5.15, 'celebrate',-1]
+      [29.90,  6.20,  5.15, 'idle',     -1],
+      [36.75,  6.20,  5.15, 'idle',     -1],
+      [36.90,  6.15,  5.15, 'celebrate',-1],
+      [39.40,  6.15,  5.15, 'celebrate',-1]
     ],
     // T5 (in Teal half)
     T5: [
-      [29.70, -5.20, -2.05, 'defend',    1],
-      [36.15, -4.80, -1.80, 'idle',      1],
-      [36.65, -4.40, -1.60, 'celebrate', 1],
-      [39.20, -4.10, -1.50, 'celebrate', 1]
+      [29.90, -5.20, -2.05, 'defend',    1],
+      [36.35, -4.80, -1.80, 'idle',      1],
+      [36.85, -4.40, -1.60, 'celebrate', 1],
+      [39.40, -4.10, -1.50, 'celebrate', 1]
     ],
-    // T6 (out in Teal's top side strip along Maroon's half — walked here before cut)
+    // T6 (1st Teal hit -> out in Teal's top side strip along Maroon's half — walked here before cut)
     T6: [
-      [29.70,  3.40, -5.05, 'idle',      1],
-      [36.55,  3.40, -5.05, 'idle',      1],
-      [36.70,  3.45, -5.05, 'celebrate', 1],
-      [39.20,  3.45, -5.05, 'celebrate', 1]
+      [29.90,  3.40, -5.05, 'idle',      1],
+      [36.75,  3.40, -5.05, 'idle',      1],
+      [36.90,  3.45, -5.05, 'celebrate', 1],
+      [39.40,  3.45, -5.05, 'celebrate', 1]
     ],
     // T7 (in Teal half)
     T7: [
-      [29.70, -6.20,  1.20, 'defend',    1],
-      [36.15, -5.80,  1.00, 'idle',      1],
-      [36.65, -5.40,  0.90, 'celebrate', 1],
-      [39.20, -5.10,  0.80, 'celebrate', 1]
+      [29.90, -6.20,  1.20, 'defend',    1],
+      [36.35, -5.80,  1.00, 'idle',      1],
+      [36.85, -5.40,  0.90, 'celebrate', 1],
+      [39.40, -5.10,  0.80, 'celebrate', 1]
     ],
-    // T8: Teal king — sole occupant of right baseline kale (passes to T1, catches T1's missed shot at 35.35, lands decisive hit on B8 at 36.40!)
+    // T8: Teal keeper — sole occupant of right keeper zone (passes to T1, catches T1's missed shot at 35.55, lands decisive hit on B8 at 36.60!)
     T8: [
-      [29.70, 10.30,  1.25, 'defend',   -1],
-      [32.25,  9.55,  1.30, 'pickup',   -1],
-      [32.55, 10.10,  1.25, 'catch',    -1],
-      [32.80, 10.05,  1.20, 'throw',    -1],
-      [33.35, 10.25,  1.15, 'follow',   -1],
-      [34.60, 10.25,  0.45, 'defend',   -1],
-      [35.35, 10.25,  0.35, 'catch',    -1],
-      [35.65, 10.05,  0.35, 'throw',    -1],
-      [36.20, 10.25,  0.40, 'follow',   -1],
-      [36.55, 10.30,  0.35, 'idle',     -1],
-      [36.70, 10.30,  0.35, 'celebrate',-1],
-      [39.20, 10.30,  0.35, 'celebrate',-1]
+      [29.90, 10.30,  1.25, 'defend',   -1],
+      [32.45,  9.55,  1.30, 'pickup',   -1],
+      [32.75, 10.10,  1.25, 'catch',    -1],
+      [33.00, 10.05,  1.20, 'throw',    -1],
+      [33.55, 10.25,  1.15, 'follow',   -1],
+      [34.80, 10.25,  0.45, 'defend',   -1],
+      [35.55, 10.25,  0.35, 'catch',    -1],
+      [35.85, 10.05,  0.35, 'throw',    -1],
+      [36.40, 10.25,  0.40, 'follow',   -1],
+      [36.75, 10.30,  0.35, 'idle',     -1],
+      [36.90, 10.30,  0.35, 'celebrate',-1],
+      [39.40, 10.30,  0.35, 'celebrate',-1]
     ],
     // Maroon players already out in Maroon's side strips (alternating top & bottom along Teal's half)
-    // Top strip: B1 (-7.75), B5 (-5.15), B7 (-2.55) | Bottom strip: B6 (-7.85), B2 (-5.70), B3 (-3.60), plus B4 joining at (-1.80)
+    // Top strip (3): B5 (-7.75), B2 (-5.15, walked here pre-cut), B7 (-2.55)
+    // Bottom strip (3 -> 4): B1 (-7.90), B6 (-5.85), B3 (-3.80, walked here pre-cut), plus 7th hit B4 joining at (-1.80)
     B1: [
-      [29.70, -7.75, -5.05, 'idle',      1],
-      [36.55, -7.75, -5.05, 'idle',      1],
-      [36.85, -7.75, -5.05, 'deflated',  1],
-      [39.20, -7.75, -5.05, 'deflated',  1]
+      [29.90, -7.90,  5.15, 'idle',      1],
+      [36.75, -7.90,  5.15, 'idle',      1],
+      [37.05, -7.90,  5.15, 'deflated',  1],
+      [39.40, -7.90,  5.15, 'deflated',  1]
     ],
     B2: [
-      [29.70, -5.70,  5.15, 'idle',      1],
-      [36.55, -5.70,  5.15, 'idle',      1],
-      [36.85, -5.70,  5.15, 'deflated',  1],
-      [39.20, -5.70,  5.15, 'deflated',  1]
+      [29.90, -5.15, -5.05, 'idle',      1],
+      [36.75, -5.15, -5.05, 'idle',      1],
+      [37.05, -5.15, -5.05, 'deflated',  1],
+      [39.40, -5.15, -5.05, 'deflated',  1]
     ],
     B3: [
-      [29.70, -3.60,  5.15, 'idle',      1],
-      [36.55, -3.60,  5.15, 'idle',      1],
-      [36.85, -3.60,  5.15, 'deflated',  1],
-      [39.20, -3.60,  5.15, 'deflated',  1]
+      [29.90, -3.80,  5.15, 'idle',      1],
+      [36.75, -3.80,  5.15, 'idle',      1],
+      [37.05, -3.80,  5.15, 'deflated',  1],
+      [39.40, -3.80,  5.15, 'deflated',  1]
     ],
-    // B4: last Maroon field player -> hit at 31.30 -> walks cleanly outside near sideline into Maroon's bottom side strip
+    // B4: 7th Maroon hit (last field player) -> hit at 31.50 -> walks cleanly outside near sideline into Maroon's bottom side strip (-1.80, 5.15)
     B4: [
-      [29.70,  3.80,  0.50, 'defend',   -1],
-      [30.85,  3.60,  0.40, 'defend',   -1],
-      [31.30,  3.60,  0.40, 'hit',      -1],
-      [31.75,  3.10,  1.45, 'deflated', -1],
-      [32.45,  1.35,  5.10, 'idle',     -1],
-      [33.25, -1.80,  5.15, 'idle',      1],
-      [36.55, -1.80,  5.15, 'idle',      1],
-      [36.85, -1.80,  5.15, 'deflated',  1],
-      [39.20, -1.80,  5.15, 'deflated',  1]
+      [29.90,  3.80,  0.50, 'defend',   -1],
+      [31.05,  3.60,  0.40, 'defend',   -1],
+      [31.50,  3.60,  0.40, 'hit',      -1],
+      [31.95,  3.10,  1.45, 'deflated', -1],
+      [32.65,  1.35,  5.10, 'idle',     -1],
+      [33.45, -1.80,  5.15, 'idle',      1],
+      [36.75, -1.80,  5.15, 'idle',      1],
+      [37.05, -1.80,  5.15, 'deflated',  1],
+      [39.40, -1.80,  5.15, 'deflated',  1]
     ],
     B5: [
-      [29.70, -5.15, -5.05, 'idle',      1],
-      [36.55, -5.15, -5.05, 'idle',      1],
-      [36.85, -5.15, -5.05, 'deflated',  1],
-      [39.20, -5.15, -5.05, 'deflated',  1]
+      [29.90, -7.75, -5.05, 'idle',      1],
+      [36.75, -7.75, -5.05, 'idle',      1],
+      [37.05, -7.75, -5.05, 'deflated',  1],
+      [39.40, -7.75, -5.05, 'deflated',  1]
     ],
     B6: [
-      [29.70, -7.85,  5.15, 'idle',      1],
-      [36.55, -7.85,  5.15, 'idle',      1],
-      [36.85, -7.85,  5.15, 'deflated',  1],
-      [39.20, -7.85,  5.15, 'deflated',  1]
+      [29.90, -5.85,  5.15, 'idle',      1],
+      [36.75, -5.85,  5.15, 'idle',      1],
+      [37.05, -5.85,  5.15, 'deflated',  1],
+      [39.40, -5.85,  5.15, 'deflated',  1]
     ],
     B7: [
-      [29.70, -2.55, -5.05, 'idle',      1],
-      [36.55, -2.55, -5.05, 'idle',      1],
-      [36.85, -2.55, -5.05, 'deflated',  1],
-      [39.20, -2.55, -5.05, 'deflated',  1]
+      [29.90, -2.55, -5.05, 'idle',      1],
+      [36.75, -2.55, -5.05, 'idle',      1],
+      [37.05, -2.55, -5.05, 'deflated',  1],
+      [39.40, -2.55, -5.05, 'deflated',  1]
     ],
-    // B8: Maroon king (goalkeeper) — starts alone in left baseline kale, jogs cleanly around bottom apron into Maroon's half as last player (1 life), dodges T1's throw, then gets hit once by T8!
+    // B8: Maroon keeper (goalkeeper) — starts alone in left keeper zone, jogs cleanly around bottom apron into Maroon's half as last player (1 life), dodges T1's throw, then gets hit once by T8!
     B8: [
-      [29.70,-10.35,  0.40, 'defend',    1],
-      [31.40,-10.35,  0.60, 'reach',     1],
-      [31.95, -9.15,  6.55, 'idle',      1],
-      [33.30,  2.20,  6.45, 'idle',      1],
-      [34.25,  4.20,  0.15, 'defend',   -1],
-      [34.95,  4.25,  2.25, 'reach',    -1],
-      [35.50,  4.20,  1.85, 'defend',    1],
-      [36.05,  4.10,  0.95, 'defend',    1],
-      [36.40,  4.10,  0.95, 'hit',       1],
-      [36.90,  3.70,  1.10, 'deflated',  1],
-      [39.20,  3.65,  1.15, 'deflated',  1]
+      [29.90,-10.35,  0.40, 'defend',    1],
+      [31.60,-10.35,  0.60, 'reach',     1],
+      [32.15, -9.15,  6.55, 'idle',      1],
+      [33.50,  2.20,  6.45, 'idle',      1],
+      [34.45,  4.20,  0.15, 'defend',   -1],
+      [35.15,  4.25,  2.25, 'reach',    -1],
+      [35.70,  4.20,  1.85, 'defend',    1],
+      [36.25,  4.10,  0.95, 'defend',    1],
+      [36.60,  4.10,  0.95, 'hit',       1],
+      [37.10,  3.70,  1.10, 'deflated',  1],
+      [39.40,  3.65,  1.15, 'deflated',  1]
     ]
   };
 
@@ -577,52 +584,52 @@ window.KaleliSahne = (() => {
     // Self-catch rule: B3 throws from Maroon's bottom side strip -> hits T4's torso (z=0.60) at 12.50 -> pops up -> T4 catches it HERSELF before floor at 13.40!
     { type: 'air',         t0: 11.65, t1: 12.50, from: { holder: 'B3' }, to: { x: -5.10, y: 1.40, z: 0.60 }, peakZ: 1.45, isThrow: true },
     { type: 'air',         t0: 12.50, t1: 13.40, from: { x: -5.10, y: 1.40, z: 0.60 }, to: { holder: 'T4' }, peakZ: 2.35, isThrow: false },
-    { type: 'held',        t0: 13.40, t1: 15.10, holder: 'T4' },
-    // Bounced ball does NOT count: T4 throws -> bounces on floor at (1.45, -1.55) -> touches B5's lower torso/hip (z=0.52) at 16.15 -> bounces away briskly
-    { type: 'bounceThrow', t0: 15.10, t1: 16.15, from: { holder: 'T4' }, bounce: { x: 1.45, y: -1.55 }, to: { x: 4.45, y: -1.95, z: 0.52 }, uBounce: 0.55, peak1: 1.40, peak2: 0.85 },
-    { type: 'rebound',     t0: 16.15, t1: 16.80, from: { x: 4.45, y: -1.95, z: 0.52 }, to: { x: 3.45, y: -1.75, z: 0.24 }, b1: 0.40, b2: 0.14 },
-    { type: 'pickup',      t0: 16.80, t1: 17.10, x0: 3.45, y0: -1.75, holder: 'B5' },
-    { type: 'held',        t0: 17.10, t1: 17.35, holder: 'B5' },
-    // B5 throws across -> caught cleanly by T2 at 18.10
-    { type: 'air',         t0: 17.35, t1: 18.10, from: { holder: 'B5' }, to: { holder: 'T2' }, peakZ: 2.05, isThrow: true },
-    // T2 winds up & steps over centre line at 18.80 ("Line! Ball over") -> holds & tosses ball to B1!
-    { type: 'held',        t0: 18.10, t1: 19.45, holder: 'T2' },
-    { type: 'air',         t0: 19.45, t1: 20.30, from: { holder: 'T2' }, to: { holder: 'B1' }, peakZ: 2.15, isThrow: false },
-    { type: 'held',        t0: 20.30, t1: 20.60, holder: 'B1' },
-    // Hit from the side! B1 passes to B3 in Maroon's bottom side strip -> B3 hits T6's torso (z=0.60) directly at 22.75 -> T6 goes to Teal's top side strip, B3 STAYS outside!
-    { type: 'air',         t0: 20.60, t1: 21.65, from: { holder: 'B1' }, to: { holder: 'B3' }, peakZ: 3.00, isThrow: false },
-    { type: 'held',        t0: 21.65, t1: 21.95, holder: 'B3' },
-    { type: 'air',         t0: 21.95, t1: 22.75, from: { holder: 'B3' }, to: { x: -6.10, y: -2.10, z: 0.60 }, peakZ: 1.65, isThrow: true },
-    { type: 'rebound',     t0: 22.75, t1: 23.75, from: { x: -6.10, y: -2.10, z: 0.60 }, to: { x: -4.85, y: -2.15, z: 0.24 }, b1: 0.52, b2: 0.18 },
-    { type: 'ground',      t0: 23.75, t1: 23.90, x0: -4.85, y0: -2.15, x1: -4.85, y1: -2.15 },
-    { type: 'pickup',      t0: 23.90, t1: 24.20, x0: -4.85, y0: -2.15, holder: 'T5' },
-    { type: 'held',        t0: 24.20, t1: 24.65, holder: 'T5' },
-    // Ricochet rule: T5 hits B2 first (25.45) -> ball ricochets in the air and touches B4 (26.00) -> ONLY B2 goes out, B4 stays on court!
-    { type: 'air',         t0: 24.65, t1: 25.45, from: { holder: 'T5' }, to: { x: 4.15, y: 1.55, z: 0.60 }, peakZ: 1.45, isThrow: true },
-    { type: 'air',         t0: 25.45, t1: 26.00, from: { x: 4.15, y: 1.55, z: 0.60 }, to: { x: 6.35, y: 0.35, z: 0.68 }, peakZ: 1.25, isThrow: true },
-    { type: 'rebound',     t0: 26.00, t1: 26.95, from: { x: 6.35, y: 0.35, z: 0.68 }, to: { x: 7.35, y: -0.25, z: 0.24 }, b1: 0.44, b2: 0.16 },
-    { type: 'ground',      t0: 26.95, t1: 27.05, x0: 7.35, y0: -0.25, x1: 7.35, y1: -0.25 },
-    { type: 'pickup',      t0: 27.05, t1: 27.35, x0: 7.35, y0: -0.25, holder: 'B4' },
-    { type: 'held',        t0: 27.35, t1: 29.70, holder: 'B4' }
+    { type: 'held',        t0: 13.40, t1: 15.05, holder: 'T4' },
+    // Bounced ball does NOT count: T4 throws -> bounces on floor at (1.45, -1.55) -> touches B5's lower torso/hip (z=0.52) at 16.10 -> bounces away briskly
+    { type: 'bounceThrow', t0: 15.05, t1: 16.10, from: { holder: 'T4' }, bounce: { x: 1.45, y: -1.55 }, to: { x: 4.45, y: -1.95, z: 0.52 }, uBounce: 0.55, peak1: 1.40, peak2: 0.85 },
+    { type: 'rebound',     t0: 16.10, t1: 16.75, from: { x: 4.45, y: -1.95, z: 0.52 }, to: { x: 3.45, y: -1.75, z: 0.24 }, b1: 0.40, b2: 0.14 },
+    { type: 'pickup',      t0: 16.75, t1: 17.05, x0: 3.45, y0: -1.75, holder: 'B5' },
+    // B5 charges forward & steps over centre line at 18.00 ("Line! Ball over") -> holds & tosses ball to T5!
+    { type: 'held',        t0: 17.05, t1: 18.65, holder: 'B5' },
+    { type: 'air',         t0: 18.65, t1: 19.50, from: { holder: 'B5' }, to: { holder: 'T5' }, peakZ: 2.15, isThrow: false },
+    { type: 'held',        t0: 19.50, t1: 19.95, holder: 'T5' },
+    // Ricochet rule: T5 hits B2 first (20.75) -> ball ricochets in the air and touches B4 (21.30) -> ONLY B2 goes out (to Maroon's TOP side strip!), B4 stays on court!
+    { type: 'air',         t0: 19.95, t1: 20.75, from: { holder: 'T5' }, to: { x: 4.15, y: 0.55, z: 0.60 }, peakZ: 1.45, isThrow: true },
+    { type: 'air',         t0: 20.75, t1: 21.30, from: { x: 4.15, y: 0.55, z: 0.60 }, to: { x: 6.35, y: 1.45, z: 0.68 }, peakZ: 1.25, isThrow: true },
+    { type: 'rebound',     t0: 21.30, t1: 22.15, from: { x: 6.35, y: 1.45, z: 0.68 }, to: { x: 7.10, y: 0.20, z: 0.24 }, b1: 0.44, b2: 0.16 },
+    { type: 'ground',      t0: 22.15, t1: 22.20, x0: 7.10, y0: 0.20, x1: 7.10, y1: 0.20 },
+    { type: 'pickup',      t0: 22.20, t1: 22.50, x0: 7.10, y0: 0.20, holder: 'B4' },
+    { type: 'held',        t0: 22.50, t1: 22.80, holder: 'B4' },
+    // B4 passes to B2 arriving on Maroon's TOP side strip -> B2 PASSES ACROSS Teal's half (over opponents' heads!) to B3 on Maroon's BOTTOM side strip -> B3 hits T6!
+    { type: 'air',         t0: 22.80, t1: 23.80, from: { holder: 'B4' }, to: { holder: 'B2' }, peakZ: 3.10, isThrow: false },
+    { type: 'held',        t0: 23.80, t1: 24.15, holder: 'B2' },
+    { type: 'air',         t0: 24.15, t1: 25.20, from: { holder: 'B2' }, to: { holder: 'B3' }, peakZ: 3.35, isThrow: false },
+    { type: 'held',        t0: 25.20, t1: 25.55, holder: 'B3' },
+    // Hit from the side! B3 hits T6's torso (z=0.60) directly at 26.35 -> T6 goes to Teal's TOP side strip, B3 STAYS outside!
+    { type: 'air',         t0: 25.55, t1: 26.35, from: { holder: 'B3' }, to: { x: -2.90, y: -2.05, z: 0.60 }, peakZ: 1.65, isThrow: true },
+    { type: 'rebound',     t0: 26.35, t1: 27.35, from: { x: -2.90, y: -2.05, z: 0.60 }, to: { x: -4.60, y: -1.55, z: 0.24 }, b1: 0.52, b2: 0.18 },
+    { type: 'ground',      t0: 27.35, t1: 27.55, x0: -4.60, y0: -1.55, x1: -4.60, y1: -1.55 },
+    { type: 'pickup',      t0: 27.55, t1: 27.85, x0: -4.60, y0: -1.55, holder: 'T5' },
+    { type: 'held',        t0: 27.85, t1: 29.90, holder: 'T5' }
   ];
 
   const BALL_TRACK_POST = [
-    // T1 hits last Maroon field player B4 directly on torso (z=0.60) at 31.30
-    { type: 'held',        t0: 29.70, t1: 30.55, holder: 'T1' },
-    { type: 'air',         t0: 30.55, t1: 31.30, from: { holder: 'T1' }, to: { x: 3.60, y: 0.40, z: 0.60 }, peakZ: 1.75, isThrow: true },
-    { type: 'rebound',     t0: 31.30, t1: 32.25, from: { x: 3.60, y: 0.40, z: 0.60 }, to: { x: 9.55, y: 1.30, z: 0.24 }, b1: 0.58, b2: 0.20 },
-    { type: 'pickup',      t0: 32.25, t1: 32.55, x0: 9.55, y0: 1.30, holder: 'T8' },
-    { type: 'held',        t0: 32.55, t1: 32.85, holder: 'T8' },
-    // T8 passes back to T1 while Maroon King B8 enters court as the last player
-    { type: 'air',         t0: 32.85, t1: 33.75, from: { holder: 'T8' }, to: { holder: 'T1' }, peakZ: 2.95, isThrow: false },
-    { type: 'held',        t0: 33.75, t1: 34.30, holder: 'T1' },
-    // Tension beat: T1 fires straight at King B8's spot; B8 swiftly dodges sideways and T8 catches cleanly in the right kale!
-    { type: 'air',         t0: 34.30, t1: 35.35, from: { holder: 'T1' }, to: { holder: 'T8' }, peakZ: 1.70, isThrow: true },
-    { type: 'held',        t0: 35.35, t1: 35.70, holder: 'T8' },
-    // Single decisive hit (Game over!): T8 fires from behind in the kale -> hits King B8 directly on torso (z=0.60) at 36.40!
-    { type: 'air',         t0: 35.70, t1: 36.40, from: { holder: 'T8' }, to: { x: 4.10, y: 0.95, z: 0.60 }, peakZ: 1.65, isThrow: true },
-    { type: 'rebound',     t0: 36.40, t1: 37.35, from: { x: 4.10, y: 0.95, z: 0.60 }, to: { x: 5.85, y: 1.65, z: 0.24 }, b1: 0.56, b2: 0.20 },
-    { type: 'ground',      t0: 37.35, t1: 39.20, x0: 5.85, y0: 1.65, x1: 5.85, y1: 1.65 }
+    // T1 hits last Maroon field player B4 directly on torso (z=0.60) at 31.50
+    { type: 'held',        t0: 29.90, t1: 30.75, holder: 'T1' },
+    { type: 'air',         t0: 30.75, t1: 31.50, from: { holder: 'T1' }, to: { x: 3.60, y: 0.40, z: 0.60 }, peakZ: 1.75, isThrow: true },
+    { type: 'rebound',     t0: 31.50, t1: 32.45, from: { x: 3.60, y: 0.40, z: 0.60 }, to: { x: 9.55, y: 1.30, z: 0.24 }, b1: 0.58, b2: 0.20 },
+    { type: 'pickup',      t0: 32.45, t1: 32.75, x0: 9.55, y0: 1.30, holder: 'T8' },
+    { type: 'held',        t0: 32.75, t1: 33.05, holder: 'T8' },
+    // T8 passes back to T1 while Maroon Keeper B8 enters court as the last player
+    { type: 'air',         t0: 33.05, t1: 33.95, from: { holder: 'T8' }, to: { holder: 'T1' }, peakZ: 2.95, isThrow: false },
+    { type: 'held',        t0: 33.95, t1: 34.50, holder: 'T1' },
+    // Tension beat: T1 fires straight at Keeper B8's spot; B8 swiftly dodges sideways and T8 catches cleanly in the right keeper zone!
+    { type: 'air',         t0: 34.50, t1: 35.55, from: { holder: 'T1' }, to: { holder: 'T8' }, peakZ: 1.70, isThrow: true },
+    { type: 'held',        t0: 35.55, t1: 35.90, holder: 'T8' },
+    // Single decisive hit (Game over!): T8 fires from behind in the keeper zone -> hits Keeper B8 directly on torso (z=0.60) at 36.60!
+    { type: 'air',         t0: 35.90, t1: 36.60, from: { holder: 'T8' }, to: { x: 4.10, y: 0.95, z: 0.60 }, peakZ: 1.65, isThrow: true },
+    { type: 'rebound',     t0: 36.60, t1: 37.55, from: { x: 4.10, y: 0.95, z: 0.60 }, to: { x: 5.85, y: 1.65, z: 0.24 }, b1: 0.56, b2: 0.20 },
+    { type: 'ground',      t0: 37.55, t1: 39.40, x0: 5.85, y0: 1.65, x1: 5.85, y1: 1.65 }
   ];
 
   // Precomputed deterministic confetti seeds (identical to Castleball)
@@ -666,11 +673,12 @@ window.KaleliSahne = (() => {
       { c: OLAY.b3Hit,       w: 0.45, dip: 0.28 }, // Direct hit on B3
       { c: OLAY.t4Catch,     w: 0.45, dip: 0.26 }, // T4 self-catch before floor
       { c: OLAY.b5BounceHit, w: 0.40, dip: 0.20 }, // Bounced ball hits B5 (no hit)
-      { c: OLAY.lineFault,   w: 0.42, dip: 0.22 }, // T2 centre-line step
-      { c: OLAY.t6Hit,       w: 0.45, dip: 0.26 }, // B3 hits T6 from the side
+      { c: OLAY.lineFault,   w: 0.42, dip: 0.22 }, // B5 centre-line step
       { c: OLAY.b4Ricochet,  w: 0.45, dip: 0.24 }, // Ricochet hits B2 then touches B4
-      { c: OLAY.kingDodge,   w: 0.38, dip: 0.18 }, // King B8 dodges T1's throw
-      { c: OLAY.kingHit,     w: 0.55, dip: 0.34 }  // King B8 hit once -> game over!
+      { c: OLAY.passAcross + 0.50, w: 0.42, dip: 0.16 }, // Pass across Teal's half (top -> bottom strip)
+      { c: OLAY.t6Hit,       w: 0.45, dip: 0.26 }, // B3 hits T6 from the side
+      { c: OLAY.kingDodge,   w: 0.38, dip: 0.18 }, // Keeper B8 dodges T1's throw
+      { c: OLAY.kingHit,     w: 0.55, dip: 0.34 }  // Keeper B8 hit once -> game over!
     ];
     let rate = 1.0;
     for (let i = 0; i < peaks.length; i++) {
@@ -974,8 +982,8 @@ window.KaleliSahne = (() => {
     const tossingBall = t >= OLAY.jumpToss && t <= 1.75;
     const whistling =
       (t >= OLAY.startWhis && t <= 1.25) ||   // Jump-ball start whistle at center line
-      (t >= OLAY.lineFault && t <= 19.50) ||  // Short whistle for centre-line turnover
-      t >= 36.55;                              // Long final whistle
+      (t >= OLAY.lineFault && t <= 18.70) ||  // Short whistle for centre-line turnover
+      t >= 36.75;                              // Long final whistle
     const lookDir = clamp(focusX / 8.0, -1, 1);
     const wave = Math.sin(t * 2.2) * 0.5 + Math.sin(t * 1.1 + 0.8) * 0.5;
     const walkAmp = clamp(pos.speed / 2.8, 0, 1);
@@ -989,7 +997,7 @@ window.KaleliSahne = (() => {
       whistling,
       walkAmp,
       walkPhase,
-      isFinale: t >= 36.55,
+      isFinale: t >= 36.75,
       wave,
       t
     };
@@ -1027,58 +1035,63 @@ window.KaleliSahne = (() => {
       return { text: T('vuruldu'), mode: 'world', wx: 4.85, wy: 2.55, wz: 2.15, accent: '#0B9E9E', alpha: p.alpha, scale: p.scale };
     }
     // 5. Self-catch by T4! (only the hit player can catch it before the floor)
-    if (t >= 13.35 && t <= 14.95) {
-      const p = popAlphaScale(13.35, 14.95);
+    if (t >= 13.35 && t <= 14.85) {
+      const p = popAlphaScale(13.35, 14.85);
       const t4 = players.T4;
       return { text: T('tuttuB'), mode: 'world', wx: t4.x, wy: t4.y, wz: 2.25, accent: '#0B9E9E', alpha: p.alpha, scale: p.scale };
     }
     // 6. Bounced ball doesn't count! (offset cleanly right of B5, clear of teacher)
-    if (t >= OLAY.b5BounceHit && t <= 17.75) {
-      const p = popAlphaScale(OLAY.b5BounceHit, 17.75);
+    if (t >= OLAY.b5BounceHit && t <= 17.65) {
+      const p = popAlphaScale(OLAY.b5BounceHit, 17.65);
       const b5 = players.B5;
       return { text: T('sekenB'), mode: 'world', wx: b5.x + 0.55, wy: b5.y + 0.25, wz: 2.05, accent: '#4B5563', alpha: p.alpha, scale: p.scale };
     }
-    // 7. Centre line turnover (clear of T1's head)
-    if (t >= OLAY.lineFault && t <= 20.30) {
-      const p = popAlphaScale(OLAY.lineFault, 20.30);
-      return { text: T('cizgiB'), mode: 'world', wx: 0.65, wy: -0.55, wz: 2.15, accent: '#EA580C', alpha: p.alpha, scale: p.scale };
+    // 7. Centre line turnover (B5 steps over centre line)
+    if (t >= OLAY.lineFault && t <= 19.55) {
+      const p = popAlphaScale(OLAY.lineFault, 19.55);
+      return { text: T('cizgiB'), mode: 'world', wx: -0.35, wy: -1.15, wz: 2.15, accent: '#EA580C', alpha: p.alpha, scale: p.scale };
     }
-    // 8. Hit from the side! B3 hits T6 from Maroon's bottom side strip and stays outside
-    if (t >= 22.85 && t <= 24.45) {
-      const p = popAlphaScale(22.85, 24.45);
-      const b3 = players.B3;
-      return { text: T('yandanVurdu'), mode: 'world', wx: b3.x, wy: b3.y, wz: 2.15, accent: '#9B1D42', alpha: p.alpha, scale: p.scale };
-    }
-    // 9. Ricochet rule! Ball hits B2 then touches B4 -> only the first one is out!
-    if (t >= 25.95 && t <= 28.55) {
-      const p = popAlphaScale(25.95, 28.55);
+    // 8. Ricochet rule! Ball hits B2 then touches B4 -> only the first one is out!
+    if (t >= 21.25 && t <= 23.45) {
+      const p = popAlphaScale(21.25, 23.45);
       return { text: T('ilkVurulanB'), mode: 'center', accent: '#D97706', alpha: p.alpha, scale: p.scale };
     }
-    // 10. Time skip
-    if (t >= 28.90 && t <= 30.45) {
-      const p = popAlphaScale(28.90, 30.45);
+    // 9. Pass across! B2 (Maroon's top side strip) passes across Teal's half to B3 (bottom side strip)
+    if (t >= 24.10 && t <= 25.60) {
+      const p = popAlphaScale(24.10, 25.60);
+      return { text: T('pasKarsiB'), mode: 'world', wx: 1.45, wy: -0.95, wz: 2.25, accent: '#9B1D42', alpha: p.alpha, scale: p.scale };
+    }
+    // 10. Hit from the side! B3 hits T6 from Maroon's bottom side strip and stays outside
+    if (t >= 26.40 && t <= 28.45) {
+      const p = popAlphaScale(26.40, 28.45);
+      const b3 = players.B3;
+      return { text: T('yandanVurdu'), mode: 'world', wx: b3.x + 1.05, wy: b3.y + 0.10, wz: 2.00, accent: '#9B1D42', alpha: p.alpha, scale: p.scale };
+    }
+    // 11. Time skip
+    if (t >= 29.10 && t <= 30.65) {
+      const p = popAlphaScale(29.10, 30.65);
       return { text: T('sonra'), mode: 'center', accent: '#4B5563', alpha: p.alpha, scale: p.scale };
     }
-    // 11. B4 Hit! (last Maroon field player)
-    if (t >= OLAY.b4Hit && t <= 32.10) {
-      const p = popAlphaScale(OLAY.b4Hit, 32.10);
+    // 12. B4 Hit! (last Maroon field player)
+    if (t >= OLAY.b4Hit && t <= 32.30) {
+      const p = popAlphaScale(OLAY.b4Hit, 32.30);
       return { text: T('vuruldu'), mode: 'world', wx: 3.6, wy: 0.4, wz: 2.15, accent: '#0B9E9E', alpha: p.alpha, scale: p.scale };
     }
-    // 12. King enters as Maroon's last player!
-    if (t >= OLAY.kingEnter && t <= 34.35) {
-      const p = popAlphaScale(OLAY.kingEnter, 34.35);
+    // 13. Keeper enters as Maroon's last player!
+    if (t >= OLAY.kingEnter && t <= 34.55) {
+      const p = popAlphaScale(OLAY.kingEnter, 34.55);
       const b8 = players.B8;
       return { text: T('kaleciB'), mode: 'world', wx: b8.x, wy: b8.y, wz: 2.25, accent: '#D97706', alpha: p.alpha, scale: p.scale };
     }
-    // 13. King hit once -> game over!
-    if (t >= OLAY.kingHit && t <= 37.25) {
-      const p = popAlphaScale(OLAY.kingHit, 37.25);
+    // 14. Keeper hit once -> game over!
+    if (t >= OLAY.kingHit && t <= 37.45) {
+      const p = popAlphaScale(OLAY.kingHit, 37.45);
       const b8 = players.B8;
       return { text: T('vuruldu'), mode: 'world', wx: b8.x, wy: b8.y, wz: 2.25, accent: '#0B9E9E', alpha: p.alpha, scale: p.scale };
     }
-    // 14. Teal team wins!
-    if (t >= 37.30 && t <= DURATION) {
-      const p = popAlphaScale(37.30, DURATION + 0.40);
+    // 15. Teal team wins!
+    if (t >= 37.50 && t <= DURATION) {
+      const p = popAlphaScale(37.50, DURATION + 0.40);
       return { text: T('kazandi'), mode: 'center', accent: '#0B9E9E', victory: true, alpha: p.alpha, scale: p.scale };
     }
     return null;
@@ -1091,18 +1104,19 @@ window.KaleliSahne = (() => {
       if (t >= RULES[i].startT) { ruleIdx = i; break; }
     }
     let statusText;
-    if (t < 2.65)      statusText = dn[0];
-    else if (t < 3.70) statusText = dn[1];
-    else if (t < 7.10) statusText = dn[2];
-    else if (t < 11.1) statusText = dn[3];
-    else if (t < 14.8) statusText = dn[4];
-    else if (t < 18.25) statusText = dn[5];
-    else if (t < 20.4) statusText = dn[6];
-    else if (t < 24.4) statusText = dn[7];
-    else if (t < 28.8) statusText = dn[8];
-    else if (t < 30.5) statusText = dn[9];
-    else if (t < 35.5) statusText = dn[10];
-    else               statusText = dn[11];
+    if (t < 2.65)       statusText = dn[0];
+    else if (t < 3.70)  statusText = dn[1];
+    else if (t < 7.10)  statusText = dn[2];
+    else if (t < 11.10) statusText = dn[3];
+    else if (t < 14.80) statusText = dn[4];
+    else if (t < 17.75) statusText = dn[5];
+    else if (t < 19.70) statusText = dn[6];
+    else if (t < 23.50) statusText = dn[7];
+    else if (t < 25.60) statusText = dn[8];
+    else if (t < 28.95) statusText = dn[9];
+    else if (t < 30.70) statusText = dn[10];
+    else if (t < 35.70) statusText = dn[11];
+    else                statusText = dn[12];
     return { ruleIdx, statusText };
   }
 
@@ -1144,21 +1158,21 @@ window.KaleliSahne = (() => {
     const { ruleIdx, statusText } = evalStatusAndRule(t);
     const badge = evalBadge(t, playerMap);
 
-    // Subtle visual highlights (baseline kales for kings; side out-zones for hit players)
+    // Subtle visual highlights (baseline keeper zones; side out-zones for hit players)
     let kaleGlow = 0;
     if (t >= 3.5 && t <= 5.7) {
       kaleGlow = Math.sin(clamp((t - 3.5) / 2.2, 0, 1) * Math.PI);
-    } else if (t >= 31.5 && t <= 33.9) {
-      kaleGlow = Math.sin(clamp((t - 31.5) / 2.4, 0, 1) * Math.PI) * 0.75;
+    } else if (t >= 31.7 && t <= 34.1) {
+      kaleGlow = Math.sin(clamp((t - 31.7) / 2.4, 0, 1) * Math.PI) * 0.75;
     }
 
     let sideGlow = 0;
     if (t >= 8.5 && t <= 11.4) {
       sideGlow = Math.sin(clamp((t - 8.5) / 2.9, 0, 1) * Math.PI) * 0.85;
-    } else if (t >= 21.2 && t <= 24.0) {
-      sideGlow = Math.sin(clamp((t - 21.2) / 2.8, 0, 1) * Math.PI) * 0.85;
-    } else if (t >= 25.8 && t <= 28.4) {
-      sideGlow = Math.sin(clamp((t - 25.8) / 2.6, 0, 1) * Math.PI) * 0.75;
+    } else if (t >= 21.0 && t <= 23.6) {
+      sideGlow = Math.sin(clamp((t - 21.0) / 2.6, 0, 1) * Math.PI) * 0.80;
+    } else if (t >= 23.8 && t <= 27.6) {
+      sideGlow = Math.sin(clamp((t - 23.8) / 3.8, 0, 1) * Math.PI) * 0.90;
     }
 
     let jumpBallGlow = 0;
@@ -1167,8 +1181,8 @@ window.KaleliSahne = (() => {
     }
 
     let lineFaultGlow = 0;
-    if (t >= 18.65 && t <= 20.30) {
-      lineFaultGlow = Math.sin(clamp((t - 18.65) / 1.65, 0, 1) * Math.PI);
+    if (t >= 17.85 && t <= 19.55) {
+      lineFaultGlow = Math.sin(clamp((t - 17.85) / 1.70, 0, 1) * Math.PI);
     }
 
     // Comic effects (bounce ring, torso-height hit bursts, self-catch halo, jump-ball tap spark)
@@ -1188,14 +1202,14 @@ window.KaleliSahne = (() => {
     if (t >= OLAY.bounce && t <= OLAY.bounce + 0.85) {
       effects.push({ type: 'bounce', x: 1.45, y: -1.55, z: 0.05, prog: (t - OLAY.bounce) / 0.85, color: '#D97706' });
     }
-    if (t >= OLAY.t6Hit && t <= OLAY.t6Hit + 0.75) {
-      effects.push({ type: 'impact', x: -6.10, y: -2.10, z: 0.60, prog: (t - OLAY.t6Hit) / 0.75, big: false });
-    }
     if (t >= OLAY.b2Hit && t <= OLAY.b2Hit + 0.70) {
-      effects.push({ type: 'impact', x: 4.15, y: 1.55, z: 0.60, prog: (t - OLAY.b2Hit) / 0.70, big: false });
+      effects.push({ type: 'impact', x: 4.15, y: 0.55, z: 0.60, prog: (t - OLAY.b2Hit) / 0.70, big: false });
     }
     if (t >= OLAY.b4Ricochet && t <= OLAY.b4Ricochet + 0.65) {
-      effects.push({ type: 'impact', x: 6.35, y: 0.35, z: 0.68, prog: (t - OLAY.b4Ricochet) / 0.65, big: false });
+      effects.push({ type: 'impact', x: 6.35, y: 1.45, z: 0.68, prog: (t - OLAY.b4Ricochet) / 0.65, big: false });
+    }
+    if (t >= OLAY.t6Hit && t <= OLAY.t6Hit + 0.75) {
+      effects.push({ type: 'impact', x: -2.90, y: -2.05, z: 0.60, prog: (t - OLAY.t6Hit) / 0.75, big: false });
     }
     if (t >= OLAY.b4Hit && t <= OLAY.b4Hit + 0.70) {
       effects.push({ type: 'impact', x: 3.60, y: 0.40, z: 0.60, prog: (t - OLAY.b4Hit) / 0.70, big: false });
@@ -1204,37 +1218,37 @@ window.KaleliSahne = (() => {
       effects.push({ type: 'impact', x: 4.10, y: 0.95, z: 0.60, prog: (t - OLAY.kingHit) / 0.90, big: true });
     }
 
-    // Time-skip veil alpha around CUT_T (29.7)
+    // Time-skip veil alpha around CUT_T (29.9)
     let transitionAlpha = 0;
-    if (t >= 28.80 && t <= 30.60) {
-      if (t < 29.35) {
-        transitionAlpha = smoothstep((t - 28.80) / 0.55) * 0.84;
-      } else if (t <= 30.05) {
+    if (t >= 29.00 && t <= 30.80) {
+      if (t < 29.55) {
+        transitionAlpha = smoothstep((t - 29.00) / 0.55) * 0.84;
+      } else if (t <= 30.25) {
         transitionAlpha = 0.84;
       } else {
-        transitionAlpha = (1 - smoothstep((t - 30.05) / 0.55)) * 0.84;
+        transitionAlpha = (1 - smoothstep((t - 30.25) / 0.55)) * 0.84;
       }
     }
 
-    // Gentle camera tracking — keeps full 9×18 court, both kales & teacher legible always
+    // Gentle camera tracking — keeps full 9×18 court, both keeper zones & teacher legible always
     let camPanX = 0;
     let camPanY = 0;
     let camZoom = 1.0;
-    if (t >= 3.0 && t < 28.8) {
-      const trackWeight = smoothstep((t - 3.0) / 1.4) * (1 - smoothstep((t - 28.0) / 0.8));
+    if (t >= 3.0 && t < 29.0) {
+      const trackWeight = smoothstep((t - 3.0) / 1.4) * (1 - smoothstep((t - 28.2) / 0.8));
       camPanX = clamp(-focusX * 1.2, -14, 14) * trackWeight;
       camPanY = clamp(-focusY * 0.7, -5, 5) * trackWeight;
       camZoom = 1.0 + 0.025 * trackWeight;
-    } else if (t >= 30.6) {
-      const w = smoothstep((t - 30.6) / 1.1);
-      camPanX = clamp(-focusX * 1.0, -12, 12) * w * (1 - smoothstep((t - 36.5) / 1.2));
-      camZoom = 1.0 + 0.030 * w * (1 - 0.5 * smoothstep((t - 36.7) / 1.2));
+    } else if (t >= 30.8) {
+      const w = smoothstep((t - 30.8) / 1.1);
+      camPanX = clamp(-focusX * 1.0, -12, 12) * w * (1 - smoothstep((t - 36.7) / 1.2));
+      camZoom = 1.0 + 0.030 * w * (1 - 0.5 * smoothstep((t - 36.9) / 1.2));
     }
 
     // Deterministic victory confetti
     const confetti = [];
-    if (t >= 36.55) {
-      const dt = t - 36.55;
+    if (t >= 36.75) {
+      const dt = t - 36.75;
       for (let i = 0; i < CONFETTI_SEEDS.length; i++) {
         const s = CONFETTI_SEEDS[i];
         const py = s.y0 + dt * s.vy + 0.5 * 22 * dt * dt;
@@ -1657,13 +1671,13 @@ window.KaleliSahne = (() => {
       strokeWorldArc(0, 0, 1.25, 0, Math.PI * 2, `rgba(217, 119, 6, ${0.65 * g})`, 2.8, 32);
     }
 
-    // Highlight centre line & step-over X during T2's centre-line turnover ("Line! Ball over")
+    // Highlight centre line & step-over X during B5's centre-line turnover ("Line! Ball over")
     if (state.lineFaultGlow > 0.01) {
       const g = state.lineFaultGlow;
       strokeWorldPolyline([[0, -COURT_HY], [0, COURT_HY]], `rgba(234, 88, 12, ${0.42 * g})`, 11);
       strokeWorldPolyline([[0, -COURT_HY], [0, COURT_HY]], `rgba(234, 88, 12, ${0.95 * g})`, 4.0, false, [10, 6]);
-      // Crisp orange-red X right where T2 stepped over the centre line
-      const xp = proj(0.42, -0.70, 0);
+      // Crisp orange-red X right where B5 stepped over the centre line
+      const xp = proj(-0.42, -1.35, 0);
       ctx.save();
       ctx.strokeStyle = `rgba(234, 88, 12, ${0.95 * g})`;
       ctx.lineWidth = 3.2;
@@ -2924,6 +2938,7 @@ window.KaleliSahne = (() => {
         [T('tuttuB')]: 'catch',
         [T('sekenB')]: 'action',
         [T('cizgiB')]: 'action',
+        [T('pasKarsiB')]: 'swap',
         [T('yandanVurdu')]: 'hit',
         [T('ilkVurulanB')]: 'action',
         [T('sonra')]: 'action',
