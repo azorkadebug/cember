@@ -99,9 +99,11 @@ window.MantarSahne = (() => {
   function createProjector(w, h, cam) {
     const scaleFull = Math.min(w / 37.5, h / 23.0);
     const scaleHalf = Math.min(w / 24.0, h / 17.4);
-    const scale = lerp(scaleFull, scaleHalf, cam.zoomU);
+    // Video için yakın kadraj (sitede kullanılmıyor): window.VIDEO_YAKIN = [büyütme, dikey kaydırma oranı]
+    const yk = window.VIDEO_YAKIN || [1, 0];
+    const scale = lerp(scaleFull, scaleHalf * yk[0], cam.zoomU);
     const ox = w * 0.5;
-    const oy = h * lerp(0.55, 0.54, cam.zoomU);
+    const oy = h * (lerp(0.55, 0.54, cam.zoomU) + yk[1] * cam.zoomU);
 
     return {
       scale,
@@ -1106,7 +1108,7 @@ window.MantarSahne = (() => {
     // Subtle "YARI SAHA" indicator right on center line during intro zoom
     if (state.t < 3.4) {
       const a = state.t < 2.6 ? clamp((state.t - 0.5) / 0.5, 0, 1) : clamp((3.4 - state.t) / 0.8, 0, 1);
-      if (a > 0.02) {
+      if (a > 0.02 && !window.VIDEO_KAPLAMA) {
         const mid = proj.project(0.8, 6.2, 0.02);
         ctx.save();
         ctx.globalAlpha = a * 0.9;
@@ -1704,7 +1706,7 @@ window.MantarSahne = (() => {
     drawHair(base.x, headY, hr, '#C9C9C4', 'crop');
 
     // Subtle "Öğretmen" label below feet during opening
-    if (t < 4.5) {
+    if (t < 4.5 && !window.VIDEO_KAPLAMA) {
       const alpha = t < 3.5 ? 0.9 : clamp((4.5 - t) / 1.0, 0, 1) * 0.9;
       ctx.globalAlpha = alpha;
       ctx.font = `700 ${Math.max(10, s * 0.28)}px system-ui, sans-serif`;
@@ -1974,8 +1976,8 @@ window.MantarSahne = (() => {
 
     // Clean warm background
     const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, '#F5F0E6');
-    bgGrad.addColorStop(1, '#E8E0D1');
+    bgGrad.addColorStop(0, window.VIDEO_KAPLAMA ? '#FFF6EA' : '#F5F0E6');
+    bgGrad.addColorStop(1, window.VIDEO_KAPLAMA ? '#F3E6D3' : '#E8E0D1');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
@@ -2035,10 +2037,18 @@ window.MantarSahne = (() => {
     // 4. Effects above characters: impact sparks, confetti, single active comic badge
     drawSparks(proj, state.sparks);
     drawVictoryConfetti(proj, state);
-    drawComicBadge(proj, state.badge, w, h);
+    if (!window.VIDEO_KAPLAMA) drawComicBadge(proj, state.badge, w, h);
 
     // 5. "Bir süre sonra..." intertitle overlay
     drawTransitionCard(state.transitionAlpha, w, h);
+
+    // Video kamerası için: rozet ve topun ekran konumu (sitede kullanılmıyor)
+    const bd = state.badge && state.badge.alpha > 0.01 ? state.badge : null;
+    state.odak = {
+      rozet: bd ? proj.project(bd.x, bd.y, 0).x * dpr : null,
+      rozetBilgi: bd ? (() => { const q = proj.project(bd.x, bd.y, bd.z); return { x: q.x * dpr, y: q.y * dpr, metin: bd.text, stil: bd.style, alfa: bd.alpha, olcek: bd.scale }; })() : null,
+      toplar: state.ball ? [[proj.project(state.ball.x, state.ball.y, 0).x * dpr, state.ball.state]] : []
+    };
 
     // 6. Sync lightweight DOM UI
     return state;
