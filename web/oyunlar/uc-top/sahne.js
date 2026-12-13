@@ -1963,7 +1963,7 @@ window.UcTopSahne = (() => {
     // 4. Effects above characters: impact sparks, confetti, single active comic badge
     drawSparks(proj, state.sparks);
     drawVictoryConfetti(proj, state);
-    drawComicBadge(proj, state.badge, w, h);
+    if (!window.VIDEO_KAPLAMA) drawComicBadge(proj, state.badge, w, h);
 
     // 5. "Bir süre sonra…" intertitle overlay
     drawTransitionCard(state.transitionAlpha, w, h);
@@ -1972,7 +1972,13 @@ window.UcTopSahne = (() => {
       ruleIdx: state.ruleIdx,
       statusText: state.statusText,
       onCourt: state.onCourt,
-      outCount: state.outCount
+      outCount: state.outCount,
+      // Video kamerası için: rozet ve topların ekran x konumu (sitede kullanılmıyor)
+      odak: {
+        rozet: state.badge && state.badge.alpha > 0.01 ? proj.project(state.badge.x, state.badge.y, 0).x * dpr : null,
+        rozetBilgi: state.badge && state.badge.alpha > 0.01 ? (() => { const q = proj.project(state.badge.x, state.badge.y, state.badge.z); return { x: q.x * dpr, y: q.y * dpr, metin: state.badge.text, stil: state.badge.style, alfa: state.badge.alpha, olcek: state.badge.scale }; })() : null,
+        toplar: state.balls.map(b => [proj.project(b.x, b.y, 0).x * dpr, b.state])
+      }
     };
   }
 

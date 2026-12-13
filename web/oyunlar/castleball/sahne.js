@@ -72,7 +72,7 @@ window.CastleSahne = (() => {
   const COURT_HX = 14.0;
   const COURT_HY = 7.5;
   const R_HOOP = 1.15;
-  const MIN_HOOP_DIST = R_HOOP + 0.48;
+  const MIN_HOOP_DIST = R_HOOP + 0.95; // izometrik açıda ayaklar halkanın belirgin dışında görünsün
   const CUT_T = 25.4;
 
   // 6 Castles: 0..2 Turkuaz (left), 3..5 Bordo (right)
@@ -85,20 +85,20 @@ window.CastleSahne = (() => {
     { id: 5, team: 'bd', x:  11.0, y:  4.6 }
   ];
 
-  // 10 Players appearance metadata
+  // 10 Players appearance metadata (Mushroom Ball hair style variety; 4 girls T3, T5, B2, B4 with headbands & hair ties)
   const PLAYER_META = [
     // Turkuaz 1..5
-    { id: 'T1', team: 'tq', num: 1, skin: '#F2C6A0', hair: '#3B281E', style: 'short' },
+    { id: 'T1', team: 'tq', num: 1, skin: '#F2C6A0', hair: '#3B281E', style: 'crop'  },
     { id: 'T2', team: 'tq', num: 2, skin: '#E6B28A', hair: '#1E1B20', style: 'spiky' },
-    { id: 'T3', team: 'tq', num: 3, skin: '#F6D1B0', hair: '#6A4024', style: 'pony'  },
+    { id: 'T3', team: 'tq', num: 3, skin: '#F6D1B0', hair: '#6A4024', style: 'buns',  acc: 'ties',     accColor: '#FF5FA2' },
     { id: 'T4', team: 'tq', num: 4, skin: '#D49A6E', hair: '#231C18', style: 'curly' },
-    { id: 'T5', team: 'tq', num: 5, skin: '#F1C59E', hair: '#8B5A2B', style: 'bob'   },
+    { id: 'T5', team: 'tq', num: 5, skin: '#F1C59E', hair: '#8B5A2B', style: 'bob',   acc: 'headband', accColor: '#FF6BA9' },
     // Bordo 1..5
     { id: 'B1', team: 'bd', num: 1, skin: '#E9B78E', hair: '#221C19', style: 'spiky' },
-    { id: 'B2', team: 'bd', num: 2, skin: '#F5CEAC', hair: '#7A4B26', style: 'bob'   },
-    { id: 'B3', team: 'bd', num: 3, skin: '#CF9368', hair: '#1C191E', style: 'short' },
-    { id: 'B4', team: 'bd', num: 4, skin: '#F3C7A3', hair: '#4A2E1E', style: 'pony'  },
-    { id: 'B5', team: 'bd', num: 5, skin: '#E2AC82', hair: '#2B211C', style: 'curly' }
+    { id: 'B2', team: 'bd', num: 2, skin: '#F5CEAC', hair: '#7A4B26', style: 'bob',   acc: 'headband', accColor: '#FFD84D' },
+    { id: 'B3', team: 'bd', num: 3, skin: '#CF9368', hair: '#1C191E', style: 'crop'  },
+    { id: 'B4', team: 'bd', num: 4, skin: '#F3C7A3', hair: '#4A2E1E', style: 'puffs', acc: 'ties',     accColor: '#C084FC' },
+    { id: 'B5', team: 'bd', num: 5, skin: '#E2AC82', hair: '#2B211C', style: 'wavy'  }
   ];
 
   // Keyframes before time-skip (t < CUT_T): [t, x, y, pose, facing]
@@ -629,6 +629,11 @@ window.CastleSahne = (() => {
     let x = k0[1], y = k0[2], vx = 0, vy = 0;
     let pose = k0[3];
     let facing = k0[4];
+    let smoothFacing = k0[4];
+    const poseWeights = {
+      idle: 0, pickup: 0, catch: 0, throw: 0, follow: 0, brake: 0,
+      defend: 0, block: 0, build: 0, reach: 0, celebrate: 0, deflated: 0
+    };
 
     if (dt > 0.0001) {
       const u = clamp((t - k0[0]) / dt, 0, 1);
@@ -638,17 +643,31 @@ window.CastleSahne = (() => {
       y = lerp(k0[2], k1[2], s);
       vx = (k1[1] - k0[1]) * dsdt;
       vy = (k1[2] - k0[2]) * dsdt;
+      // Preserve discrete pose & facing for getHandWorld so ball flights stay untouched
       pose = u > 0.72 ? k1[3] : k0[3];
       facing = u > 0.5 ? k1[4] : k0[4];
+
+      // C1-smooth facing turn and pose crossfade for drawPlayer (zero discrete pops at 1/120s)
+      const faceBlend = smoothstep((u - 0.30) / 0.40);
+      smoothFacing = lerp(k0[4], k1[4], faceBlend);
+      // Throw -> follow whips smoothly around ball release; other transitions ease in smoothly before keyframe
+      const pBlend = (k0[3] === 'throw' && k1[3] === 'follow')
+        ? smoothstep((u - 0.06) / 0.48)
+        : smoothstep((u - 0.48) / 0.44);
+      poseWeights[k0[3]] = (poseWeights[k0[3]] || 0) + (1 - pBlend);
+      poseWeights[k1[3]] = (poseWeights[k1[3]] || 0) + pBlend;
+    } else {
+      poseWeights[k0[3]] = 1;
     }
 
     const safe = enforceCourtRules(x, y, meta.team);
     const speed = Math.hypot(vx, vy);
 
-    // Deterministic stride phase
-    const walkPhase = t * (4.8 + Math.min(speed, 4.5) * 1.45) + meta.num * 1.1;
+    // Exact Mushroom Ball stepping cadence (pure smooth f(t), zero jitter at 1/120s)
+    const pIdx = (meta.team === 'bd' ? 5 : 0) + (meta.num - 1);
+    const walkPhase = t * 11.2 + pIdx * 1.37;
 
-    // Celebration hop
+    // Celebration hop (preserved on jumpZ for getHandWorld)
     let jumpZ = 0;
     if (pose === 'celebrate') {
       const hop = Math.abs(Math.sin((t - 28.85) * 5.6 + meta.num * 0.85));
@@ -657,6 +676,21 @@ window.CastleSahne = (() => {
       jumpZ = 0.06;
     }
 
+    // Smooth visual jump height (Mushroom Ball parabolic celebration hops + smooth block/reach lift)
+    const rawHop = (t - 28.85) * 1.9 + meta.num * 0.27;
+    const hp = ((rawHop % 1) + 1) % 1;
+    const celebHopZ = 4 * hp * (1 - hp) * 0.46;
+    const smoothJumpZ = poseWeights.celebrate * celebHopZ
+      + poseWeights.block * 0.22
+      + poseWeights.reach * 0.12;
+
+    // Linear Mushroom Ball run amplitude calibrated to projected screen speed in character-scale units
+    const vxScreen = vx * COS_A - vy * SIN_A;
+    const vxScreenPx = vxScreen * SCALE_X;
+    const vyScreenPx = (vx * SIN_A + vy * COS_A) * SCALE_Y;
+    const screenSpeedS = Math.hypot(vxScreenPx, vyScreenPx) / 48.5;
+    const runAmp = clamp(screenSpeedS / 2.8, 0, 0.80);
+
     return {
       id: meta.id,
       team: meta.team,
@@ -664,6 +698,8 @@ window.CastleSahne = (() => {
       skin: meta.skin,
       hair: meta.hair,
       style: meta.style,
+      acc: meta.acc || null,
+      accColor: meta.accColor || null,
       x: safe.x,
       y: safe.y,
       vx,
@@ -673,6 +709,13 @@ window.CastleSahne = (() => {
       pose,
       walkPhase,
       jumpZ,
+      anim: {
+        poseWeights,
+        smoothFacing,
+        jumpZ: smoothJumpZ,
+        runAmp,
+        vxScreen
+      },
       t
     };
   }
@@ -1233,7 +1276,8 @@ window.CastleSahne = (() => {
       highlightHoopIdx,
       highlightHoopPulse,
       transitionAlpha,
-      camera: { zoom: camZoom, panX: camPanX, panY: camPanY }
+      // Video için yakın kadraj (sitede kullanılmıyor): window.VIDEO_YAKIN = [büyütme, dikey kaydırma oranı]
+      camera: { zoom: camZoom * (window.VIDEO_YAKIN ? window.VIDEO_YAKIN[0] : 1), panX: camPanX, panY: camPanY + (window.VIDEO_YAKIN ? window.VIDEO_YAKIN[1] * STAGE_H : 0) }
     };
   }
 
@@ -1975,293 +2019,462 @@ window.CastleSahne = (() => {
     }
   }
 
+  // Mushroom Ball style kid hair drawing (clean outlines, natural girl & boy styles, no headbands/ties)
+  function drawKidBackHair(hx, hy, hr, color, style, sway, outline) {
+    if (style !== 'bob') return;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#261E1A';
+    ctx.lineWidth = outline;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    // Rounded chin-length bob framing both cheeks cleanly above the collar
+    ctx.moveTo(hx - hr * 0.96, hy - hr * 0.35);
+    ctx.bezierCurveTo(
+      hx - hr * 1.24 + sway * 0.6, hy + hr * 0.12,
+      hx - hr * 1.26 + sway, hy + hr * 0.72,
+      hx - hr * 0.96 + sway, hy + hr * 0.96
+    );
+    ctx.quadraticCurveTo(hx - hr * 0.62 + sway * 0.5, hy + hr * 1.06, hx - hr * 0.45, hy + hr * 0.82);
+    ctx.quadraticCurveTo(hx, hy + hr * 0.58, hx + hr * 0.45, hy + hr * 0.82);
+    ctx.quadraticCurveTo(hx + hr * 0.62 + sway * 0.5, hy + hr * 1.06, hx + hr * 0.96 + sway, hy + hr * 0.96);
+    ctx.bezierCurveTo(
+      hx + hr * 1.26 + sway, hy + hr * 0.72,
+      hx + hr * 1.24 + sway * 0.6, hy + hr * 0.12,
+      hx + hr * 0.96, hy - hr * 0.35
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawKidHair(hx, hy, hr, color, style, sf, outline, acc, accColor) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#261E1A';
+    ctx.lineWidth = Math.max(1.2, outline * 0.88);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    if (style === 'spiky') {
+      // Mushroom Ball soft 3-tuft spiky hair
+      ctx.beginPath();
+      ctx.moveTo(hx - hr * 0.99, hy - hr * 0.22);
+      ctx.quadraticCurveTo(hx - hr * 0.96, hy - hr * 0.72, hx - hr * 0.75, hy - hr * 1.12);
+      ctx.lineTo(hx - hr * 0.28, hy - hr * 0.92);
+      ctx.lineTo(hx + hr * 0.05, hy - hr * 1.28);
+      ctx.lineTo(hx + hr * 0.35, hy - hr * 0.92);
+      ctx.lineTo(hx + hr * 0.72, hy - hr * 1.15);
+      ctx.quadraticCurveTo(hx + hr * 0.96, hy - hr * 0.72, hx + hr * 0.99, hy - hr * 0.22);
+      ctx.quadraticCurveTo(hx, hy - hr * 0.46, hx - hr * 0.99, hy - hr * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (style === 'puffs') {
+      // Mushroom Ball twin puffs (girl style)
+      ctx.beginPath();
+      ctx.arc(hx - hr * 0.78, hy - hr * 0.68, hr * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx + hr * 0.78, hy - hr * 0.68, hr * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx, hy - hr * 0.18, hr * 1.04, Math.PI * 0.96, Math.PI * 2.04);
+      ctx.quadraticCurveTo(hx, hy - hr * 0.45, hx - hr * 1.03, hy - hr * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      if (acc === 'ties' && accColor) {
+        // Bright colorful scrunchies / hair ties at base of twin puffs
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(hx + side * hr * 0.62, hy - hr * 0.58);
+          ctx.rotate(side * 0.92);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, hr * 0.40, hr * 0.22, 0, 0, Math.PI * 2);
+          ctx.fillStyle = accColor;
+          ctx.fill();
+          ctx.lineWidth = Math.max(1.0, outline * 0.65);
+          ctx.strokeStyle = '#261E1A';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(-hr * 0.08, -hr * 0.05, hr * 0.14, hr * 0.065, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    } else if (style === 'buns') {
+      // Mushroom Ball twin buns (girl style)
+      ctx.beginPath();
+      ctx.arc(hx - hr * 0.72, hy - hr * 0.84, hr * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx + hr * 0.72, hy - hr * 0.84, hr * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx, hy - hr * 0.14, hr * 1.02, Math.PI * 0.98, Math.PI * 2.02);
+      ctx.quadraticCurveTo(hx, hy - hr * 0.42, hx - hr * 1.02, hy - hr * 0.14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      if (acc === 'ties' && accColor) {
+        // Bright colorful scrunchies / hair ties wrapping base of twin buns
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(hx + side * hr * 0.60, hy - hr * 0.72);
+          ctx.rotate(side * 0.78);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, hr * 0.37, hr * 0.21, 0, 0, Math.PI * 2);
+          ctx.fillStyle = accColor;
+          ctx.fill();
+          ctx.lineWidth = Math.max(1.0, outline * 0.65);
+          ctx.strokeStyle = '#261E1A';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(-hr * 0.07, -hr * 0.05, hr * 0.13, hr * 0.06, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    } else if (style === 'curly') {
+      // Unified outlined curly cloud crown (Mushroom Ball ink consistency)
+      const curls = [
+        [-0.78, -0.44, 0.40],
+        [-0.44, -0.84, 0.44],
+        [ 0.04, -0.96, 0.46],
+        [ 0.50, -0.82, 0.43],
+        [ 0.80, -0.42, 0.39]
+      ];
+      // Outer ink silhouette
+      ctx.fillStyle = '#261E1A';
+      for (let i = 0; i < curls.length; i++) {
+        ctx.beginPath();
+        ctx.arc(hx + curls[i][0] * hr, hy + curls[i][1] * hr, curls[i][2] * hr + ctx.lineWidth, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Inner fill
+      ctx.fillStyle = color;
+      for (let i = 0; i < curls.length; i++) {
+        ctx.beginPath();
+        ctx.arc(hx + curls[i][0] * hr, hy + curls[i][1] * hr, curls[i][2] * hr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (style === 'bob') {
+      // Soft rounded crown & curved bangs (eyes stay cleanly visible)
+      ctx.beginPath();
+      ctx.arc(hx, hy - hr * 0.14, hr * 1.05, Math.PI * 0.92, Math.PI * 2.08);
+      ctx.quadraticCurveTo(hx + sf * hr * 0.18, hy - hr * 0.42, hx - hr * 1.02, hy - hr * 0.06);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      if (acc === 'headband' && accColor) {
+        // Colorful headband 'tiara' arching cleanly across the crown
+        const hbY = hy - hr * 0.16;
+        const hbR = hr * 0.94;
+        const a0 = Math.PI * 1.14;
+        const a1 = Math.PI * 1.86;
+        ctx.beginPath();
+        ctx.arc(hx, hbY, hbR, a0, a1);
+        ctx.strokeStyle = '#261E1A';
+        ctx.lineWidth = hr * 0.34 + outline * 1.15;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(hx, hbY, hbR, a0, a1);
+        ctx.strokeStyle = accColor;
+        ctx.lineWidth = hr * 0.30;
+        ctx.stroke();
+
+        // Crisp glossy sheen along the upper-left curve
+        ctx.beginPath();
+        ctx.arc(hx, hbY, hbR + hr * 0.03, Math.PI * 1.28, Math.PI * 1.54);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+        ctx.lineWidth = Math.max(1.0, hr * 0.085);
+        ctx.stroke();
+      }
+    } else {
+      // Mushroom Ball smooth curved cap (crop / wavy)
+      const sweep = style === 'wavy' ? sf * hr * 0.24 : 0;
+      ctx.beginPath();
+      ctx.arc(hx, hy - hr * 0.16, hr * 1.03, Math.PI * 0.98, Math.PI * 2.02);
+      ctx.quadraticCurveTo(hx + sweep, hy - hr * 0.44, hx - hr * 1.02, hy - hr * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawPlayer(p) {
     const foot = proj(p.x, p.y, 0);
-    const jumpPx = p.jumpZ * SCALE_Z;
-    const dir = p.facing >= 0 ? 1 : -1;
+    const anim = p.anim;
+    const w = anim.poseWeights;
+    const sf = anim.smoothFacing; // smooth [-1, +1]
+    const tRight = (sf + 1) * 0.5;
+    const t = p.t || 0;
 
-    // Grounded soft shadow
+    // Mushroom Ball scale factor tuned to match Castleball's isometric child scale (~63px tall)
+    const S = 48.5;
+    const outline = S * 0.048; // ~2.33px crisp ink outline
+    const INK = '#261E1A';
+
+    const jumpZ = anim.jumpZ;
+    const jumpPx = jumpZ * SCALE_Z;
+
+    // 1. Grounded soft shadow (exact Mushroom Ball shadow on floor z=0)
     ctx.save();
-    const shScale = 1 - clamp(p.jumpZ * 0.45, 0, 0.35);
-    ctx.fillStyle = 'rgba(42, 32, 20, 0.27)';
+    const shScale = clamp(1 - jumpZ * 0.35, 0.52, 1);
+    ctx.fillStyle = `rgba(38, 28, 20, ${0.24 * shScale})`;
     ctx.beginPath();
-    ctx.ellipse(foot.x + 2, foot.y + 2, 16 * shScale, 7.2 * shScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(foot.x, foot.y, S * 0.36 * shScale, S * 0.18 * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     ctx.save();
     ctx.translate(foot.x, foot.y - jumpPx);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    const isMoving = p.speed > 0.25;
-    const stride = isMoving ? Math.sin(p.walkPhase) * Math.min(1, p.speed / 2.2) : 0;
-    const bob = isMoving ? Math.abs(Math.cos(p.walkPhase)) * 2.8 : 0;
-    const crouch = (p.pose === 'defend' || p.pose === 'block' || p.pose === 'reach')
-      ? 4.5
-      : (p.pose === 'pickup' ? 5.2 : (p.pose === 'build' ? 3.2 : (p.pose === 'deflated' ? 2.5 : 0)));
+    const runAmp = anim.runAmp;
+    const swing = Math.sin(p.walkPhase) * runAmp;
+    // Exact Mushroom Ball run bob
+    const bob = Math.abs(Math.sin(p.walkPhase)) * runAmp * S * 0.065;
 
-    const bodyY = -bob + crouch;
+    // Gentle lively idle / defend breathing for arms only (hips/legs stay rock-solid like Mushroom Ball)
+    const teamOff = p.team === 'bd' ? 2.1 : 0;
+    const idleBreath = Math.sin(t * 3.4 + p.num * 1.3 + teamOff);
+    const defendBounce = Math.sin(t * 5.2 + p.num * 1.15 + teamOff);
+
+    // Subtle body lean ONLY on reach lunge (like Mushroom Ball), keeping legs & body aligned over shadow
+    const leanX = w.reach * 0.14 * sf * S;
+    const hipY = -S * 0.46 - bob + w.pickup * S * 0.045;
+    const shoulderY = hipY - S * 0.40;
+    const headDrop = (w.deflated * 0.040 + w.pickup * 0.025 - w.celebrate * 0.015) * S;
+    const headY = shoulderY - S * 0.24 + headDrop;
+    const bodyX = leanX;
+
     const jerseyCol = p.team === 'tq' ? COLORS.tq : COLORS.bd;
-    const jerseyHi  = p.team === 'tq' ? COLORS.tqLight : COLORS.bdLight;
     const jerseyDk  = p.team === 'tq' ? COLORS.tqDark : COLORS.bdDark;
 
-    // Legs & sneakers
-    const stanceSpread = (p.pose === 'defend' || p.pose === 'block' || p.pose === 'reach') ? 7.5 : 4.5;
-    const leftFootX  = -stanceSpread + stride * 8.5 * dir;
-    const rightFootX =  stanceSpread - stride * 8.5 * dir;
-    const leftFootY  = Math.max(0, -stride * 3.5);
-    const rightFootY = Math.max(0,  stride * 3.5);
+    // 2. LEGS & SNEAKERS (EXACT Mushroom Ball geometry, stride, foot-lift, and idle stance)
+    const stride = swing * S * 0.22;
+    const liftL = Math.max(0,  Math.cos(p.walkPhase)) * runAmp * S * 0.08;
+    const liftR = Math.max(0, -Math.cos(p.walkPhase)) * runAmp * S * 0.08;
 
-    const hipY = -22 + bodyY;
+    const legs = [
+      { hx: bodyX - S * 0.08, fx: bodyX - S * 0.09 - stride, fy: -liftL },
+      { hx: bodyX + S * 0.08, fx: bodyX + S * 0.09 + stride, fy: -liftR }
+    ];
+    for (let i = 0; i < 2; i++) {
+      const lg = legs[i];
+      // Leg outline
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = S * 0.13 + outline * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(lg.hx, hipY);
+      ctx.lineTo(lg.fx, lg.fy - S * 0.05);
+      ctx.stroke();
 
-    function drawLeg(hipX, fx, fy) {
-      // Leg skin + sock
+      // Leg skin fill
       ctx.strokeStyle = p.skin;
-      ctx.lineWidth = 5.4;
-      ctx.lineCap = 'round';
+      ctx.lineWidth = S * 0.115;
       ctx.beginPath();
-      ctx.moveTo(hipX, hipY + 3);
-      ctx.lineTo((hipX + fx) * 0.5, (hipY + fy) * 0.5 + 1);
-      ctx.lineTo(fx, fy - 4);
+      ctx.moveTo(lg.hx, hipY);
+      ctx.lineTo(lg.fx, lg.fy - S * 0.05);
       ctx.stroke();
 
-      // White athletic sock
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 5.6;
+      // Mushroom Ball sneaker + jersey accent dot
       ctx.beginPath();
-      ctx.moveTo(fx, fy - 7);
-      ctx.lineTo(fx, fy - 3);
-      ctx.stroke();
-
-      // Sneaker
+      ctx.ellipse(lg.fx + sf * S * 0.04, lg.fy - S * 0.03, S * 0.105, S * 0.055, 0, 0, Math.PI * 2);
       ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = COLORS.ink;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(fx + dir * 2.2, fy - 1.5, 6.2, 3.4, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.lineWidth = outline;
+      ctx.strokeStyle = INK;
       ctx.stroke();
 
-      // Team stripe on sneaker
+      ctx.beginPath();
+      ctx.arc(lg.fx + sf * S * 0.06, lg.fy - S * 0.04, S * 0.032, 0, Math.PI * 2);
       ctx.fillStyle = jerseyCol;
-      ctx.fillRect(fx + dir * 0.5 - 2, fy - 2.5, 4.5, 1.8);
+      ctx.fill();
     }
 
-    drawLeg(-4.5, leftFootX, -leftFootY);
-    drawLeg( 4.5, rightFootX, -rightFootY);
+    // 3. ARMS (smoothly blended across all 12 poses; left/right shoulders never cross in an X)
+    // Helper: directional pose where front arm does (fx, fy) and back arm does (bx, by) when facing right,
+    // smoothly mirrored when facing left via tRight = (sf + 1) / 2
+    const dirArms = (fx, fy, bx, by) => ({
+      lx: lerp(-fx, bx, tRight),
+      ly: lerp(fy, by, tRight),
+      rx: lerp(-bx, fx, tRight),
+      ry: lerp(by, fy, tRight)
+    });
 
-    // Sporty shorts
-    ctx.fillStyle = '#2B303D';
-    ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(-10.5, hipY - 3, 21, 10.5, 4);
-    ctx.fill();
-    ctx.stroke();
+    const armRunSwing = swing * S * 0.105;
+    const armRunPump  = swing * S * 0.085;
+    const armRunLift  = (1 - Math.cos(p.walkPhase * 2)) * 0.5 * runAmp * S * 0.045;
+    const idleArmWave = (1 - runAmp) * idleBreath * S * 0.022;
+    const guardWave   = defendBounce * S * 0.036;
+    const celebWave   = Math.sin(t * 11.5 + p.num * 1.3) * S * 0.075;
+    const buildLift   = Math.sin(t * 4.4 + p.num * 1.4) * S * 0.13;
 
-    // Subtle team stripe on shorts
-    ctx.fillStyle = jerseyCol;
-    ctx.fillRect(-10, hipY - 2, 2.5, 8.5);
-    ctx.fillRect(7.5, hipY - 2, 2.5, 8.5);
+    // Opposite-phase athletic running arm pump (stays cleanly outside torso/number)
+    const pIdle = {
+      lx: -0.22 * S + armRunSwing,
+      ly:  0.25 * S - armRunPump - armRunLift + idleArmWave,
+      rx:  0.22 * S + armRunSwing,
+      ry:  0.25 * S + armRunPump - armRunLift - idleArmWave
+    };
+    const pPickup = dirArms(0.28 * S, 0.37 * S, 0.04 * S, 0.34 * S);
+    const pCatch  = dirArms(0.26 * S, 0.11 * S - armRunLift * 0.4, 0.06 * S, 0.16 * S - armRunLift * 0.4);
+    const pThrow  = dirArms(0.27 * S, 0.04 * S, -0.32 * S, -0.18 * S);
+    const pFollow = dirArms(0.37 * S, -0.04 * S, -0.24 * S, 0.19 * S);
+    const pBrake  = dirArms(0.32 * S, 0.06 * S, -0.31 * S, -0.05 * S);
+    const pDefend = {
+      lx: -0.28 * S, ly: 0.15 * S + guardWave,
+      rx:  0.28 * S, ry: 0.15 * S - guardWave
+    };
+    const pBlock = dirArms(0.31 * S, -0.26 * S, -0.29 * S, -0.19 * S);
+    const pBuild = dirArms(0.32 * S, 0.05 * S + buildLift, 0.12 * S, 0.12 * S - buildLift * 0.5);
+    const pReach = dirArms(0.41 * S, -0.14 * S, -0.25 * S, 0.13 * S);
+    const pCeleb = {
+      lx: -0.29 * S, ly: -0.28 * S + celebWave,
+      rx:  0.29 * S, ry: -0.28 * S - celebWave
+    };
+    const pDefl = {
+      lx: -0.18 * S, ly: 0.29 * S + Math.sin(t * 2.1 + p.num) * S * 0.012,
+      rx:  0.18 * S, ry: 0.29 * S + Math.sin(t * 2.1 + p.num) * S * 0.012
+    };
 
-    // Back arm (drawn behind torso)
-    const shoulderY = -41 + bodyY;
-    let lArmX = -13, lArmY = -26 + bodyY;
-    let rArmX =  13, rArmY = -26 + bodyY;
-
-    if (p.pose === 'celebrate') {
-      lArmX = -17; lArmY = -58 + bodyY;
-      rArmX =  17; rArmY = -58 + bodyY;
-    } else if (p.pose === 'defend' || p.pose === 'block') {
-      lArmX = -20; lArmY = -43 + bodyY;
-      rArmX =  20; rArmY = -43 + bodyY;
-    } else if (p.pose === 'reach') {
-      lArmX = dir * 20; lArmY = -45 + bodyY;
-      rArmX = -dir * 14; rArmY = -34 + bodyY;
-    } else if (p.pose === 'throw') {
-      lArmX = -dir * 16; lArmY = -52 + bodyY;
-      rArmX =  dir * 16; rArmY = -40 + bodyY;
-    } else if (p.pose === 'follow') {
-      lArmX =  dir * 19; lArmY = -45 + bodyY;
-      rArmX = -dir * 14; rArmY = -32 + bodyY;
-    } else if (p.pose === 'catch') {
-      lArmX = dir * 15; lArmY = -36 + bodyY;
-      rArmX = dir * 13; rArmY = -32 + bodyY;
-    } else if (p.pose === 'pickup') {
-      lArmX = dir * 14; lArmY = -18 + bodyY;
-      rArmX = dir * 11; rArmY = -16 + bodyY;
-    } else if (p.pose === 'build') {
-      const lift = Math.sin((p.t || 0) * 4.4 + p.num * 1.4) * 7.5;
-      lArmX = dir * 17; lArmY = -38 + bodyY + lift;
-      rArmX = dir * 14; rArmY = -33 + bodyY - lift * 0.5;
-    } else if (p.pose === 'deflated') {
-      lArmX = -11; lArmY = -24 + bodyY;
-      rArmX =  11; rArmY = -24 + bodyY;
-    } else if (isMoving) {
-      lArmX = -13 - stride * 5 * dir; lArmY = -29 + bodyY - Math.abs(stride) * 3;
-      rArmX =  13 + stride * 5 * dir; rArmY = -29 + bodyY - Math.abs(stride) * 3;
+    const poseArms = [
+      [w.idle, pIdle], [w.pickup, pPickup], [w.catch, pCatch], [w.throw, pThrow],
+      [w.follow, pFollow], [w.brake, pBrake], [w.defend, pDefend], [w.block, pBlock],
+      [w.build, pBuild], [w.reach, pReach], [w.celebrate, pCeleb], [w.deflated, pDefl]
+    ];
+    let lArmX = 0, lArmY = 0, rArmX = 0, rArmY = 0;
+    for (let i = 0; i < poseArms.length; i++) {
+      const wt = poseArms[i][0];
+      if (wt > 0) {
+        const pa = poseArms[i][1];
+        lArmX += wt * pa.lx;
+        lArmY += wt * pa.ly;
+        rArmX += wt * pa.rx;
+        rArmY += wt * pa.ry;
+      }
     }
+    lArmX += bodyX;
+    lArmY += shoulderY;
+    rArmX += bodyX;
+    rArmY += shoulderY;
 
-    function drawArm(sx, sy, hx, hy) {
-      // Sleeve
-      const mx = lerp(sx, hx, 0.36);
-      const my = lerp(sy, hy, 0.36);
-      ctx.strokeStyle = COLORS.ink;
-      ctx.lineWidth = 7.4;
-      ctx.lineCap = 'round';
+    function drawArm(sx, sy, ex, ey) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = S * 0.105 + outline * 1.4;
       ctx.beginPath();
-      ctx.moveTo(sx, sy); ctx.lineTo(mx, my);
-      ctx.stroke();
-
-      ctx.strokeStyle = jerseyCol;
-      ctx.lineWidth = 4.8;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy); ctx.lineTo(mx, my);
-      ctx.stroke();
-
-      // Forearm skin
-      ctx.strokeStyle = COLORS.ink;
-      ctx.lineWidth = 6.2;
-      ctx.beginPath();
-      ctx.moveTo(mx, my); ctx.lineTo(hx, hy);
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
       ctx.stroke();
 
       ctx.strokeStyle = p.skin;
-      ctx.lineWidth = 3.8;
+      ctx.lineWidth = S * 0.09;
       ctx.beginPath();
-      ctx.moveTo(mx, my); ctx.lineTo(hx, hy);
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
       ctx.stroke();
 
-      // Hand
-      ctx.fillStyle = p.skin;
-      ctx.strokeStyle = COLORS.ink;
-      ctx.lineWidth = 1.2;
+      // Cute Mushroom Ball hand dot
       ctx.beginPath();
-      ctx.arc(hx, hy, 3.1, 0, Math.PI * 2);
+      ctx.arc(ex, ey, S * 0.052, 0, Math.PI * 2);
+      ctx.fillStyle = p.skin;
       ctx.fill();
+      ctx.lineWidth = outline * 0.85;
+      ctx.strokeStyle = INK;
       ctx.stroke();
     }
 
-    // Draw far arm first
-    if (dir > 0) drawArm(-9, shoulderY, lArmX, lArmY);
-    else         drawArm( 9, shoulderY, rArmX, rArmY);
+    // Back arm (always left behind torso, right in front — zero z-order flip pops when turning)
+    drawArm(bodyX - S * 0.15, shoulderY + S * 0.06, lArmX, lArmY);
 
-    // Torso / Team Jersey
-    const torsoGrad = ctx.createLinearGradient(-12, shoulderY, 12, hipY);
-    torsoGrad.addColorStop(0, jerseyHi);
-    torsoGrad.addColorStop(0.5, jerseyCol);
-    torsoGrad.addColorStop(1, jerseyDk);
-
-    ctx.fillStyle = torsoGrad;
-    ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = 1.6;
+    // 4. ATHLETIC SHORTS & TEAM JERSEY (Mushroom Ball proportions & cel shading)
     ctx.beginPath();
-    ctx.roundRect(-11.5, shoulderY - 3, 23, 24, 6);
+    ctx.roundRect(bodyX - S * 0.175, hipY - S * 0.06, S * 0.35, S * 0.15, S * 0.05);
+    ctx.fillStyle = '#2C3545';
     ctx.fill();
+    ctx.lineWidth = outline;
+    ctx.strokeStyle = INK;
     ctx.stroke();
 
-    // Crisp white V-collar trim
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.0;
+    const torsoW = S * 0.38;
+    const torsoH = hipY - shoulderY + S * 0.03;
+    const jGrad = ctx.createLinearGradient(bodyX - torsoW * 0.5, shoulderY, bodyX + torsoW * 0.5, shoulderY);
+    jGrad.addColorStop(0, jerseyCol);
+    jGrad.addColorStop(0.65, jerseyCol);
+    jGrad.addColorStop(1, jerseyDk);
+
     ctx.beginPath();
-    ctx.moveTo(-4.5, shoulderY - 2.5);
-    ctx.lineTo(0, shoulderY + 2);
-    ctx.lineTo(4.5, shoulderY - 2.5);
+    ctx.roundRect(bodyX - torsoW * 0.5, shoulderY, torsoW, torsoH, S * 0.11);
+    ctx.fillStyle = jGrad;
+    ctx.fill();
+    ctx.lineWidth = outline;
+    ctx.strokeStyle = INK;
     ctx.stroke();
 
-    // Large legible jersey number (1–5)
-    ctx.font = '800 13.5px system-ui, -apple-system, sans-serif';
+    // Mushroom Ball crisp white collar trim
+    ctx.beginPath();
+    ctx.arc(bodyX, shoulderY + S * 0.02, S * 0.08, 0.15, Math.PI - 0.15);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.lineWidth = Math.max(1.4, S * 0.042);
+    ctx.stroke();
+
+    // Crisp Jersey Number (1-5)
+    ctx.font = `900 ${Math.round(S * 0.255)}px system-ui, -apple-system, sans-serif`;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = 'rgba(25, 20, 18, 0.45)';
+    ctx.lineWidth = 2.0;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillText(String(p.num), 0.7, shoulderY + 11.2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(String(p.num), 0, shoulderY + 10.4);
+    const numY = shoulderY + torsoH * 0.56;
+    ctx.strokeText(String(p.num), bodyX, numY);
+    ctx.fillText(String(p.num), bodyX, numY);
 
-    // Draw near arm in front
-    if (dir > 0) drawArm( 9, shoulderY, rArmX, rArmY);
-    else         drawArm(-9, shoulderY, lArmX, lArmY);
+    // 5. FRONT ARM
+    drawArm(bodyX + S * 0.15, shoulderY + S * 0.06, rArmX, rArmY);
 
-    // Head & Hair
-    const headY = shoulderY - 12.5;
+    // 6. HEAD, FACE & MUSHROOM BALL HAIR
+    const hr = S * 0.195;
+    const bobSway = Math.sin(p.walkPhase - 0.6) * runAmp * hr * 0.14;
+    drawKidBackHair(bodyX, headY, hr, p.hair, p.style, bobSway, outline);
+
+    ctx.beginPath();
+    ctx.arc(bodyX, headY, hr, 0, Math.PI * 2);
     ctx.fillStyle = p.skin;
-    ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, headY, 9.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.lineWidth = outline;
+    ctx.strokeStyle = INK;
     ctx.stroke();
 
-    // Hair styles
-    ctx.fillStyle = p.hair;
-    ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = 1.2;
-    if (p.style === 'pony') {
-      // Ponytail at back
-      ctx.beginPath();
-      ctx.ellipse(-dir * 10.5, headY - 1.5, 4.8, 3.3, -dir * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, headY - 2, 9.7, Math.PI * 0.95, Math.PI * 2.08);
-      ctx.fill();
-    } else if (p.style === 'spiky') {
-      ctx.beginPath();
-      ctx.moveTo(-9, headY - 2);
-      ctx.lineTo(-7, headY - 12);
-      ctx.lineTo(-2, headY - 9.5);
-      ctx.lineTo( 1, headY - 13.5);
-      ctx.lineTo( 5, headY - 9.5);
-      ctx.lineTo( 9, headY - 11);
-      ctx.lineTo( 9.5, headY - 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (p.style === 'curly') {
-      const puffs = [[-7, -5], [-3, -9], [2, -9.5], [7, -6], [-8, -1]];
-      for (let i = 0; i < puffs.length; i++) {
-        ctx.beginPath();
-        ctx.arc(puffs[i][0], headY + puffs[i][1], 4.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (p.style === 'bob') {
-      ctx.beginPath();
-      ctx.arc(0, headY - 1.2, 10.2, Math.PI * 0.78, Math.PI * 2.22);
-      ctx.fill();
-    } else {
-      // Short sporty cut
-      ctx.beginPath();
-      ctx.arc(0, headY - 2.2, 9.6, Math.PI * 0.98, Math.PI * 2.02);
-      ctx.fill();
-    }
-
-    // Eyes facing direction
-    const eyeX = dir * 3.2;
-    ctx.fillStyle = COLORS.ink;
+    // Crisp Mushroom Ball dot eyes smoothly tracking facing direction
+    const eyeOff = sf * hr * 0.22;
+    ctx.fillStyle = '#1E1A18';
     ctx.beginPath();
-    ctx.arc(eyeX - 1.8, headY + 0.8, 1.35, 0, Math.PI * 2);
-    ctx.arc(eyeX + 2.2, headY + 0.8, 1.35, 0, Math.PI * 2);
+    ctx.arc(bodyX + eyeOff - hr * 0.24, headY + hr * 0.04, Math.max(1.2, hr * 0.135), 0, Math.PI * 2);
+    ctx.arc(bodyX + eyeOff + hr * 0.24, headY + hr * 0.04, Math.max(1.2, hr * 0.135), 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle expression
-    ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    if (p.pose === 'celebrate') {
-      ctx.arc(eyeX + 0.2, headY + 3.4, 2.6, 0.1, Math.PI - 0.1);
-    } else if (p.pose === 'deflated') {
-      ctx.arc(eyeX + 0.2, headY + 5.6, 2.1, Math.PI + 0.3, Math.PI * 2 - 0.3);
-    } else {
-      ctx.moveTo(eyeX - 1.2, headY + 4.2);
-      ctx.quadraticCurveTo(eyeX + 0.4, headY + 5.1, eyeX + 1.8, headY + 4.1);
-    }
-    ctx.stroke();
+    // Hair (Mushroom Ball styles + colorful headbands/hair ties on the 4 girls)
+    drawKidHair(bodyX, headY, hr, p.hair, p.style, sf, outline, p.acc, p.accColor);
 
     ctx.restore();
   }
 
   function drawTeacher(tr) {
     // Adult PE teacher standing outside far sideline aligned with center line (x = 0, y = -8.15)
-    // Taller than children (~80px vs ~63px), silver-grey hair (kır saçlı), dark tracksuit, whistle on lanyard
+    // Taller than children (~80px vs ~63px), short dark hair swept up/back, light stubble, black hoodie with 'Ç', whistle on lanyard
     const foot = proj(tr.x, tr.y, 0);
 
     // Grounded soft shadow
@@ -2278,14 +2491,20 @@ window.CastleSahne = (() => {
     const breathe = Math.sin(tr.t * 2.1) * 0.9;
     const hipY = -30 + breathe * 0.4;
     const shoulderY = -55 + breathe;
-    const headY = shoulderY - 13.5;
+    const headY = shoulderY - 14.4;
 
-    const suitDark = '#253347';
-    const suitMid  = '#324660';
-    const suitHi   = '#475F7D';
-    const stripeCol = '#E5ECF4';
+    // Palette: black hoodie & dark pants, light olive/wheat skin, dark hair
+    const suitDark  = '#15161A';
+    const suitMid   = '#212329';
+    const suitHi    = '#31343D';
+    const hoodFold  = '#282B33';
+    const stripeCol = 'rgba(244, 245, 247, 0.78)';
+    const skinBase  = '#E4BC91';
+    const skinShade = '#D4A87C';
+    const hairDark  = '#1E1A18';
+    const hairSide  = '#2C2724';
 
-    // Tracksuit pants (two sturdy adult legs)
+    // Dark athletic pants & sneakers (two sturdy adult legs)
     function drawPantLeg(hx, fx) {
       ctx.strokeStyle = COLORS.ink;
       ctx.lineWidth = 9.4;
@@ -2302,10 +2521,10 @@ window.CastleSahne = (() => {
       ctx.lineTo(fx, -4);
       ctx.stroke();
 
-      // White athletic side stripe on outer leg
+      // Subtle white athletic side stripe on outer leg
       const sOff = hx < 0 ? -2.4 : 2.4;
       ctx.strokeStyle = stripeCol;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(hx + sOff, hipY + 3);
       ctx.lineTo(fx + sOff, -5);
@@ -2327,7 +2546,19 @@ window.CastleSahne = (() => {
     drawPantLeg(-5.2, -6.2);
     drawPantLeg( 5.2,  6.2);
 
-    // Tracksuit jacket torso
+    // Hood resting behind shoulders/neck
+    ctx.fillStyle = hoodFold;
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-10.8, shoulderY - 1.5);
+    ctx.quadraticCurveTo(-9.2, shoulderY - 6.6, 0, shoulderY - 6.8);
+    ctx.quadraticCurveTo(9.2, shoulderY - 6.6, 10.8, shoulderY - 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Black hoodie torso
     const jGrad = ctx.createLinearGradient(-14, shoulderY, 14, hipY);
     jGrad.addColorStop(0, suitHi);
     jGrad.addColorStop(0.5, suitMid);
@@ -2341,19 +2572,40 @@ window.CastleSahne = (() => {
     ctx.fill();
     ctx.stroke();
 
-    // Front jacket zipper & collar
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
-    ctx.lineWidth = 1.5;
+    // Kangaroo pocket
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(0, shoulderY - 2);
-    ctx.lineTo(0, hipY + 3);
+    ctx.roundRect(-7.5, hipY - 7, 15, 7, 2.2);
     ctx.stroke();
 
-    // Sporty chest accent stripe
-    ctx.fillStyle = COLORS.tq;
-    ctx.fillRect(-12.5, shoulderY + 4, 25, 2.8);
-    ctx.fillStyle = stripeCol;
-    ctx.fillRect(-12.5, shoulderY + 7.2, 25, 1.4);
+    // Cozy folded hoodie neckline + subtle eyelets (like foto-2)
+    ctx.fillStyle = hoodFold;
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-8.8, shoulderY - 2.6);
+    ctx.quadraticCurveTo(-5.0, shoulderY + 1.4, 0, shoulderY + 1.7);
+    ctx.quadraticCurveTo(5.0, shoulderY + 1.4, 8.8, shoulderY - 2.6);
+    ctx.quadraticCurveTo(4.2, shoulderY - 4.2, 0, shoulderY - 4.0);
+    ctx.quadraticCurveTo(-4.2, shoulderY - 4.2, -8.8, shoulderY - 2.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle dark metal eyelets on hoodie collar
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.beginPath();
+    ctx.arc(-2.8, shoulderY + 0.1, 0.65, 0, Math.PI * 2);
+    ctx.arc( 2.8, shoulderY + 0.1, 0.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Small white 'Ç' emblem on left chest (viewer's right)
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 8.2px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Ç', 6.8, shoulderY + 8.6);
 
     // Arms: subtle gesturing while watching; raising hand to whistle during start & finale
     let lArmX = -17.5, lArmY = -36 + breathe + tr.wave * 3.8;
@@ -2362,13 +2614,13 @@ window.CastleSahne = (() => {
     if (tr.whistling) {
       // Right hand brings whistle up to mouth; left hand signals start/end of match
       rArmX = 5.5;
-      rArmY = headY + 4.5;
+      rArmY = headY + 4.8;
       lArmX = tr.isFinale ? -22 : -20;
       lArmY = tr.isFinale ? -68 + breathe : -56 + breathe;
     }
 
     function drawTeacherArm(sx, sy, hx, hy) {
-      // Jacket sleeve
+      // Hoodie sleeve
       ctx.strokeStyle = COLORS.ink;
       ctx.lineWidth = 8.4;
       ctx.lineCap = 'round';
@@ -2382,15 +2634,8 @@ window.CastleSahne = (() => {
       ctx.moveTo(sx, sy); ctx.lineTo(hx, hy);
       ctx.stroke();
 
-      // Sleeve stripe
-      ctx.strokeStyle = stripeCol;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - 1.5); ctx.lineTo(lerp(sx, hx, 0.85), lerp(sy, hy, 0.85) - 1.5);
-      ctx.stroke();
-
       // Hand
-      ctx.fillStyle = '#EBC09C';
+      ctx.fillStyle = skinBase;
       ctx.strokeStyle = COLORS.ink;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -2401,76 +2646,214 @@ window.CastleSahne = (() => {
 
     drawTeacherArm(-12, shoulderY + 1, lArmX, lArmY);
 
-    // Head (adult proportions)
-    ctx.fillStyle = '#EBC09C';
+    // Neck peeking cleanly from hoodie collar
+    ctx.fillStyle = skinShade;
     ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.arc(0, headY, 10.2, 0, Math.PI * 2);
+    ctx.roundRect(-3.6, shoulderY - 5.6, 7.2, 6.4, 2.2);
     ctx.fill();
     ctx.stroke();
 
-    // Kır saçlı (salt-and-pepper / silver-grey adult hair)
-    ctx.fillStyle = '#ADB5C2';
-    ctx.strokeStyle = '#4B5362';
-    ctx.lineWidth = 1.2;
+    // Ears (visible because of short trimmed sides)
+    ctx.fillStyle = skinShade;
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
-    ctx.arc(0, headY - 2.4, 10.7, Math.PI * 0.90, Math.PI * 2.10);
-    ctx.quadraticCurveTo(8, headY - 7, 2, headY - 8.5);
-    ctx.quadraticCurveTo(-5, headY - 9, -10, headY - 1.5);
+    ctx.ellipse(-9.0, headY + 0.9, 1.9, 2.7, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse( 9.0, headY + 0.9, 1.9, 2.7,  0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head: slightly long adult face (average radius ~10 units)
+    function traceHeadPath() {
+      ctx.beginPath();
+      ctx.moveTo(0, headY - 10.4);
+      ctx.bezierCurveTo(6.2, headY - 10.4, 9.2, headY - 6.8, 9.1, headY - 0.8);
+      ctx.bezierCurveTo(9.0, headY + 4.4, 6.8, headY + 8.6, 3.2, headY + 10.2);
+      ctx.quadraticCurveTo(0, headY + 11.3, -3.2, headY + 10.2);
+      ctx.bezierCurveTo(-6.8, headY + 8.6, -9.0, headY + 4.4, -9.1, headY - 0.8);
+      ctx.bezierCurveTo(-9.2, headY - 6.8, -6.2, headY - 10.4, 0, headY - 10.4);
+      ctx.closePath();
+    }
+
+    traceHeadPath();
+    ctx.fillStyle = skinBase;
+    ctx.fill();
+
+    // Very light, small, subtle short stubble along lower chin & jaw edge only
+    ctx.save();
+    traceHeadPath();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(46, 36, 30, 0.13)';
+    ctx.beginPath();
+    ctx.moveTo(-9.4, headY + 5.6);
+    ctx.quadraticCurveTo(-5.6, headY + 8.1, 0, headY + 8.4);
+    ctx.quadraticCurveTo(5.6, headY + 8.1, 9.4, headY + 5.6);
+    ctx.lineTo(9.4, headY + 12.2);
+    ctx.lineTo(-9.4, headY + 12.2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Short cropped tapered sides (clean tight fade along temples)
+    ctx.fillStyle = hairSide;
+    ctx.beginPath();
+    ctx.moveTo(-9.3, headY - 6.8);
+    ctx.lineTo(-7.9, headY - 5.2);
+    ctx.lineTo(-8.5, headY - 0.3);
+    ctx.lineTo(-9.3, headY + 0.1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(9.3, headY - 6.8);
+    ctx.lineTo(7.9, headY - 5.2);
+    ctx.lineTo(8.5, headY - 0.3);
+    ctx.lineTo(9.3, headY + 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Crisp head outline
+    traceHeadPath();
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Short dark hair: tight short sides + fuller textured top swept up & back (foto-2)
+    ctx.fillStyle = hairDark;
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = 1.35;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    // Tight short left side rising cleanly from above ear
+    ctx.moveTo(-8.9, headY - 1.2);
+    ctx.bezierCurveTo(-9.2, headY - 4.4, -9.2, headY - 8.0, -8.1, headY - 10.8);
+    // Fuller swept-up front/top volume (higher crest sweeping up & back-right, foto-2)
+    ctx.bezierCurveTo(-6.8, headY - 13.9, -2.6, headY - 15.6, 2.2, headY - 15.2);
+    // Subtle natural swept-back lift/tuft at upper-right crown
+    ctx.quadraticCurveTo(4.9, headY - 14.9, 6.5, headY - 13.5);
+    ctx.quadraticCurveTo(5.4, headY - 13.2, 4.9, headY - 13.0);
+    ctx.quadraticCurveTo(7.5, headY - 12.7, 8.7, headY - 9.7);
+    // Tight short right side tapering closely down to above ear
+    ctx.bezierCurveTo(9.3, headY - 7.0, 9.2, headY - 3.8, 8.9, headY - 1.2);
+    // Natural open forehead hairline: slim right temple -> gently swept hairline -> slim left temple
+    ctx.quadraticCurveTo(8.3, headY - 4.4, 7.1, headY - 6.0);
+    ctx.bezierCurveTo(4.2, headY - 7.1, -1.6, headY - 8.0, -6.9, headY - 6.1);
+    ctx.quadraticCurveTo(-8.3, headY - 4.5, -8.9, headY - 1.2);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Silver-white hair highlights (kır saç detail)
-    ctx.strokeStyle = '#EEF2F7';
-    ctx.lineWidth = 2.0;
+    // Subtle flat highlight accent showing upward/back sweep on fuller crown
+    ctx.strokeStyle = 'rgba(104, 88, 76, 0.34)';
+    ctx.lineWidth = 1.1;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-7.2, headY - 5.2);
-    ctx.quadraticCurveTo(-2, headY - 10.8, 5.2, headY - 7.8);
-    ctx.moveTo(-4.5, headY - 8.6);
-    ctx.quadraticCurveTo(1.5, headY - 11.4, 7.6, headY - 5.5);
+    ctx.moveTo(-4.8, headY - 10.6);
+    ctx.quadraticCurveTo(-0.6, headY - 13.5, 4.4, headY - 12.3);
+    ctx.moveTo(-1.8, headY - 9.6);
+    ctx.quadraticCurveTo(1.6, headY - 11.2, 5.4, headY - 10.3);
     ctx.stroke();
 
-    // Eyes tracking the active focus point left/right
-    const lookX = tr.lookDir * 2.8;
-    ctx.fillStyle = COLORS.ink;
-    ctx.beginPath();
-    ctx.arc(lookX - 3.1, headY + 0.6, 1.35, 0, Math.PI * 2);
-    ctx.arc(lookX + 3.1, headY + 0.6, 1.35, 0, Math.PI * 2);
-    ctx.fill();
+    // Facial features tracking active focus point left/right
+    const lookX = tr.lookDir * 2.1;
 
-    // Subtle brows (silver-grey)
-    ctx.strokeStyle = '#6B7280';
-    ctx.lineWidth = 1.2;
+    // Thick dark straight eyebrows (foto-1 & foto-2 signature)
+    ctx.strokeStyle = '#1B1614';
+    ctx.lineWidth = 1.85;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(lookX - 4.8, headY - 1.9); ctx.lineTo(lookX - 1.5, headY - 2.1);
-    ctx.moveTo(lookX + 1.5, headY - 2.1); ctx.lineTo(lookX + 4.8, headY - 1.9);
+    ctx.moveTo(lookX - 4.9, headY - 2.65);
+    ctx.lineTo(lookX - 1.35, headY - 2.8);
+    ctx.moveTo(lookX + 1.35, headY - 2.8);
+    ctx.lineTo(lookX + 4.9, headY - 2.65);
     ctx.stroke();
 
-    // Mouth
-    ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    if (tr.whistling) {
-      ctx.arc(lookX * 0.4, headY + 4.8, 1.5, 0, Math.PI * 2);
-    } else {
-      ctx.moveTo(lookX * 0.5 - 2.2, headY + 4.6);
-      ctx.quadraticCurveTo(lookX * 0.5, headY + 5.7, lookX * 0.5 + 2.2, headY + 4.6);
+    // Expressive almond-shaped dark eyes
+    function drawAlmondEye(ex, ey, smiling) {
+      ctx.fillStyle = '#1A1517';
+      ctx.beginPath();
+      ctx.moveTo(ex - 1.75, ey + 0.15);
+      ctx.quadraticCurveTo(ex, ey - 1.68, ex + 1.75, ey + 0.15);
+      ctx.quadraticCurveTo(ex, ey + (smiling ? 1.22 : 1.38), ex - 1.75, ey + 0.15);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle pinpoint catchlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+      ctx.beginPath();
+      ctx.arc(ex - 0.5 + tr.lookDir * 0.22, ey - 0.38, 0.28, 0, Math.PI * 2);
+      ctx.fill();
     }
+
+    drawAlmondEye(lookX - 3.1, headY + 0.15, !tr.whistling);
+    drawAlmondEye(lookX + 3.1, headY + 0.15, !tr.whistling);
+
+    // Subtle minimal nose hint
+    ctx.strokeStyle = 'rgba(148, 102, 66, 0.40)';
+    ctx.lineWidth = 0.9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(lookX * 0.72 - 0.75, headY + 2.45);
+    ctx.quadraticCurveTo(lookX * 0.72, headY + 2.9, lookX * 0.72 + 0.75, headY + 2.45);
     ctx.stroke();
 
-    // Black lanyard & silver metallic whistle
-    const whX = tr.whistling ? 2.4 : 0;
-    const whY = tr.whistling ? headY + 5.0 : shoulderY + 13.5;
+    // Mouth: broad friendly smile with teeth when idle; pursed when whistling
+    const mx = lookX * 0.52;
+    if (tr.whistling) {
+      ctx.fillStyle = '#4A2B2A';
+      ctx.strokeStyle = COLORS.ink;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(lookX * 0.35, headY + 4.9, 1.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      function traceSmilePath() {
+        ctx.beginPath();
+        ctx.moveTo(mx - 4.3, headY + 4.0);
+        ctx.quadraticCurveTo(mx, headY + 4.7, mx + 4.3, headY + 4.0);
+        ctx.quadraticCurveTo(mx, headY + 8.45, mx - 4.3, headY + 4.0);
+        ctx.closePath();
+      }
 
-    ctx.strokeStyle = '#1E242E';
+      // Warm open mouth interior + bright upper teeth clipped inside smile
+      traceSmilePath();
+      ctx.fillStyle = '#9C4246';
+      ctx.fill();
+
+      ctx.save();
+      traceSmilePath();
+      ctx.clip();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(mx, headY + 4.15, 4.6, 2.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Re-trace smile path and stroke cleanly
+      traceSmilePath();
+      ctx.strokeStyle = COLORS.ink;
+      ctx.lineWidth = 1.15;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    // Lanyard & silver metallic whistle
+    const whX = tr.whistling ? 2.4 : 0;
+    const whY = tr.whistling ? headY + 5.2 : shoulderY + 13.5;
+
+    ctx.strokeStyle = '#3B4252';
     ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-4.5, shoulderY - 2);
+    ctx.moveTo(-4.4, shoulderY - 1.5);
     ctx.lineTo(whX, whY - 2);
-    ctx.lineTo(4.5, shoulderY - 2);
+    ctx.lineTo(4.4, shoulderY - 1.5);
     ctx.stroke();
 
     // Silver whistle body
@@ -2856,8 +3239,23 @@ window.CastleSahne = (() => {
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
     }
 
-    // Layer 10: Single comic callout badge on top
-    drawBadge(state.badge, state.camera);
+    // Layer 10: Single comic callout badge on top (video kaplamasında rozeti Python çizer)
+    if (!window.VIDEO_KAPLAMA) drawBadge(state.badge, state.camera);
+
+    // Video kamerası için: rozet ve topun ekran konumu (sitede kullanılmıyor)
+    {
+      const sx = (canvas.width / STAGE_W), sy = (canvas.height / STAGE_H), cam = state.camera;
+      const ekran = (wx, wy, wz) => { const q = proj(wx, wy, wz); return { x: ((q.x - STAGE_W * 0.5) * cam.zoom + STAGE_W * 0.5 + cam.panX) * sx, y: ((q.y - STAGE_H * 0.5) * cam.zoom + STAGE_H * 0.5 + cam.panY) * sy }; };
+      const bd = state.badge && state.badge.alpha > 0.01 ? state.badge : null;
+      const STIL = { [T('basla')]: 'gold', [T('cizgiB')]: 'gold', [T('kurtardi')]: 'catch', [T('pasB')]: 'swap', [T('yikildi')]: 'hit', [T('yenidenB')]: 'catch', [T('sonra')]: 'action', [T('kazandi')]: 'win' };
+      let rb = null;
+      if (bd) {
+        const q = bd.mode === 'world' ? ekran(bd.wx, bd.wy, bd.wz || 0) : { x: canvas.width / 2, y: canvas.height * 0.22 };
+        rb = { x: q.x, y: q.y, metin: bd.text, stil: STIL[bd.text] || 'action', alfa: bd.alpha, olcek: bd.scale || 1 };
+      }
+      const fb = state.ball;
+      state.odak = { rozet: rb ? rb.x : null, rozetBilgi: rb, toplar: fb ? [[ekran(fb.x, fb.y, 0).x, fb.state]] : [] };
+    }
 
     ctx.restore();
 
