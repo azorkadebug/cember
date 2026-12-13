@@ -181,9 +181,9 @@ window.OYUNLAR = [
       fr: 'Kaleli Yakan Top (balle au prisonnier turque)'
     },
     ozet: {
-      tr: "İki takım, bir yumuşak top. Kaleci rakip dip çizgisinin gerisindeki kalede; vurulan rakip yarının yan çizgilerinin dışına çıkıp oradan oynamaya devam eder; sahada kimse kalmayınca kaleci girer, vurulunca oyun biter.",
-      en: "Two-team dodgeball, similar to Völkerball. The king starts in the baseline kale; hit players move outside the opponent’s sidelines and keep playing from there; when a court empties, the king enters as the last player.",
-      fr: "Balle au prisonnier à deux équipes, proche du Völkerball. Le roi occupe le kale derrière la ligne de fond ; les touchés passent le long des lignes de touche adverses et y continuent le jeu ; camp vide, le roi entre en dernier."
+      tr: "İki takım, bir yumuşak top. Kaleci rakip dip çizgisinin gerisindeki kalede; kimse pasif kalmaz — vurulanlar rakip yarının iki yan çizgisinin dışından oynamaya devam eder; sahada kimse kalmayınca kaleci girer, vurulunca oyun biter.",
+      en: "Two-team dodgeball, similar to Völkerball. Each keeper starts in the keeper zone behind the opposing baseline; nobody is ever passive — hit players keep playing from both opponent sidelines, and when a court empties, the keeper enters last.",
+      fr: "Balle au prisonnier à deux équipes, proche du Völkerball. Le gardien occupe la zone du gardien derrière la ligne de fond adverse ; personne ne reste passif — les touchés continuent de jouer depuis les deux côtés adverses et, camp vide, le gardien entre en dernier."
     },
     cipler: {
       tr: ['2 takım (6–12 kişi)', '1 yumuşak top', 'Voleybol sahası', '3–8. sınıf'],
