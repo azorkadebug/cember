@@ -15,6 +15,12 @@
 <section class="band"><div class="wrap">
 <h1 data-t="baslik">Oyunlar</h1>
 <p class="lede" data-t="giris">Beden eğitimi dersleri için oyunlar. Bir oyunu açın, nasıl oynandığını animasyonla adım adım izleyin.</p>
+<div class="arac">
+<label class="arama"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="ara" type="search" autocomplete="off" spellcheck="false"></label>
+<button type="button" class="zar" id="zar"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="12"/><g class="nokta"><circle cx="22" cy="22" r="4.5"/><circle cx="42" cy="22" r="4.5"/><circle cx="32" cy="32" r="4.5"/><circle cx="22" cy="42" r="4.5"/><circle cx="42" cy="42" r="4.5"/></g></svg><span id="zarYazi"></span></button>
+<button type="button" class="favbtn" id="favSekme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4 12.6A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8 6.6z"/></svg><span id="favYazi"></span><b id="favSayi">0</b></button>
+</div>
+<div class="filtre-satir"><nav class="filtre" id="filtre"></nav><span class="sayi" id="sayi" aria-live="polite"></span></div>
 <div class="kartlar" id="kartlar"></div>
 </div></section>
 <footer class="alt"><a href="/" data-t="alt">Çember: sınıf yönetimi uygulaması</a></footer>

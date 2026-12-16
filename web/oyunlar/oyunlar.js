@@ -4,6 +4,7 @@
 window.OYUNLAR = [
   {
     yol: 'tic-tac-ball',
+    kat: ['takim','parkur'], // filtre: takim | bireysel | yakar | topsuz | parkur
     resim: true,
     ad: { tr: 'Tic-Tac-Ball', en: 'Tic-Tac-Ball', fr: 'Tic-Tac-Ball' },
     ozet: {
@@ -24,6 +25,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'mantar',
+    kat: ['bireysel','yakar'],
     resim: true,
     ad: { tr: 'Mantar', en: 'Mushroom Ball', fr: 'Balle champignon' },
     ozet: {
@@ -42,6 +44,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'mafya',
+    kat: ['takim','yakar'],
     resim: true,
     ad: { tr: 'Mafya Topu', en: 'Mafia Ball', fr: 'Balle mafia' },
     ozet: {
@@ -60,6 +63,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'yoshi',
+    kat: ['takim','topsuz'],
     resim: true,
     kv: 2, // kapak sürümü: kapak/<yol>.webp değişince artır (webp 7 gün önbellekte)
     ad: { tr: 'Yoshi', en: 'Yoshi', fr: 'Yoshi' },
@@ -80,6 +84,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'doktor',
+    kat: ['takim','yakar'],
     resim: true,
     ad: { tr: 'Doktor', en: 'Medic', fr: 'Balle au docteur' },
     ozet: {
@@ -98,6 +103,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'iki-top',
+    kat: ['takim','yakar'],
     resim: true,
     ad: { tr: 'İki Top', en: '2 Ball', fr: 'Deux ballons' },
     ozet: {
@@ -117,6 +123,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'uc-top',
+    kat: ['bireysel','yakar'],
     resim: true,
     ad: { tr: 'Üç Top', en: '3 Ball', fr: 'Trois ballons' },
     ozet: {
@@ -135,6 +142,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'castleball',
+    kat: ['takim'],
     resim: true,
     ad: { tr: 'Castleball', en: 'Castleball', fr: 'Castleball' },
     ozet: {
@@ -155,6 +163,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'tit-for-tat',
+    kat: ['takim','topsuz'],
     resim: true,
     ad: { tr: 'Tit for Tat', en: 'Tit for Tat', fr: 'Tit for Tat' },
     ozet: {
@@ -175,6 +184,7 @@ window.OYUNLAR = [
   },
   {
     yol: 'kaleli-yakan-top',
+    kat: ['takim','yakar'],
     resim: true,
     ad: {
       tr: 'Kaleli Yakan Top',
