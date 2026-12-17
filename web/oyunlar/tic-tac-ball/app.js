@@ -20,8 +20,8 @@ const METIN = {
       ['Üç pul yan yana: tur biter', 'Yatay, dikey ya da çapraz üçlü. 9 tur oynanır, en çok turu alan kazanır.']
     ],
     bilgi: 'Kurallar ve yorumumuz', kurulumB: 'Kurulum (rehberden)', yorumB: 'Şemada yazmayanlar (yorumumuz)', uyarlaB: 'Derse uyarlama',
-    kurulum: ["2 takım, 12'şer kişi, yelekle ayrılır", 'Alan 30 × 30 m, koridor 10 × 4 m', '9 tur, çok tur alan kazanır', '8–10 sünger top, 2 engel, 10–15 huni', "20 pul: 10'u ızgara (takım başına 5), 10'u slalom", 'Izgara tebeşir ya da çıtayla çizilir, her takıma bir hakem'],
-    yorum: ['Vurulan oyuncu pul almadan sıraya döner', 'Önce engel ve slalom, sonra koridor gelir', 'Atıcılar, sırası gelmeyen rakip oyunculardan seçilir', "5 pul bitip üçlü çıkmazsa, klasik XOX'taki gibi kendi pulunu başka bir kareye taşımak mümkün olabilir"],
+    kurulum: ["2 takım, 12'şer kişi, yelekle ayrılır", 'Alan 30 × 30 m, koridor 10 × 4 m', '9 tur, çok tur alan kazanır', '8–10 sünger top, 2 engel, 10–15 huni', "20 pul: 10'u ızgara (takım başına 5), 8'i slalom (parkur başına 4), 2'si yedek", 'Izgara tebeşir ya da çıtayla çizilir, her takıma bir hakem'],
+    yorum: ['Vurulan oyuncu pul almadan sıraya döner', 'Önce engel ve slalom, sonra koridor gelir', 'Atıcılar, sırası gelmeyen rakip oyunculardan seçilir', "9 kare dolar da üçlü çıkmazsa tur berabere biter: ızgara temizlenir, tur yeniden oynanır"],
     uyarla: ['30 kişilik sınıfta 3–4 kişilik gruplar, iki saha yan yana', 'Pul yoksa renkli yelek ya da huni kullanılabilir', '1–2. sınıfta atışı kaldırın: koşu ve pul koyma yeterli', 'Atıcıya bir çizgi koyun, koridora giremesin'],
     not: "Oyun, Fransızca “Guide projet – Pratiques en mixité” rehberinin 16. sayfasındaki “Pratique 2: Tic-Tac-Ball” şemasından yorumlanarak canlandırılmıştır. Şemada yazmayan kurallar bizim yorumumuzdur."
   },
@@ -45,8 +45,8 @@ const METIN = {
       ['Three in a row ends the round', 'Across, down or diagonal. Best of 9 rounds.']
     ],
     bilgi: 'Rules and our reading', kurulumB: 'Setup (from the guide)', yorumB: 'Not in the diagram (our reading)', uyarlaB: 'Adapting it for class',
-    kurulum: ['2 teams of 12, told apart by bibs', 'Area 30 × 30 m, corridor 10 × 4 m', 'Best of 9 rounds', '8–10 foam balls, 2 hurdles, 10–15 cones', '20 flat cones: 10 for the grid (5 per team), 10 for the slalom', 'Grid drawn with chalk or slats, one referee per team'],
-    yorum: ['A player who is hit returns to the line without a cone', 'Hurdle and slalom come first, then the corridor', 'Throwers are opponents who are not running at the moment', 'If all 5 cones are down with no three in a row, players may move one of their own cones, as in classic tic-tac-toe'],
+    kurulum: ['2 teams of 12, told apart by bibs', 'Area 30 × 30 m, corridor 10 × 4 m', 'Best of 9 rounds', '8–10 foam balls, 2 hurdles, 10–15 cones', '20 flat cones: 10 for the grid (5 per team), 8 for the slalom (4 per course), 2 spare', 'Grid drawn with chalk or slats, one referee per team'],
+    yorum: ['A player who is hit returns to the line without a cone', 'Hurdle and slalom come first, then the corridor', 'Throwers are opponents who are not running at the moment', 'If all 9 squares fill up with no three in a row, the round is a draw: clear the grid and replay the round'],
     uyarla: ['With 30 pupils, groups of 3–4 on two fields side by side', 'No flat cones? Use coloured bibs or tall cones', 'For ages 6–7, drop the throwing: running and placing is enough', 'Give throwers a line so they stay out of the corridor'],
     not: 'Animated from our reading of the “Pratique 2: Tic-Tac-Ball” diagram on page 16 of the French “Guide projet – Pratiques en mixité”. Rules not shown in the diagram are our interpretation.'
   },
@@ -70,8 +70,8 @@ const METIN = {
       ['Trois alignées : fin de la manche', 'En ligne, en colonne ou en diagonale. Au meilleur des 9 manches.']
     ],
     bilgi: 'Règles et notre lecture', kurulumB: "Mise en place (d'après le guide)", yorumB: 'Ce que le schéma ne précise pas (notre lecture)', uyarlaB: 'Adapter en classe',
-    kurulum: ['2 équipes de 12, avec chasubles', 'Espace 30 × 30 m, couloir 10 × 4 m', 'Au meilleur des 9 manches', '8 à 10 ballons en mousse, 2 haies, 10 à 15 cônes', '20 coupelles : 10 pour la grille (5 par équipe), 10 pour le slalom', 'Grille tracée à la craie ou avec des lattes, un arbitre par équipe'],
-    yorum: ['Un joueur touché retourne dans la file sans coupelle', "La haie et le slalom d'abord, puis le couloir", 'Les tireurs sont des adversaires qui ne courent pas à ce moment-là', "Si les 5 coupelles sont posées sans alignement, on peut déplacer une de ses coupelles, comme au morpion classique"],
+    kurulum: ['2 équipes de 12, avec chasubles', 'Espace 30 × 30 m, couloir 10 × 4 m', 'Au meilleur des 9 manches', '8 à 10 ballons en mousse, 2 haies, 10 à 15 cônes', '20 coupelles : 10 pour la grille (5 par équipe), 8 pour le slalom (4 par parcours), 2 de réserve', 'Grille tracée à la craie ou avec des lattes, un arbitre par équipe'],
+    yorum: ['Un joueur touché retourne dans la file sans coupelle', "La haie et le slalom d'abord, puis le couloir", 'Les tireurs sont des adversaires qui ne courent pas à ce moment-là', "Si les 9 cases sont remplies sans alignement, la manche est nulle : on vide la grille et on la rejoue"],
     uyarla: ['Avec 30 élèves, groupes de 3 ou 4 sur deux terrains côte à côte', 'Sans coupelles, utiliser des chasubles ou des cônes de couleur', 'Pour les 6–7 ans, supprimer les tirs : courir et poser suffit', 'Tracer une ligne pour les tireurs, hors du couloir'],
     not: "Animation réalisée d'après notre lecture du schéma « Pratique 2 : Tic-Tac-Ball », page 16 du « Guide projet – Pratiques en mixité ». Les règles absentes du schéma sont notre interprétation."
   }

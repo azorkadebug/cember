@@ -144,6 +144,12 @@ body.sunum-acik{overflow:hidden}
 #sNokta i{width:12px;height:12px;border-radius:50%;background:var(--edge)}
 #sNokta i.on{background:var(--tq);transform:scale(1.3)}
 .s-oynat{align-self:flex-start}
-@media(max-aspect-ratio:4/3){.s-govde{grid-template-rows:minmax(0,1.3fr) auto}.s-kural{overflow:visible}.s-nav{margin-top:0}}
-@media(max-width:640px){.s-ust{flex-wrap:wrap}.s-ust h2{flex-basis:calc(100% - 64px)}.s-sure{order:3;width:100%;justify-content:center}}
+/* Dikey ekran: uzun kural sahayı ezmesin — sahaya en az %40 yer, kural metni kendi içinde kayar, gezinme altta yapışık */
+@media(max-aspect-ratio:4/3){.s-govde{grid-template-rows:minmax(40%,1.3fr) minmax(0,1fr)}.s-nav{margin-top:0;position:sticky;bottom:0;background:var(--bg)}}
+@media(max-width:640px){.s-ust{flex-wrap:wrap}.s-ust h2{flex-basis:calc(100% - 128px)}.s-sure{order:3;width:100%;justify-content:center}}
 @media(max-width:640px){.zar,.favbtn{flex:1 1 0;justify-content:center}}
+.zar:disabled{opacity:.4;cursor:default}
+.s-tam{width:48px;padding:0;display:flex;align-items:center;justify-content:center}
+.s-tam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.s-tam[hidden]{display:none}
+.s-yazi{display:flex;flex-direction:column;gap:14px}

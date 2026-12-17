@@ -5,6 +5,7 @@ window.OYUNLAR = [
   {
     yol: 'tic-tac-ball',
     kat: ['takim','parkur'], // filtre: takim | bireysel | yakar | topsuz | parkur
+    ara: 'sünger top foam ball ballon en mousse slalom engel huni pul ızgara XOX bayrak yarışı koridor atış hurdle cone grid relay tic-tac-toe haie coupelle grille relais morpion', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: { tr: 'Tic-Tac-Ball', en: 'Tic-Tac-Ball', fr: 'Tic-Tac-Ball' },
     ozet: {
@@ -26,6 +27,7 @@ window.OYUNLAR = [
   {
     yol: 'mantar',
     kat: ['bireysel','yakar'],
+    ara: 'mantar oturma pas tutuş atıcı mushroom catch pass champignon passe', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: { tr: 'Mantar', en: 'Mushroom Ball', fr: 'Balle champignon' },
     ozet: {
@@ -45,6 +47,7 @@ window.OYUNLAR = [
   {
     yol: 'mafya',
     kat: ['takim','yakar'],
+    ara: 'mafya tutuş geri dönüş kenar catch sideline rattraper', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: { tr: 'Mafya Topu', en: 'Mafia Ball', fr: 'Balle mafia' },
     ozet: {
@@ -64,6 +67,7 @@ window.OYUNLAR = [
   {
     yol: 'yoshi',
     kat: ['takim','topsuz'],
+    ara: 'ebelemece kovalamaca kurtarma güvenli alan tag chase rescue safe zone chat délivrer zone refuge', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     kv: 3, // kapak sürümü: kapak/<yol>.webp değişince artır (webp 7 gün önbellekte)
     ad: { tr: 'Yoshi', en: 'Yoshi', fr: 'Yoshi' },
@@ -85,6 +89,7 @@ window.OYUNLAR = [
   {
     yol: 'doktor',
     kat: ['takim','yakar'],
+    ara: 'doktor iyileştirme gizli medic doctor heal secret soigner secret', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: { tr: 'Doktor', en: 'Medic', fr: 'Balle au docteur' },
     ozet: {
@@ -104,6 +109,7 @@ window.OYUNLAR = [
   {
     yol: 'iki-top',
     kat: ['takim','yakar'],
+    ara: 'hapis ebeleme tekme atma topu kurtuluş jail kick tag prison délivrance', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: { tr: 'İki Top', en: '2 Ball', fr: 'Deux ballons' },
     ozet: {
@@ -124,6 +130,7 @@ window.OYUNLAR = [
   {
     yol: 'uc-top',
     kat: ['bireysel','yakar'],
+    ara: 'sepet basket tutuş geri dönüş catch panier', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: { tr: 'Üç Top', en: '3 Ball', fr: 'Trois ballons' },
     ozet: {
@@ -143,6 +150,7 @@ window.OYUNLAR = [
   {
     yol: 'castleball',
     kat: ['takim'],
+    ara: 'kale çember logo koruma castle hoop guard château cerceau', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: { tr: 'Castleball', en: 'Castleball', fr: 'Castleball' },
     ozet: {
@@ -164,6 +172,7 @@ window.OYUNLAR = [
   {
     yol: 'tit-for-tat',
     kat: ['takim','topsuz'],
+    ara: 'ebelemece kovalamaca çember güvenli alan puan kurtarma tag chase hoop safe zone points chat cerceau refuge', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: { tr: 'Tit for Tat', en: 'Tit for Tat', fr: 'Tit for Tat' },
     ozet: {
@@ -185,6 +194,7 @@ window.OYUNLAR = [
   {
     yol: 'kaleli-yakan-top',
     kat: ['takim','yakar'],
+    ara: 'kale kaleci yakan top yan çizgi hava atışı goalkeeper keeper dodgeball gardien', // arama anahtar kelimeleri (kurallar, malzeme)
     resim: true,
     ad: {
       tr: 'Kaleli Yakan Top',

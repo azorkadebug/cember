@@ -20,7 +20,19 @@ const kalp = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4 12
 const proj = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
 // Arama: büyük/küçük harf ve aksan (ç, ş, ı, é…) farkı gözetilmez
 const kucult = s => String(s).toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '');
-const metin = o => kucult([...Object.values(o.ad), ...Object.values(o.ozet), ...Object.values(o.cipler).flat(), o.yol].join(' '));
+// Aranan metin: ad, özet, çipler, anahtar kelimeler (kural/malzeme) ve kategori adları (üç dilde)
+const metin = o => kucult([...Object.values(o.ad), ...Object.values(o.ozet), ...Object.values(o.cipler).flat(), o.yol, o.ara || '',
+  ...(o.kat || []).flatMap(k => Object.values(METIN).map(m => m.kat[k]))].join(' '));
+// Sınıf araması: "5. sınıf", "5 sinif", "grade 5", "5e" → çipteki "4–8. sınıf" aralığıyla eşleşir
+const SINIF = /(?:^|\s)(?:([1-8])\.?\s*sinif|grade\s*([1-8])|([1-8])\s*(?:e|eme)\s*(?:annee|classe)?)(?=\s|$)/;
+function sinifAyir(q) {
+  const m = q.match(SINIF); if (!m) return [q, 0];
+  return [q.replace(m[0], ' ').trim(), +(m[1] || m[2] || m[3])];
+}
+function sinifUyar(o, n) {
+  const m = (o.cipler.tr || []).join(' ').match(/(\d)\s*[–-]\s*(\d)\.\s*sınıf/);
+  return !m || (n >= +m[1] && n <= +m[2]); // sınıf çipi yoksa her yaşa uygun sayılır
+}
 
 let fav = new Set();
 try { fav = new Set(JSON.parse(localStorage.getItem('oyunlar-fav') || '[]')); } catch (e) {}
@@ -28,9 +40,10 @@ let kat = 'hepsi', sadeceFav = false, dil = 'tr';
 const T = k => (METIN[dil] || METIN.tr)[k];
 
 function liste() {
-  const q = kucult($('ara').value.trim());
-  return window.OYUNLAR.filter(o => (kat === 'hepsi' || (o.kat || []).includes(kat))
-    && (!sadeceFav || fav.has(o.yol)) && (!q || q.split(/\s+/).every(w => metin(o).includes(w))));
+  const [q, sinif] = sinifAyir(kucult($('ara').value.trim()));
+  // Favoriler açıkken kategori filtresi uygulanmaz (düğmelerde de seçili görünmüyor)
+  return window.OYUNLAR.filter(o => (sadeceFav ? fav.has(o.yol) : (kat === 'hepsi' || (o.kat || []).includes(kat)))
+    && (!sinif || sinifUyar(o, sinif)) && (!q || q.split(/\s+/).every(w => metin(o).includes(w))));
 }
 
 function ciz() {
@@ -45,6 +58,7 @@ function ciz() {
     return n ? `<button type="button" data-kat="${id}" aria-pressed="${!sadeceFav && kat === id}">${e(k[id])}<small>${n}</small></button>` : '';
   }).join('');
   $('sayi').textContent = T('sayi')(lst.length);
+  $('zar').disabled = !lst.length; // sonuç yoksa rastgele seçim de yok
   const suzuldu = kat !== 'hepsi' || sadeceFav || $('ara').value.trim();
   el.innerHTML = lst.map(o => `<div class="kart-k" data-yol="${e(o.yol)}"><a class="kart" href="/oyunlar/${e(o.yol)}/">
     <div class="kapak">${o.resim ? `<img src="/oyunlar/kapak/${e(o.yol)}.webp?v=${o.kv || 1}" alt="" loading="lazy" width="960" height="540">` : o.kapak ? `<svg viewBox="0 0 320 180" aria-hidden="true">${o.kapak}</svg>` : ''}</div>
@@ -61,16 +75,20 @@ function ciz() {
 
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
-  if (b.dataset.kat) { kat = b.dataset.kat; sadeceFav = false; ciz(); }
+  if (b.dataset.kat) { kat = b.dataset.kat; sadeceFav = false; ciz(); const s = $('filtre').querySelector(`[data-kat="${kat}"]`); if (s) s.focus(); }
   else if (b.dataset.fav) {
     const y = b.dataset.fav; fav.has(y) ? fav.delete(y) : fav.add(y);
     try { localStorage.setItem('oyunlar-fav', JSON.stringify([...fav])); } catch (e) {}
-    ciz(); const yeni = el.querySelector(`[data-fav="${y}"]`); if (yeni && !sadeceFav) yeni.focus();
+    const sira = [...el.querySelectorAll('[data-fav]')].findIndex(x => x.dataset.fav === y);
+    ciz();
+    // Odak kaybolmasın: aynı kalbe; favorilerden kalktıysa sıradaki karta, yoksa Favoriler düğmesine
+    const hepsi = el.querySelectorAll('[data-fav]');
+    (el.querySelector(`[data-fav="${y}"]`) || hepsi[Math.min(sira, hepsi.length - 1)] || $('favSekme')).focus();
   }
   else if (b.id === 'favSekme') { sadeceFav = !sadeceFav; ciz(); }
   else if (b.id === 'sifirla') { kat = 'hepsi'; sadeceFav = false; $('ara').value = ''; ciz(); $('ara').focus(); }
   else if (b.id === 'zar') {
-    const havuz = liste().length ? liste() : window.OYUNLAR;
+    const havuz = liste(); if (!havuz.length) return;
     const o = havuz[Math.floor(Math.random() * havuz.length)];
     b.classList.remove('salla'); void b.offsetWidth; b.classList.add('salla');
     const k = el.querySelector(`[data-yol="${o.yol}"]`);
