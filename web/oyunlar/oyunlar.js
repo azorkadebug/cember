@@ -65,7 +65,7 @@ window.OYUNLAR = [
     yol: 'yoshi',
     kat: ['takim','topsuz'],
     resim: true,
-    kv: 2, // kapak sürümü: kapak/<yol>.webp değişince artır (webp 7 gün önbellekte)
+    kv: 3, // kapak sürümü: kapak/<yol>.webp değişince artır (webp 7 gün önbellekte)
     ad: { tr: 'Yoshi', en: 'Yoshi', fr: 'Yoshi' },
     ozet: {
       tr: 'İki takım, iki güvenli alan. Rakip yarıda ebelenen oturur, arkadaşı kurtarır. “YOSHI!” denince herkes güvenli alanına koşar.',
