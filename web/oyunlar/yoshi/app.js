@@ -8,7 +8,7 @@ const METIN = {
     durdur: 'Durdur', oynat: 'Oynat', hiz: 'Hız', zaman: 'Zaman', sahne: 'Yoshi oyununun spor salonunda eğik açıdan animasyonu',
     tq: 'Turkuaz', bd: 'Bordo', minderde: 'Güvenli alanda',
     hedefT: 'Turkuazın güvenli alanı', hedefB: 'Bordonun güvenli alanı',
-    ebelendiB: 'Ebelendi!', kurtardi: 'Kurtardı!', serbestB: 'Serbest yürüyüş', guvende: 'Güvende!', yoshi: 'YOSHI!', kazandi: 'Turkuaz takım kazandı!',
+    ebelendiB: 'Ebelendi!', kurtardi: 'Kurtardı!', serbestB: 'Serbest yürüyüş', ebelenemezB: 'Ebelenemez!', guvende: 'Güvende!', yoshi: 'YOSHI!', kazandi: 'Turkuaz takım kazandı!',
     adim: [
       ['İki takım, iki güvenli alan', 'Her takım kendi yarısında başlar. Salonun iki ucunda, kenar çizgileri arasında bir güvenli alan vardır; her takımın hedefi karşı uçtaki alandır.'],
       ['Rakip yarıda ebelenen oturur', 'Kendi yarısında herkes ebedir. Rakip yarıda ebelenen oyuncu olduğu yere oturur.'],
@@ -20,21 +20,20 @@ const METIN = {
     durum: [
       'İki takım kendi yarısında. Turkuazın hedefi sağdaki güvenli alan, bordonun hedefi soldaki.',
       'Turkuaz oyuncu bordo yarıya geçiyor; ebelenince olduğu yere oturur.',
-      'Takım arkadaşı ebelenmeden ona ulaşıyor: ikisi serbest yürüyüşle önce kendi yarılarına dönüyor, sonra yeniden karşıya geçebilirler.',
-      'Bir turkuaz ve bir bordo oyuncu kaçarak karşı güvenli alana ulaşıyor: orada ebelenemezler.',
+      'Kurtarmaya giden bir oyuncu yolda ebelenip oturuyor. Diğer takım arkadaşları iki oturanı kurtarıyor; serbest yürüyüşle kendi yarılarına dönerken ebelenemiyorlar.',
+      'Bir turkuaz ve bir bordo oyuncu güvenli alana ulaştı. Bordo oyuncu alandan çıkıp ebelenen arkadaşını kurtarıyor; ikisi serbest yürüyüşle kendi yarısına dönüyor.',
       'Öğretmen “YOSHI!” diyor: ebeleme durdu, herkes hedef güvenli alana koşuyor.',
       'Bütün oyuncularını güvenli alana ilk ulaştıran turkuaz takım turu kazandı.'
     ],
     bilgi: 'Kurallar ve öneriler', kurulumB: 'Kurulum', yorumB: 'Ayrıntılar', uyarlaB: 'Güvenlik ve uyarlama',
     kurulum: [
       '4–8. sınıf (9–14 yaş) için önerilir',
-      'Takım yelekleri; güvenli alan çizgisi ve onun 3 m önündeki “yaklaşma yok” çizgisi için huni ya da bant',
+      'Takım yelekleri; güvenli alan çizgileri için huni ya da bant',
       'Salonun iki ucunda, dip çizgisine (uç duvarına) paralel bir çizgiyle (bir kenar çizgisinden ötekine) güvenli alan ayrılır',
       'Sınıf iki takıma ayrılır, her takım kendi yarısında'
     ],
     yorum: [
       'Kendi yarında herkes ebedir: kendi yarına giren her rakibi ebeleyebilirsin',
-      'Alan çizgisinde bekleyip kapatmak yasak: savunanlar alan çizgisinden en az 3 m uzak durur',
       'Kurtarmaya giden yolda ebelenirse kurtarma olmaz, o da oturur',
       'Kurtaran ve kurtarılan, kendi yarılarına dönerken ebelenemez',
       '“YOSHI!” dendikten sonra ebeleme yoktur. O anda oturan oyuncu varsa kendi kalkamaz: bir takım arkadaşı gelip ona dokunur, ikisi önce kendi yarılarına döner, sonra hedef güvenli alana koşar'
@@ -55,7 +54,7 @@ const METIN = {
     durdur: 'Pause', oynat: 'Play', hiz: 'Speed', zaman: 'Time', sahne: 'Angled animation of a Yoshi game in a gym',
     tq: 'Teal', bd: 'Maroon', minderde: 'In the safe zone',
     hedefT: 'Teal’s safe zone', hedefB: 'Maroon’s safe zone',
-    ebelendiB: 'Tagged!', kurtardi: 'Saved!', serbestB: 'Free walk', guvende: 'Safe!', yoshi: 'YOSHI!', kazandi: 'Teal team wins!',
+    ebelendiB: 'Tagged!', kurtardi: 'Saved!', serbestB: 'Free walk', ebelenemezB: 'Can’t tag!', guvende: 'Safe!', yoshi: 'YOSHI!', kazandi: 'Teal team wins!',
     adim: [
       ['Two teams, two safe zones', 'Each team starts in its own half. At each end of the gym a line from sideline to sideline marks a safe zone; each team aims for the zone at the far end.'],
       ['Tagged on the other side? Sit', 'In your own half everyone is a tagger. A player tagged in the other half sits down on the spot.'],
@@ -67,21 +66,20 @@ const METIN = {
     durum: [
       'Both teams in their own half. Teal aims for the safe zone on the right, maroon for the one on the left.',
       'A teal player crosses into the maroon half; tagged there, they sit down on the spot.',
-      'A teammate reaches them untagged: both take a free walk back to their own half first, then they may cross again.',
-      'One teal and one maroon player race through to the far safe zone: they cannot be tagged there.',
+      'A teammate going for a rescue is tagged on the way and sits too. Other teammates free both sitters; on the free walk back to their own half they cannot be tagged.',
+      'One teal and one maroon player reach their safe zone. The maroon player leaves the zone to save a tagged teammate, and both take a free walk back to their own half.',
       'The teacher shouts “YOSHI!”: tagging stops and everyone races to their target zone.',
       'Teal is the first to get all its players into the safe zone and wins the round.'
     ],
     bilgi: 'Rules and tips', kurulumB: 'Setup', yorumB: 'Details', uyarlaB: 'Safety and adapting it for class',
     kurulum: [
       'Suggested for grades 4–8 (ages 9–14)',
-      'Bibs; cones or tape for the safe-zone lines and the no-guarding line 3 m in front of each',
+      'Bibs; cones or tape for the safe-zone lines',
       'At each end of the gym, a line parallel to the end wall marks off a safe zone',
       'Two teams, each starting in its own half'
     ],
     yorum: [
       'In your own half everyone is a tagger: you can tag any opponent who enters your half',
-      'No guarding the line: defenders stay at least 3 m from the safe-zone line',
       'Tagged on the way to a rescue? No rescue: you sit too',
       'Rescuer and rescued cannot be tagged on the walk back',
       'After “YOSHI!” there is no tagging. Anyone still sitting cannot get up alone: a teammate touches them, both go back to their own half first, then race to the target zone'
@@ -102,7 +100,7 @@ const METIN = {
     durdur: 'Pause', oynat: 'Lecture', hiz: 'Vitesse', zaman: 'Temps', sahne: 'Animation en vue oblique d’une partie de Yoshi dans un gymnase',
     tq: 'Turquoise', bd: 'Bordeaux', minderde: 'Dans la zone',
     hedefT: 'Zone refuge turquoise', hedefB: 'Zone refuge bordeaux',
-    ebelendiB: 'Touché\u202F!', kurtardi: 'Libéré\u202F!', serbestB: 'Retour libre', guvende: 'Protégé\u202F!', yoshi: 'YOSHI\u202F!', kazandi: 'L’équipe turquoise gagne\u202F!',
+    ebelendiB: 'Touché\u202F!', kurtardi: 'Libéré\u202F!', serbestB: 'Retour libre', ebelenemezB: 'Intouchable\u202F!', guvende: 'Protégé\u202F!', yoshi: 'YOSHI\u202F!', kazandi: 'L’équipe turquoise gagne\u202F!',
     adim: [
       ['Deux équipes, deux zones refuges', 'Chaque équipe commence dans son camp. À chaque bout du gymnase, une ligne d’un côté à l’autre délimite une zone refuge\u202F; chaque équipe vise la zone du bout opposé.'],
       ['Touché chez l’adversaire\u202F: assis', 'Dans son camp, tout le monde peut toucher. Un joueur touché dans le camp adverse s’assoit sur place.'],
@@ -114,21 +112,20 @@ const METIN = {
     durum: [
       'Les deux équipes sont dans leur camp. Les turquoise visent la zone de droite, les bordeaux celle de gauche.',
       'Un joueur turquoise passe dans le camp bordeaux\u202F; touché là, il s’assoit sur place.',
-      'Un coéquipier le rejoint sans être touché\u202F: les deux rentrent d’abord librement dans leur camp, puis pourront repasser chez l’adversaire.',
-      'Un turquoise et un bordeaux rejoignent leur zone refuge, au bout opposé\u202F: ils y sont protégés.',
+      'Un coéquipier parti libérer est touché en chemin et s’assoit aussi. D’autres coéquipiers libèrent les deux joueurs assis\u202F; en rentrant librement dans leur camp, ils sont intouchables.',
+      'Un joueur turquoise et un joueur bordeaux atteignent leur zone refuge. Le joueur bordeaux en sort pour libérer un coéquipier touché\u202F; tous les deux rentrent librement dans leur camp.',
       'L’enseignant crie «\u202FYOSHI\u202F!\u202F»\u202F: on ne touche plus et tout le monde court vers sa zone.',
       'Les turquoise sont les premiers à avoir tous leurs joueurs dans la zone\u202F: ils gagnent la manche.'
     ],
     bilgi: 'Règles et conseils', kurulumB: 'Mise en place', yorumB: 'Détails', uyarlaB: 'Sécurité et adaptations',
     kurulum: [
       'Conseillé de 9 à 14 ans',
-      'Chasubles\u202F; cônes ou ruban pour les lignes des zones et la ligne d’interdiction de garde, 3 m devant chacune',
+      'Chasubles\u202F; cônes ou ruban pour les lignes des zones refuges',
       'À chaque bout du gymnase, une ligne parallèle au mur du fond délimite une zone refuge',
       'Deux équipes, chacune dans son camp'
     ],
     yorum: [
       'Dans son camp, chacun peut toucher n’importe quel adversaire qui y entre',
-      'Interdit de garder la ligne\u202F: les défenseurs restent à 3 m au moins de la ligne de la zone',
       'Touché en allant libérer quelqu’un\u202F? Pas de libération\u202F: on s’assoit aussi',
       'Le libérateur et le libéré ne peuvent pas être touchés en rentrant',
       'Après «\u202FYOSHI\u202F!\u202F», on ne touche plus. S’il reste un joueur assis, il ne peut pas se relever seul\u202F: un coéquipier vient le toucher, les deux rentrent d’abord dans leur camp, puis courent vers leur zone refuge'

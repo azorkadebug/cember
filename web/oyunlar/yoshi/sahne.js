@@ -5,27 +5,34 @@ window.YoshiSahne = (() => {
   const T = k => Dil.t(k);
 
   // 1. CONSTANTS & RULES
-  const DURATION = 24.5;
+  const DURATION = 35.0;
 
   // Single source of truth for key event timestamps
   const OLAY = {
-    startWhis: 0.45,
-    tagT2:     5.20,
-    saveT2:    9.05,
-    freeEnd:  11.15,
-    safeTq:   14.20,
-    safeBd:   14.85,
-    yoshi:    17.00,
-    win:      21.05
+    startWhis:  0.45,
+    tagT2:      5.20,
+    tagT5:      8.40,
+    saveT2:    11.40,
+    cantTag:   12.55,
+    freeT2End: 13.55,
+    saveT5:    14.15,
+    freeT5End: 15.95,
+    safeTq:    18.70,
+    safeBd:    19.35,
+    tagB1:     21.00,
+    saveB1:    23.65,
+    freeBdEnd: 25.90,
+    yoshi:     27.50,
+    win:       31.55
   };
 
   const RULES = [
     { startT:  0.0,  jumpT:  0.0  }, // 0: Two teams, two safe zones
     { startT:  3.8,  jumpT:  4.85 }, // 1: Tagged on the other side -> sit
-    { startT:  7.6,  jumpT:  8.75 }, // 2: Saving, free walk home first, then re-cross
-    { startT: 13.2,  jumpT: 13.95 }, // 3: Safe in the zone
-    { startT: 17.0,  jumpT: 17.10 }, // 4: "YOSHI!" straight race (0 sitting players)
-    { startT: 21.05, jumpT: 21.15 }  // 5: All 6 in the zone wins
+    { startT:  7.2,  jumpT:  8.10 }, // 2: Failed rescue -> two rescues + free walk ("Can't tag!")
+    { startT: 16.6,  jumpT: 18.40 }, // 3: Safe in the zone + leaving safe zone to save teammate
+    { startT: 27.5,  jumpT: 27.60 }, // 4: "YOSHI!" straight race (0 sitting players)
+    { startT: 31.55, jumpT: 31.65 }  // 5: All 6 in the zone wins
   ];
 
   // Court & team palette (identical to Castleball / Kaleli)
@@ -57,7 +64,6 @@ window.YoshiSahne = (() => {
   const COURT_HX = 14.0;
   const COURT_HY = 7.5;
   const ZONE_X = 10.6;      // Safe zone strips: x in [-14, -10.6] (Maroon target) & [+10.6, +14] (Teal target)
-  const NO_GUARD_X = 7.6;   // Subtle dashed "no guarding" line ~3 m in front of each safe zone
 
   // Orange PE cones along both safe-zone lines (placed cleanly clear of crossing lanes)
   const CONE_YS = [-7.35, -3.5, 3.5, 7.35];
@@ -83,170 +89,223 @@ window.YoshiSahne = (() => {
   // Keyframes: [t, x, y, pose, facing, cont?]
   // Poses: 'idle', 'defend', 'reach', 'sit', 'save', 'freewalk', 'sprint', 'celebrate', 'deflated'
   // Optional 6th element cont=1 keeps smooth C1 velocity across the keyframe (zero mid-run stop!).
-  // Defenders respect the 3 m no-guarding lines (|x| <= 7.6) while defending their own halves.
   const TRACKS = {
-    // T1: guards top-left (reaches RIGHT toward approaching B5 with >=2.0m clear gap, stays x>=-7.1), then sprints lane y=-5.9 on YOSHI! to clinch 6/6 right at 21.05!
+    // T1: guards top-left (reaches RIGHT toward B5 at 18.45 & 23.00 with >=2.0m clear gap), then sprints lane y=-5.2 on YOSHI! to clinch 6/6 right at 31.55!
     T1: [
       [ 0.00, -6.2, -4.6, 'idle',       1],
       [ 3.40, -6.0, -4.5, 'defend',     1],
-      [ 7.50, -6.2, -4.6, 'idle',       1],
-      [13.30, -5.8, -3.9, 'defend',     1],
-      [13.95, -6.7, -3.8, 'reach',      1], // reaches RIGHT toward B5 (approaching from right), >=2.0m gap, stays clear of -7.6 line
-      [14.30, -7.0, -3.9, 'defend',     1], // drops arm cleanly once B5 sweeps past above
-      [15.40, -6.3, -4.9, 'defend',     1],
-      [17.05, -6.2, -6.0, 'idle',       1],
-      [21.05, 10.65,-5.9, 'sprint',     1, 1], // continuous sprint -> crosses x=10.6 right at 21.05 -> Teal 6/6 WINS!
-      [21.55, 12.2, -5.6, 'celebrate', -1],
-      [24.50, 12.2, -5.6, 'celebrate', -1]
+      [11.50, -6.2, -4.6, 'idle',       1],
+      [17.80, -5.8, -3.9, 'defend',     1],
+      [18.45, -6.7, -3.8, 'reach',      1], // reaches RIGHT toward B5 (approaching from right), >=2.0m gap
+      [18.80, -7.0, -3.9, 'defend',     1], // drops arm cleanly once B5 sweeps past above
+      [20.10, -6.9, -2.5, 'defend',     1], // stays clear while B1 attacks mid-lane
+      [22.60, -7.1, -2.9, 'defend',     1], // watches B5 leave left safe zone above
+      [23.00, -7.2, -3.1, 'reach',      1], // short reach toward B5 sweeping above (>=2.0m gap)
+      [23.40, -7.0, -2.8, 'defend',     1],
+      [26.10, -6.4, -4.6, 'defend',     1],
+      [27.55, -6.2, -5.2, 'idle',       1],
+      [31.55, 10.65,-5.2, 'sprint',     1, 1], // continuous sprint -> crosses x=10.6 right at 31.55 -> Teal 6/6 WINS!
+      [32.05, 12.2, -5.2, 'celebrate', -1],
+      [35.00, 12.2, -5.2, 'celebrate', -1]
     ],
-    // T2: HERO 1 — tagged by B3 at 5.20 -> sits AFTER tag (5.20..5.60) -> saved by T3 at 9.05 -> free walks HOME across center line -> halo ends on home entry -> turns & re-crosses into Maroon half (12.4) -> sprints lane y=-3.2->-2.1 on YOSHI!
+    // T2: HERO 1 — tagged by B3 at 5.20 -> sits through T5's failed rescue (8.40) -> saved by T3 at 11.40 -> free walks HOME (B3 reaches & pulls back: "Can't tag!" at 12.85) -> re-crosses (17.55) -> sprints lane y=-2.8->-1.5 on YOSHI!
     T2: [
       [ 0.00, -3.2, -2.1, 'idle',       1],
       [ 3.30, -2.7, -2.0, 'idle',       1],
       [ 4.25,  1.0, -1.5, 'sprint',     1, 1],
       [ 5.20,  4.2, -1.3, 'idle',       1], // TAGGED by B3 at 5.20 (still standing at touch!)
       [ 5.60,  4.2, -1.3, 'sit',        1], // smoothly sits down AFTER tag on the spot
-      [ 9.05,  4.2, -1.3, 'sit',       -1], // stays seated until T3 reaches at 9.05
-      [ 9.45,  3.95,-1.75,'freewalk',  -1, 1], // stands up smoothly into free walk (upper lane)
-      [11.45, -1.7, -2.0, 'freewalk',  -1], // crosses HOME (x=0 at ~10.85) into Teal's half
-      [11.85, -1.9, -2.0, 'idle',       1], // turns back toward Maroon half (now allowed to re-cross!)
-      [13.05,  1.8, -1.8, 'sprint',     1], // visibly re-crosses center line (x=0 at ~12.45) into Maroon's half!
-      [14.40, -1.4, -2.1, 'sprint',    -1], // ducks back safely as B3 steps up (stays active & untagged!)
-      [17.05, -1.6, -3.1, 'idle',       1],
-      [18.80,  4.6, -3.1, 'sprint',     1, 1], // stays in lane y=-3.1 past B1/B3 (>=1.4m clear)
-      [19.75, 10.65,-1.5, 'sprint',     1, 1], // veers cleanly clear of cone (-3.5) -> enters safe zone at 19.75 (Teal 2/6)
-      [20.45, 13.0, -1.8, 'idle',      -1],
-      [21.25, 13.0, -1.8, 'celebrate', -1],
-      [24.50, 13.0, -1.8, 'celebrate', -1]
+      [11.40,  4.2, -1.3, 'sit',       -1], // stays seated through T5's failed rescue until T3 arrives at 11.40
+      [11.80,  3.95,-1.75,'freewalk',  -1, 1], // stands up smoothly into free walk (upper lane)
+      [13.80, -1.7, -2.0, 'freewalk',  -1], // crosses HOME (x=0 at ~13.20) into Teal's half (protected during B3's 12.85 reach!)
+      [14.30, -1.9, -2.0, 'idle',       1], // back home
+      [16.30, -1.9, -2.0, 'idle',       1], // turns back toward Maroon half (now allowed to re-cross!)
+      [17.55,  1.8, -1.8, 'sprint',     1], // visibly re-crosses center line into Maroon's half!
+      [18.90, -1.4, -2.1, 'sprint',    -1], // ducks back safely as B3 steps up (stays active & untagged!)
+      [19.80, -1.6, -3.9, 'idle',       1], // holds upper-mid well clear of B1/B5 rescue & free walk
+      [26.10, -1.6, -3.8, 'idle',       1],
+      [27.55, -1.6, -2.8, 'idle',       1],
+      [29.30,  4.6, -2.8, 'sprint',     1, 1], // stays in lane y=-2.8 past B1/B3 (>=1.2m clear)
+      [30.25, 10.65,-1.5, 'sprint',     1, 1], // veers cleanly clear of cone (-3.5) -> enters safe zone at 30.25 (Teal 2/6)
+      [30.95, 13.0, -1.8, 'idle',      -1],
+      [31.75, 13.0, -1.8, 'celebrate', -1],
+      [35.00, 13.0, -1.8, 'celebrate', -1]
     ],
-    // T3: HERO 2 — cleanly dodges B1 (>=1.9m gap) -> saves T2 at 9.05 -> free walks HOME across center line -> sprints lane y=-0.4 on YOSHI!
+    // T3: HERO 2 — cleanly dodges B1 (>=2.0m gap) -> saves T2 at 11.40 -> free walks HOME across center line -> sprints lane y=-0.3 on YOSHI!
     T3: [
       [ 0.00, -3.4,  0.9, 'idle',       1],
-      [ 4.20, -2.9,  0.7, 'idle',       1],
-      [ 7.40, -2.3,  0.4, 'idle',       1],
-      [ 8.25,  0.7, -0.7, 'sprint',     1, 1], // swings cleanly above B1 (B1 stays y>=+1.25 -> >=1.95m gap!)
-      [ 9.05,  3.35,-1.20,'save',       1], // SAVED! reaches sitting T2 cleanly
-      [ 9.45,  3.05,-0.35,'freewalk',  -1, 1], // staggered lower lane so both halos stay 100% clear
-      [11.45, -2.2,  0.0, 'freewalk',  -1], // crosses HOME (x=0 at ~10.60) into Teal's half
-      [12.10, -3.2, -0.2, 'idle',       1],
-      [17.05, -3.3, -0.4, 'idle',       1],
-      [20.45, 10.65,-0.3, 'sprint',     1, 1], // continuous sprint lane y=-0.4 -> enters safe zone at 20.45 (Teal 4/6)
-      [21.05, 11.7, -0.3, 'idle',      -1],
-      [21.30, 11.7, -0.3, 'celebrate', -1],
-      [24.50, 11.7, -0.3, 'celebrate', -1]
+      [ 4.20, -2.9,  0.4, 'idle',       1],
+      [ 9.60, -2.3, -0.3, 'idle',       1], // stays cleanly clear during T5's failed rescue at y=+1.0
+      [10.55,  0.9, -0.9, 'sprint',     1, 1], // swings wide above sitting T5 (1.9, +0.9) and B1 (3.3, +1.45)
+      [11.40,  3.35,-1.20,'save',       1], // SAVED! reaches sitting T2 cleanly
+      [11.80,  3.05,-0.55,'freewalk',  -1, 1], // staggered lower lane so both halos stay clear of sitting T5
+      [13.80, -2.2, -0.5, 'freewalk',  -1], // crosses HOME (x=0 at ~13.00) into Teal's half
+      [14.60, -3.2, -0.4, 'idle',       1],
+      [16.90, -3.1, -0.4, 'idle',       1], // stays cleanly clear while T5 walks back to left-mid
+      [19.60, -2.6,  3.5, 'defend',     1], // shifts lower-mid well clear of B1/B5 rescue lane
+      [26.10, -2.8,  3.4, 'defend',     1],
+      [27.55, -3.3, -0.3, 'idle',       1],
+      [30.95, 10.65,-0.3, 'sprint',     1, 1], // continuous sprint lane y=-0.3 -> enters safe zone at 30.95 (Teal 4/6)
+      [31.55, 11.7, -0.3, 'idle',      -1],
+      [31.80, 11.7, -0.3, 'celebrate', -1],
+      [35.00, 11.7, -0.3, 'celebrate', -1]
     ],
-    // T4: HERO 3 — dodges cleanly past B4 on bottom lane y=5.9 (>=2.0m gap) into Teal's safe zone at 14.20 ("Safe!"), stays safe & celebrates at win!
+    // T4: HERO 3 — dodges cleanly past B4 on bottom lane y=5.9 (>=2.0m gap) into Teal's safe zone at 18.70 ("Safe!"), stays safe & celebrates at win!
     T4: [
       [ 0.00, -3.0,  4.7, 'idle',       1],
       [ 6.00, -2.7,  4.7, 'idle',       1],
-      [12.00, -2.2,  5.0, 'idle',       1],
-      [13.25,  4.2,  5.9, 'sprint',     1, 1], // smooth ~6.8m/s run wide below B4 (B4 stays y<=3.7 -> >=2.1m gap!)
-      [14.20, 10.65, 5.7, 'sprint',     1, 1], // crosses orange line at 14.20 cleanly between cones 3.5 & 7.35 -> Teal 1/6 SAFE!
-      [14.95, 12.9,  5.8, 'idle',      -1],
-      [21.10, 12.9,  5.8, 'idle',      -1],
-      [21.30, 12.9,  5.8, 'celebrate', -1],
-      [24.50, 12.9,  5.8, 'celebrate', -1]
+      [16.50, -2.2,  5.0, 'idle',       1],
+      [17.75,  4.2,  5.9, 'sprint',     1, 1], // smooth ~6.8m/s run wide below B4 (B4 stays y<=3.7 -> >=2.1m gap!)
+      [18.70, 10.65, 5.7, 'sprint',     1, 1], // crosses orange line at 18.70 cleanly between cones 3.5 & 7.35 -> Teal 1/6 SAFE!
+      [19.45, 12.9,  5.8, 'idle',      -1],
+      [31.60, 12.9,  5.8, 'idle',      -1],
+      [31.80, 12.9,  5.8, 'celebrate', -1],
+      [35.00, 12.9,  5.8, 'celebrate', -1]
     ],
-    // T5: active mid-lower player -> well clear of T3 before YOSHI! -> sprints lane y=+2.4->+1.8 into Teal's safe zone (enters 20.10 -> Teal 3/6)
+    // T5: HERO OF SCENE A (FAILED RESCUE!) & TEAL TAGGER — tries to save T2 -> TAGGED by B1 at 8.40 -> sits too -> saved by T6 at 14.15 -> free walks home -> tags B1 at 21.00 -> sprints lane y=+2.4 on YOSHI! (Teal 3/6)
     T5: [
       [ 0.00, -5.8,  1.5, 'idle',       1],
-      [ 6.50, -5.3,  1.8, 'defend',     1],
-      [13.40, -5.1,  2.1, 'defend',     1],
-      [17.05, -2.5,  2.4, 'idle',       1],
-      [18.80,  4.4,  2.4, 'sprint',     1, 1], // stays in lane y=+2.4 past B2/B4 (>=1.4m clear)
-      [20.10, 10.65, 1.9, 'sprint',     1, 1], // veers cleanly clear of cone (+3.5) -> enters safe zone at 20.10 (Teal 3/6)
-      [20.75, 13.0,  1.7, 'idle',      -1],
-      [21.25, 13.0,  1.7, 'celebrate', -1],
-      [24.50, 13.0,  1.7, 'celebrate', -1]
+      [ 6.50, -3.4,  1.2, 'idle',       1], // lines up to attempt rescuing sitting T2
+      [ 7.55, -0.4,  1.0, 'sprint',     1, 1], // sprints into Maroon half toward T2
+      [ 8.40,  1.9,  0.9, 'idle',       1], // TAGGED by B1 at 8.40 BEFORE reaching T2 (0.76m real touch)!
+      [ 8.80,  1.9,  0.9, 'sit',        1], // sits on the spot; T2 stays seated (no rescue!)
+      [14.15,  1.9,  0.9, 'sit',       -1], // stays seated until T6 saves him at 14.15
+      [14.55,  1.65, 0.35,'freewalk',  -1, 1], // stands up into upper free-walk lane
+      [16.25, -2.6,  0.4, 'freewalk',  -1], // crosses HOME (x=0 at ~15.20) into Teal's half
+      [17.90, -5.1,  2.1, 'defend',     1], // back defending own half
+      [19.90, -5.2,  2.0, 'defend',     1],
+      [20.55, -5.1,  0.6, 'sprint',     1, 1],
+      [21.00, -4.95,-0.45,'reach',      1], // TAGS B1 at 21.00 with real outstretched hand contact (0.75m)!
+      [21.35, -5.4,  0.6, 'defend',     1], // drops reach promptly and steps back cleanly
+      [22.10, -5.5,  2.6, 'defend',     1], // stays clear (>=2.6m) during B5's rescue & free walk
+      [26.10, -5.0,  2.6, 'defend',     1],
+      [27.55, -2.5,  2.4, 'idle',       1],
+      [29.30,  4.4,  2.4, 'sprint',     1, 1], // stays in lane y=+2.4 past B6/B4 (>=1.4m clear)
+      [30.60, 10.65, 1.9, 'sprint',     1, 1], // veers cleanly clear of cone (+3.5) -> enters safe zone at 30.60 (Teal 3/6)
+      [31.25, 13.0,  1.7, 'idle',      -1],
+      [31.75, 13.0,  1.7, 'celebrate', -1],
+      [35.00, 13.0,  1.7, 'celebrate', -1]
     ],
-    // T6: guards lower-left -> sprints lane y=+5.2 on YOSHI! into Teal's safe zone (enters 20.75 -> Teal 5/6)
+    // T6: RESCUE #2 — saves sitting T5 at 14.15 -> free walks home -> sprints lane y=+5.2 on YOSHI! into Teal's safe zone (enters 31.25 -> Teal 5/6)
     T6: [
       [ 0.00, -6.4,  4.4, 'idle',       1],
-      [ 6.50, -6.1,  4.5, 'defend',     1],
-      [13.60, -5.8,  4.8, 'defend',     1],
-      [17.05, -4.8,  5.2, 'idle',       1],
-      [20.75, 10.65, 5.0, 'sprint',     1, 1], // continuous sprint lane y=+5.2 -> enters safe zone at 20.75 (Teal 5/6), clear of cone +3.5
-      [21.25, 11.7,  4.4, 'celebrate', -1],
-      [24.50, 11.7,  4.4, 'celebrate', -1]
+      [ 6.50, -5.8,  4.2, 'defend',     1],
+      [12.10, -3.8,  3.5, 'idle',       1], // prepares to rescue sitting T5
+      [13.20, -0.5,  2.4, 'sprint',     1, 1], // runs cleanly above B2 and below free-walking T3
+      [14.15,  1.15, 1.15,'save',       1], // SAVED! reaches sitting T5 (1.9, 0.9) cleanly (0.79m)
+      [14.55,  0.90, 1.75,'freewalk',  -1, 1], // staggered lower free-walk lane
+      [16.35, -4.4,  2.8, 'freewalk',  -1], // crosses HOME (x=0 at ~14.90) into Teal's half
+      [18.10, -5.8,  4.8, 'defend',     1],
+      [26.10, -5.6,  5.0, 'defend',     1],
+      [27.55, -4.8,  5.2, 'idle',       1],
+      [31.25, 10.65, 5.0, 'sprint',     1, 1], // continuous sprint lane y=+5.2 -> enters safe zone at 31.25 (Teal 5/6), clear of cone +3.5
+      [31.75, 11.7,  4.4, 'celebrate', -1],
+      [35.00, 11.7,  4.4, 'celebrate', -1]
     ],
-    // B1: defends mid Maroon half, steps toward T3 (short reach LEFT at 8.35, misses cleanly by >=1.95m), sprints lane y=-1.8 on YOSHI! (Maroon 2/6 at 20.05)
+    // B1: TAGS T5 at 8.40 (stops failed rescue!), misses T3 at 10.75, then crosses into Teal half -> TAGGED by T5 at 21.00 -> sits -> SAVED by B5 (leaving safe zone!) at 23.65 -> free walks HOME -> sprints lane y=-1.6 on YOSHI! (Maroon 1/6 at 30.55)
     B1: [
       [ 0.00,  3.4,  0.6, 'idle',      -1],
       [ 5.20,  3.4,  1.2, 'defend',    -1],
-      [ 7.50,  3.2,  1.5, 'defend',    -1],
-      [ 8.20,  2.5,  1.3, 'defend',    -1],
-      [ 8.40,  2.3,  1.25,'reach',     -1], // short reach LEFT toward T3 (who is still left/above at >=1.95m gap!)
-      [ 8.75,  2.8,  1.45,'defend',    -1], // immediately drops arm once T3 passes
-      [10.20,  3.4,  1.5, 'defend',    -1],
-      [14.90,  3.4,  0.2, 'defend',    -1],
-      [17.05,  2.5, -1.8, 'idle',      -1],
-      [18.80, -4.5, -1.8, 'sprint',    -1, 1], // stays in lane y=-1.8 past T2/T3
-      [20.05,-10.65,-0.7, 'sprint',    -1, 1], // veers cleanly clear of cone (-3.5) -> enters left safe zone at 20.05 (Maroon 2/6)
-      [20.75,-11.7, -1.1, 'idle',       1],
-      [21.30,-11.7, -1.1, 'deflated',   1],
-      [24.50,-11.7, -1.1, 'deflated',   1]
+      [ 7.50,  3.3,  1.1, 'defend',    -1],
+      [ 8.00,  2.9,  1.05,'sprint',    -1, 1],
+      [ 8.40,  2.65, 1.00,'reach',     -1], // TAGS T5 (1.9, 0.9) at 8.40 with real hand contact (0.76m) -> FAILED RESCUE!
+      [ 8.80,  3.3,  1.4, 'defend',    -1], // drops reach promptly and steps back cleanly
+      [10.30,  3.5,  1.6, 'defend',    -1],
+      [10.75,  3.3,  1.45,'reach',     -1], // short reach LEFT toward T3 sweeping past above (>=2.2m gap!)
+      [11.15,  3.7,  1.6, 'defend',    -1],
+      [13.20,  4.2,  1.2, 'defend',    -1], // stays well clear (>=3.0m) as T6 saves T5
+      [19.40,  3.4,  0.2, 'defend',    -1],
+      [20.25, -0.8, -0.1, 'sprint',    -1, 1], // crosses center line into Teal's half
+      [21.00, -4.2, -0.4, 'idle',      -1], // TAGGED by T5 at 21.00 (still standing at touch!)
+      [21.40, -4.2, -0.4, 'sit',       -1], // smoothly sits down AFTER tag on the spot
+      [23.65, -4.2, -0.4, 'sit',        1], // stays seated until B5 arrives from safe zone at 23.65
+      [24.05, -3.75, 0.40,'freewalk',   1, 1], // stands up smoothly into free walk (lower-front lane)
+      [26.15,  2.0,  0.6, 'freewalk',   1], // crosses HOME (x=0 at ~25.23) into Maroon's own half
+      [26.65,  2.2,  0.2, 'idle',      -1],
+      [27.55,  2.5, -1.6, 'idle',      -1],
+      [29.30, -4.5, -1.6, 'sprint',    -1, 1], // stays in lane y=-1.6 past T2/T3
+      [30.55,-10.65,-0.7, 'sprint',    -1, 1], // veers cleanly clear of cone (-3.5) -> enters left safe zone at 30.55 (Maroon 1/6)
+      [31.25,-11.7, -1.1, 'idle',       1],
+      [31.80,-11.7, -1.1, 'deflated',   1],
+      [35.00,-11.7, -1.1, 'deflated',   1]
     ],
-    // B2: active lower-mid Maroon player (well clear of B1 & B4!) -> sprints lane y=+6.5->+5.5 on YOSHI! (Maroon 3/6 at 20.40)
+    // B2: active lower-mid Maroon player -> stays well clear of T6's rescue -> sprints lane y=+6.5->+6.35 on YOSHI! (Maroon 2/6 at 30.90)
     B2: [
       [ 0.00,  3.1,  3.8, 'idle',      -1],
-      [ 6.50,  3.0,  3.6, 'defend',    -1],
-      [13.60,  2.8,  2.8, 'defend',    -1],
-      [17.05,  3.4,  6.5, 'idle',      -1],
-      [18.80, -3.4,  6.5, 'sprint',    -1, 1], // stays in lane y=+6.5 past T6 (+5.2 -> 1.3m clear!)
-      [20.40,-10.65, 6.35,'sprint',    -1, 1], // enters left safe zone cleanly clear of cones (+3.5 & +7.35) at 20.40 (Maroon 3/6)
-      [21.05,-12.5,  5.9, 'idle',       1],
-      [21.30,-12.5,  5.9, 'deflated',   1],
-      [24.50,-12.5,  5.9, 'deflated',   1]
+      [ 6.50,  3.0,  4.2, 'defend',    -1],
+      [13.20,  3.4,  4.8, 'defend',    -1], // stays clear (>=2.5m) of T6 saving T5
+      [18.10,  2.8,  2.8, 'defend',    -1],
+      [21.55,  3.4,  6.2, 'idle',      -1],
+      [27.55,  3.4,  6.5, 'idle',      -1],
+      [29.30, -3.4,  6.5, 'sprint',    -1, 1], // stays in lane y=+6.5 past T6 (+5.2 -> 1.3m clear!)
+      [30.90,-10.65, 6.35,'sprint',    -1, 1], // enters left safe zone cleanly clear of cones (+3.5 & +7.35) at 30.90 (Maroon 2/6)
+      [31.55,-12.5,  5.9, 'idle',       1],
+      [31.80,-12.5,  5.9, 'deflated',   1],
+      [35.00,-12.5,  5.9, 'deflated',   1]
     ],
-    // B3: HERO TAGGER — tags T2 with real hand touch at 5.20, respects free walk, nudges T2 back at 13.5, sprints lane y=-4.5 on YOSHI! (caught short at 21.05)
+    // B3: HERO TAGGER & SCENE B ("Can't tag!") — tags T2 at 5.20 -> approaches free-walking T2/T3 at 12.85, reaches, stops & pulls back (>=1.85m) -> nudges T2 back at 17.90 -> sprints lane y=-4.0 on YOSHI!
     B3: [
       [ 0.00,  5.6, -3.8, 'idle',      -1],
       [ 3.60,  5.4, -3.6, 'defend',    -1],
       [ 4.65,  5.2, -2.2, 'sprint',    -1, 1],
       [ 5.20,  4.95,-1.40,'reach',     -1], // TAGS T2 at 5.20 with real outstretched hand contact (0.76m)!
       [ 5.55,  5.5, -2.0, 'defend',    -1], // drops reach promptly and steps back cleanly
-      [ 6.10,  6.0, -2.8, 'defend',    -1],
-      [ 9.60,  6.1, -3.4, 'idle',      -1], // stays clear during T2/T3 free walk
-      [13.40,  4.4, -2.2, 'defend',    -1], // steps up as T2 re-crosses after free-walking home
-      [17.05,  5.6, -4.5, 'idle',      -1],
-      [21.05, -8.3, -4.5, 'sprint',    -1, 1], // continuous sprint lane y=-4.5; still outside -10.6 when Teal wins 6/6!
-      [21.55, -9.1, -4.5, 'deflated',   1],
-      [24.50, -9.1, -4.5, 'deflated',   1]
+      [ 6.10,  5.8, -3.2, 'defend',    -1],
+      [11.75,  5.2, -3.6, 'defend',    -1],
+      [12.30,  3.2, -3.7, 'sprint',    -1, 1], // steps toward free-walking T2/T3 pair while both are in Maroon half
+      [12.60,  2.4, -3.5, 'reach',     -1], // reaches toward protected pair, stops short (>=1.8m!) -> "Can't tag!"
+      [13.15,  3.4, -4.1, 'defend',    -1], // pulls back cleanly without touching!
+      [14.40,  5.2, -3.5, 'defend',    -1],
+      [17.90,  4.4, -2.2, 'defend',    -1], // steps up as T2 re-crosses after free-walking home
+      [21.55,  5.6, -4.0, 'idle',      -1],
+      [27.55,  5.6, -4.0, 'idle',      -1],
+      [31.55, -8.3, -4.0, 'sprint',    -1, 1], // continuous sprint lane y=-4.0; still outside -10.6 when Teal wins 6/6!
+      [32.05, -9.1, -4.0, 'deflated',   1],
+      [35.00, -9.1, -4.0, 'deflated',   1]
     ],
-    // B4: defends lower Maroon half (reaches LEFT toward approaching T4 with >=2.0m gap, stays x<=+7.1), sprints lane y=+3.8 on YOSHI! (caught short at 21.05)
+    // B4: defends lower Maroon half (reaches LEFT toward approaching T4 with >=2.0m gap), sprints lane y=+3.8 on YOSHI! (caught short at 31.55)
     B4: [
       [ 0.00,  6.2,  3.5, 'idle',      -1],
       [ 6.00,  6.0,  3.5, 'defend',    -1],
-      [12.60,  5.8,  3.4, 'defend',    -1],
-      [13.40,  6.8,  3.7, 'reach',     -1], // short reach LEFT toward T4 (still left/below at >=2.0m gap!), respects +7.6 line
-      [13.75,  7.0,  3.7, 'defend',    -1], // drops arm cleanly as T4 sweeps past below
-      [14.80,  6.3,  3.7, 'defend',    -1],
-      [17.05,  6.2,  3.8, 'idle',      -1],
-      [21.05, -7.6,  3.8, 'sprint',    -1, 1], // continuous sprint lane y=+3.8; still short when Teal wins at 21.05
-      [21.55, -8.4,  3.8, 'deflated',   1],
-      [24.50, -8.4,  3.8, 'deflated',   1]
+      [17.10,  5.8,  3.4, 'defend',    -1],
+      [17.90,  6.8,  3.7, 'reach',     -1], // short reach LEFT toward T4 (still left/below at >=2.0m gap!)
+      [18.25,  7.0,  3.7, 'defend',    -1], // drops arm cleanly as T4 sweeps past below
+      [19.30,  6.3,  3.7, 'defend',    -1],
+      [27.55,  6.2,  3.8, 'idle',      -1],
+      [31.55, -7.6,  3.8, 'sprint',    -1, 1], // continuous sprint lane y=+3.8; still short when Teal wins at 31.55
+      [32.05, -8.4,  3.8, 'deflated',   1],
+      [35.00, -8.4,  3.8, 'deflated',   1]
     ],
-    // B5: HERO MAROON SPRINTER — starts clear of T2/T3 badges at (3.2,-5.6), dodges cleanly past T1 along y=-6.0 (>=2.0m gap) into Maroon's safe zone at 14.85!
+    // B5: HERO SAFE-ZONE RESCUER — reaches Maroon safe zone at 19.35 (Maroon 1/6) -> LEAVES safe zone (~22.24, score drops 1->0) to dodge T1 & save sitting B1 at 23.65 -> free walks HOME -> starts again from Maroon half on YOSHI! (Maroon 3/6 at 31.10)
     B5: [
       [ 0.00,  3.2, -5.6, 'idle',      -1],
-      [ 6.50,  3.3, -5.7, 'idle',      -1],
-      [12.90,  2.4, -5.7, 'idle',      -1],
-      [13.95, -4.2, -6.2, 'sprint',    -1, 1], // smooth ~6.8m/s sprint well above T1 (T1 stays y>=-3.8 -> >=1.8m gap!)
-      [14.85,-10.65,-4.7, 'sprint',    -1, 1], // crosses left orange line cleanly between cones -7.35 & -3.5 -> Maroon 1/6 SAFE!
-      [15.60,-12.6, -5.0, 'idle',       1],
-      [21.10,-12.6, -5.0, 'idle',       1],
-      [21.30,-12.6, -5.0, 'deflated',   1],
-      [24.50,-12.6, -5.0, 'deflated',   1]
+      [ 6.50,  5.0, -5.7, 'idle',      -1], // clear of B3's "Can't tag!" badge at 12.75
+      [17.40,  4.0, -5.7, 'idle',      -1],
+      [18.45, -4.2, -6.2, 'sprint',    -1, 1], // smooth ~6.8m/s sprint well above T1 (T1 stays y>=-3.8 -> >=1.8m gap!)
+      [19.35,-10.65,-4.7, 'sprint',    -1, 1], // crosses left orange line cleanly between cones -7.35 & -3.5 -> Maroon 1/6 SAFE!
+      [20.10,-12.6, -5.0, 'idle',       1],
+      [21.45,-12.4, -5.1, 'idle',       1], // sees B1 tagged & sitting -> sacrifices safe spot!
+      [22.15,-10.55,-5.5, 'sprint',     1, 1], // LEAVES Maroon safe zone cleanly between cones -> Maroon drops 1/6 -> 0/6!
+      [22.90, -5.4, -5.5, 'sprint',     1, 1], // sweeps wide above T1 (-7.2, -3.1 -> >=2.0m gap!)
+      [23.65, -5.00,-0.55,'save',       1], // SAVED! side-by-side touch on sitting B1 (-4.2, -0.4) cleanly (0.81m)
+      [24.05, -4.55,-1.25,'freewalk',   1, 1], // staggered upper-trailing lane so both halos & heads stay 100% clear
+      [26.15,  1.1, -1.4, 'freewalk',   1], // crosses HOME (x=0 at ~25.49) into Maroon's own half
+      [26.75,  2.0, -3.2, 'idle',      -1],
+      [27.55,  2.0, -6.5, 'idle',      -1], // starts again from own half on YOSHI!
+      [31.10,-10.65,-5.4, 'sprint',    -1, 1], // sprints back into Maroon safe zone cleanly between cones (Maroon 3/6)
+      [31.70,-12.5, -5.4, 'deflated',   1],
+      [35.00,-12.5, -5.4, 'deflated',   1]
     ],
-    // B6: mid-back defender (clear of B4!) -> sprints lane y=+1.0 on YOSHI! into left safe zone (Maroon 4/6 at 20.85)
+    // B6: mid-back defender (clear of B4!) -> sprints lane y=+1.0 on YOSHI! into left safe zone (Maroon 4/6 at 31.35)
     B6: [
       [ 0.00,  6.6,  0.2, 'idle',      -1],
       [ 6.50,  6.6,  0.3, 'defend',    -1],
-      [13.50,  6.6,  0.2, 'defend',    -1],
-      [17.05,  5.4,  1.0, 'idle',      -1],
-      [20.85,-10.65, 1.0, 'sprint',    -1, 1], // continuous sprint lane y=+1.0 -> enters left safe zone at 20.85 (Maroon 4/6)
-      [21.40,-12.6,  1.0, 'deflated',   1],
-      [24.50,-12.6,  1.0, 'deflated',   1]
+      [18.00,  6.6,  0.2, 'defend',    -1],
+      [26.10,  5.8,  1.0, 'defend',    -1],
+      [27.55,  5.4,  1.0, 'idle',      -1],
+      [31.35,-10.65, 1.0, 'sprint',    -1, 1], // continuous sprint lane y=+1.0 -> enters left safe zone at 31.35 (Maroon 4/6)
+      [31.90,-12.6,  1.0, 'deflated',   1],
+      [35.00,-12.6,  1.0, 'deflated',   1]
     ]
   };
 
@@ -297,6 +356,127 @@ window.YoshiSahne = (() => {
     CUM_DIST[id] = arr;
   }
 
+  // Precomputed smoothed screen-space view yaw (pure function of t; front at idle start,
+  // follows velocity while running, holds last view on stop, defenders face nearest runner).
+  // Convention: 0 = right, +PI/2 = front (toward camera), +-PI = left, -PI/2 = back (away).
+  const VIEW_HZ = 60;
+  const VIEW_N = Math.ceil(DURATION * VIEW_HZ) + 1;
+  const VIEW_TABLE = {};
+  {
+    const ids = Object.keys(TRACKS);
+    const posVelAt = (id, ti) => {
+      const keys = TRACKS[id], tans = TRACK_TANGENTS[id];
+      if (ti <= keys[0][0]) return [keys[0][1], keys[0][2], 0, 0, keys[0][3], keys[0][3], 0, keys[0][4]];
+      const last = keys[keys.length - 1];
+      if (ti >= last[0]) return [last[1], last[2], 0, 0, last[3], last[3], 1, last[4]];
+      let seg = 0;
+      for (let i = 0; i < keys.length - 1; i++) {
+        if (ti >= keys[i][0] && ti <= keys[i + 1][0]) { seg = i; break; }
+      }
+      const k0 = keys[seg], k1 = keys[seg + 1], sd = k1[0] - k0[0];
+      const u = clamp((ti - k0[0]) / sd, 0, 1), u2 = u * u, u3 = u2 * u;
+      const m0 = tans[seg], m1 = tans[seg + 1];
+      const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+      const dh00 = 6 * u2 - 6 * u, dh10 = 3 * u2 - 4 * u + 1, dh01 = -dh00, dh11 = 3 * u2 - 2 * u;
+      const x = h00 * k0[1] + h10 * m0[0] * sd + h01 * k1[1] + h11 * m1[0] * sd;
+      const y = h00 * k0[2] + h10 * m0[1] * sd + h01 * k1[2] + h11 * m1[1] * sd;
+      const vx = (dh00 * k0[1] + dh01 * k1[1]) / sd + dh10 * m0[0] + dh11 * m1[0];
+      const vy = (dh00 * k0[2] + dh01 * k1[2]) / sd + dh10 * m0[1] + dh11 * m1[1];
+      let pb;
+      if (k1[3] === 'sprint' && k0[3] !== 'sprint') pb = smoothstep((u - 0.01) / 0.14);
+      else if (k0[3] === 'sprint' && k1[3] !== 'sprint') pb = smoothstep((u - 0.68) / 0.30);
+      else if (k1[3] === 'sit' && k0[3] !== 'sit') pb = smoothstep(u / 0.92);
+      else if (k0[3] === 'sit' && k1[3] !== 'sit') pb = smoothstep((u - 0.05) / 0.78);
+      else if (k1[3] === 'reach' && k0[3] !== 'reach') pb = smoothstep((u - 0.58) / 0.36);
+      else if (k0[3] === 'reach' && k1[3] !== 'reach') pb = smoothstep((u - 0.05) / 0.42);
+      else pb = smoothstep((u - 0.42) / 0.44);
+      return [x, y, vx, vy, k0[3], k1[3], pb, u > 0.5 ? k1[4] : k0[4]];
+    };
+    const dt = 1 / VIEW_HZ, maxStep = 5.4 * dt;
+    const curYaw = {};
+    for (const id of ids) {
+      VIEW_TABLE[id] = new Float32Array(VIEW_N * 2);
+      curYaw[id] = Math.PI * 0.5; // start pure FRONT so idle standing is pixel-identical to v5
+    }
+    const snap = {};
+    for (let i = 0; i < VIEW_N; i++) {
+      const ti = i * dt;
+      for (const id of ids) snap[id] = posVelAt(id, ti);
+      for (const id of ids) {
+        const [x, y, vx, vy, p0, p1, pb, fSign] = snap[id];
+        const wPose = (name) => (p0 === name ? 1 - pb : 0) + (p1 === name ? pb : 0);
+        const wDef = wPose('defend'), wReach = wPose('reach'), wSave = wPose('save');
+        const wSit = wPose('sit'), wCel = wPose('celebrate'), wDefl = wPose('deflated');
+        const vxs = (vx * COS_A - vy * SIN_A) * SCALE_X;
+        const vys = (vx * SIN_A + vy * COS_A) * SCALE_Y;
+        const spd = Math.hypot(vxs, vys);
+
+        let tgt = curYaw[id], weight = 0;
+        if (wCel > 0.25 || wDefl > 0.25) {
+          tgt = Math.PI * 0.5;
+          weight = Math.max(wCel, wDefl);
+        } else if (wSit > 0.20) {
+          tgt = Math.PI * 0.5;
+          weight = wSit;
+        } else if (wSave > 0.15) {
+          const tgtP = id === 'T3' ? snap.T2 : id === 'T6' ? snap.T5 : snap.B1;
+          const dx = (tgtP[0] - x) * COS_A - (tgtP[1] - y) * SIN_A;
+          const dy = (tgtP[0] - x) * SIN_A + (tgtP[1] - y) * COS_A;
+          tgt = Math.atan2(dy * SCALE_Y, dx * SCALE_X);
+          weight = 1;
+        } else {
+          // Defenders face the nearest opponent runner when one is approaching/close
+          let tracked = false;
+          if (wReach > 0.10 || wDef > 0.35) {
+            const isTq = id[0] === 'T';
+            let bestD = wReach > 0.10 ? 12.0 : 5.6, best = null;
+            for (const oid of ids) {
+              if ((oid[0] === 'T') === isTq) continue;
+              const o = snap[oid];
+              if (wReach <= 0.10 && (isTq ? o[0] > 0.8 : o[0] < -0.8)) continue;
+              const dd = Math.hypot(o[0] - x, o[1] - y);
+              if (dd < bestD) { bestD = dd; best = o; }
+            }
+            if (best) {
+              const dx = (best[0] - x) * COS_A - (best[1] - y) * SIN_A;
+              const dy = (best[0] - x) * SIN_A + (best[1] - y) * COS_A;
+              tgt = Math.atan2(dy * SCALE_Y, dx * SCALE_X);
+              weight = Math.max(wReach, wDef * smoothstep((5.8 - bestD) / 1.4));
+              tracked = weight > 0.05;
+            }
+          }
+          if (!tracked) {
+            const wVel = smoothstep((spd - 14) / 22);
+            if (wVel > 0) {
+              tgt = Math.atan2(vys, vxs);
+              weight = wVel;
+            }
+          }
+        }
+        if (weight > 0) {
+          let d = Math.atan2(Math.sin(tgt - curYaw[id]), Math.cos(tgt - curYaw[id]));
+          if (Math.abs(d) > 2.25 && Math.sin(tgt) > -0.55) {
+            d = Math.cos(curYaw[id]) >= 0 ? Math.abs(d) : -Math.abs(d);
+          }
+          curYaw[id] += clamp(d * weight * (1 - Math.exp(-dt * 12)), -maxStep, maxStep);
+        }
+        VIEW_TABLE[id][i * 2] = Math.cos(curYaw[id]);
+        VIEW_TABLE[id][i * 2 + 1] = Math.sin(curYaw[id]);
+      }
+    }
+  }
+  function evalViewDir(id, t) {
+    if (typeof window.YOSHI_TEST_YAW === 'number') {
+      return { cx: Math.cos(window.YOSHI_TEST_YAW), sy: Math.sin(window.YOSHI_TEST_YAW) };
+    }
+    const buf = VIEW_TABLE[id], f = clamp(t * VIEW_HZ, 0, VIEW_N - 1);
+    const i0 = Math.floor(f), i1 = Math.min(i0 + 1, VIEW_N - 1), a = f - i0;
+    const cx = lerp(buf[i0 * 2], buf[i1 * 2], a);
+    const sy = lerp(buf[i0 * 2 + 1], buf[i1 * 2 + 1], a);
+    const len = Math.hypot(cx, sy) || 1;
+    return { cx: cx / len, sy: sy / len };
+  }
+
   // Deterministic confetti seeds (identical to Castleball)
   const CONFETTI_SEEDS = [];
   for (let i = 0; i < 68; i++) {
@@ -334,11 +514,16 @@ window.YoshiSahne = (() => {
   // 2. DRAMATIC TIME RATE (pure function of t)
   function getDramaticRate(t) {
     const peaks = [
-      { c: OLAY.tagT2,  w: 0.45, dip: 0.30 }, // T2 tagged -> sits
-      { c: OLAY.saveT2, w: 0.45, dip: 0.28 }, // T3 saves T2
-      { c: OLAY.safeTq, w: 0.42, dip: 0.22 }, // T4 reaches safe zone
-      { c: OLAY.yoshi,  w: 0.52, dip: 0.32 }, // Teacher shouts YOSHI!
-      { c: OLAY.win,    w: 0.55, dip: 0.34 }  // Teal gets 6/6 and wins!
+      { c: OLAY.tagT2,   w: 0.45, dip: 0.30 }, // T2 tagged -> sits
+      { c: OLAY.tagT5,   w: 0.48, dip: 0.30 }, // T5 failed rescue -> tagged & sits too!
+      { c: OLAY.saveT2,  w: 0.45, dip: 0.26 }, // T3 saves T2
+      { c: OLAY.cantTag, w: 0.45, dip: 0.22 }, // B3 tries to tag free-walk pair -> "Can't tag!"
+      { c: OLAY.saveT5,  w: 0.45, dip: 0.24 }, // T6 saves T5
+      { c: OLAY.safeTq,  w: 0.42, dip: 0.22 }, // T4 reaches safe zone
+      { c: OLAY.tagB1,   w: 0.45, dip: 0.26 }, // B1 tagged in Teal half -> sits
+      { c: OLAY.saveB1,  w: 0.45, dip: 0.26 }, // B5 leaves safe zone to save B1
+      { c: OLAY.yoshi,   w: 0.52, dip: 0.32 }, // Teacher shouts YOSHI!
+      { c: OLAY.win,     w: 0.55, dip: 0.34 }  // Teal gets 6/6 and wins!
     ];
     let rate = 1.0;
     for (let i = 0; i < peaks.length; i++) {
@@ -457,17 +642,29 @@ window.YoshiSahne = (() => {
     const rawRunAmp = clamp(screenSpeedS / 2.75, 0, 0.84);
     const runAmp = rawRunAmp * (1 - sitFactor);
 
-    // Smooth white free-walk protective halo: starts on rescue, fades right as each player crosses HOME (x <= 0)!
+    // Smooth white free-walk protective halo: starts on rescue, fades right as each player crosses HOME!
     let freeHalo = 0;
-    if ((meta.id === 'T2' || meta.id === 'T3') && t >= OLAY.saveT2 && t <= 11.20) {
+    if ((meta.id === 'T2' || meta.id === 'T3') && t >= OLAY.saveT2 && t <= OLAY.freeT2End + 0.25) {
       const fin = smoothstep((t - OLAY.saveT2) / 0.24);
-      // Fade out cleanly across x in [0.15 -> -0.75] (right as they step into Teal's own half)
       const homeFade = smoothstep((x + 0.75) / 0.90);
-      const timeFade = 1 - smoothstep((t - 10.95) / 0.24);
+      const timeFade = 1 - smoothstep((t - OLAY.freeT2End) / 0.24);
       freeHalo = fin * Math.min(homeFade, timeFade);
+    }
+    if ((meta.id === 'T5' || meta.id === 'T6') && t >= OLAY.saveT5 && t <= OLAY.freeT5End + 0.25) {
+      const fin = smoothstep((t - OLAY.saveT5) / 0.24);
+      const homeFade = smoothstep((x + 0.75) / 0.90);
+      const timeFade = 1 - smoothstep((t - OLAY.freeT5End) / 0.24);
+      freeHalo = Math.max(freeHalo, fin * Math.min(homeFade, timeFade));
+    }
+    if ((meta.id === 'B1' || meta.id === 'B5') && t >= OLAY.saveB1 && t <= OLAY.freeBdEnd + 0.25) {
+      const fin = smoothstep((t - OLAY.saveB1) / 0.24);
+      const homeFade = smoothstep((0.75 - x) / 0.90);
+      const timeFade = 1 - smoothstep((t - OLAY.freeBdEnd) / 0.24);
+      freeHalo = Math.max(freeHalo, fin * Math.min(homeFade, timeFade));
     }
 
     const inSafeZone = meta.team === 'tq' ? x >= ZONE_X : x <= -ZONE_X;
+    const vd = evalViewDir(meta.id, t);
 
     return {
       id: meta.id,
@@ -493,7 +690,9 @@ window.YoshiSahne = (() => {
         smoothFacing,
         jumpZ: smoothJumpZ,
         runAmp,
-        vxScreen
+        vxScreen,
+        viewCx: vd.cx,
+        viewSy: vd.sy
       },
       t
     };
@@ -502,10 +701,10 @@ window.YoshiSahne = (() => {
   function evalTeacher(t, focusX) {
     // Adult PE teacher standing outside far sideline aligned with center line (x = 0, y = -8.15)
     const startWhis = t >= OLAY.startWhis && t <= 1.65;
-    const yoshiCall = t >= OLAY.yoshi && t <= 18.75;
+    const yoshiCall = t >= OLAY.yoshi && t <= OLAY.yoshi + 1.75;
     const winWhis   = t >= OLAY.win;
-    const whistling = startWhis || (t >= OLAY.yoshi && t <= 17.45) || winWhis;
-    const shouting  = t > 17.45 && t <= 18.75;
+    const whistling = startWhis || (t >= OLAY.yoshi && t <= OLAY.yoshi + 0.45) || winWhis;
+    const shouting  = t > OLAY.yoshi + 0.45 && t <= OLAY.yoshi + 1.75;
     const lookDir   = clamp(focusX / 9.0, -1, 1);
     const wave      = Math.sin(t * 2.2) * 0.5 + Math.sin(t * 1.1 + 0.8) * 0.5;
     return {
@@ -532,9 +731,9 @@ window.YoshiSahne = (() => {
       };
     }
 
-    // 1. Tagged! (T2 tagged by B3 -> sits on the spot; slight right offset keeps B5's head 100% clear)
-    if (t >= OLAY.tagT2 && t <= 7.00) {
-      const p = popAlphaScale(OLAY.tagT2, 7.00);
+    // 1. Tagged! (T2 tagged by B3 -> sits on the spot)
+    if (t >= OLAY.tagT2 && t <= 6.95) {
+      const p = popAlphaScale(OLAY.tagT2, 6.95);
       const t2 = players.T2;
       return {
         text: T('ebelendiB'),
@@ -548,9 +747,25 @@ window.YoshiSahne = (() => {
         scale: p.scale
       };
     }
-    // 2. Saved! (T3 reaches sitting T2 — concise window so Free walk takes over while still in Maroon half)
-    if (t >= OLAY.saveT2 && t <= 9.80) {
-      const p = popAlphaScale(OLAY.saveT2, 9.80);
+    // 2a. Failed rescue -> Tagged! (T5 tagged by B1 before reaching T2 -> sits too!)
+    if (t >= OLAY.tagT5 && t <= 9.85) {
+      const p = popAlphaScale(OLAY.tagT5, 9.85);
+      const t5 = players.T5;
+      return {
+        text: T('ebelendiB'),
+        stil: 'tag',
+        mode: 'world',
+        wx: t5.x - 0.15,
+        wy: t5.y,
+        wz: 2.05,
+        accent: '#D2553A',
+        alpha: p.alpha,
+        scale: p.scale
+      };
+    }
+    // 2b. Saved! (T3 reaches sitting T2)
+    if (t >= OLAY.saveT2 && t <= 11.98) {
+      const p = popAlphaScale(OLAY.saveT2, 11.98);
       const t2 = players.T2;
       return {
         text: T('kurtardi'),
@@ -564,25 +779,73 @@ window.YoshiSahne = (() => {
         scale: p.scale
       };
     }
-    // 3. Free walk (active while returning across Maroon half, ends right as both cross HOME into Teal half)
-    if (t >= 9.85 && t <= 10.95) {
-      const p = popAlphaScale(9.85, 10.95);
+    // 2c. Free walk (T2 & T3 returning home across Maroon half)
+    if (t >= 12.00 && t <= 12.52) {
+      const p = popAlphaScale(12.00, 12.52);
       const t2 = players.T2, t3 = players.T3;
       return {
         text: T('serbestB'),
         stil: 'free',
         mode: 'world',
-        wx: (t2.x + t3.x) * 0.5 - 1.35,
-        wy: Math.min(t2.y, t3.y) - 0.15,
-        wz: 2.40,
+        wx: (t2.x + t3.x) * 0.5 - 1.15,
+        wy: Math.min(t2.y, t3.y) - 0.10,
+        wz: 2.45,
         accent: '#0B9E9E',
         alpha: p.alpha,
         scale: p.scale
       };
     }
-    // 4. Safe! (T4 dodges through into Teal's safe zone)
-    if (t >= OLAY.safeTq && t <= 15.85) {
-      const p = popAlphaScale(OLAY.safeTq, 15.85);
+    // 2d. Can't tag! (B3 approaches & reaches toward protected T2/T3 pair, stops & pulls back)
+    if (t >= OLAY.cantTag && t <= OLAY.freeT2End) {
+      const p = popAlphaScale(OLAY.cantTag, OLAY.freeT2End);
+      const b3 = players.B3;
+      return {
+        text: T('ebelenemezB'),
+        stil: 'free',
+        mode: 'world',
+        wx: b3.x - 0.20,
+        wy: b3.y - 0.10,
+        wz: 2.20,
+        accent: COLORS.tq,
+        alpha: p.alpha,
+        scale: p.scale
+      };
+    }
+    // 2e. Saved! (T6 reaches sitting T5)
+    if (t >= OLAY.saveT5 && t <= 14.85) {
+      const p = popAlphaScale(OLAY.saveT5, 14.85);
+      const t5 = players.T5, t6 = players.T6;
+      return {
+        text: T('kurtardi'),
+        stil: 'catch',
+        mode: 'world',
+        wx: (t5.x + t6.x) * 0.5 + 0.45,
+        wy: (t5.y + t6.y) * 0.5 - 0.15,
+        wz: 2.15,
+        accent: COLORS.tq,
+        alpha: p.alpha,
+        scale: p.scale
+      };
+    }
+    // 2f. Free walk (T5 & T6 returning home across Maroon half)
+    if (t >= 14.90 && t <= OLAY.freeT5End) {
+      const p = popAlphaScale(14.90, OLAY.freeT5End);
+      const t5 = players.T5, t6 = players.T6;
+      return {
+        text: T('serbestB'),
+        stil: 'free',
+        mode: 'world',
+        wx: (t5.x + t6.x) * 0.5 - 0.85,
+        wy: Math.min(t5.y, t6.y) - 0.10,
+        wz: 2.45,
+        accent: '#0B9E9E',
+        alpha: p.alpha,
+        scale: p.scale
+      };
+    }
+    // 4a. Safe! (T4 dodges through into Teal's safe zone)
+    if (t >= OLAY.safeTq && t <= 19.60) {
+      const p = popAlphaScale(OLAY.safeTq, 19.60);
       const t4 = players.T4;
       return {
         text: T('guvende'),
@@ -596,9 +859,73 @@ window.YoshiSahne = (() => {
         scale: p.scale
       };
     }
+    // 4b. Safe! (B5 dodges through into Maroon's safe zone)
+    if (t >= 19.62 && t <= 20.65) {
+      const p = popAlphaScale(19.62, 20.65);
+      const b5 = players.B5;
+      return {
+        text: T('guvende'),
+        stil: 'freeBig',
+        mode: 'world',
+        wx: b5.x + 0.45,
+        wy: b5.y,
+        wz: 2.15,
+        accent: COLORS.bd,
+        alpha: p.alpha,
+        scale: p.scale
+      };
+    }
+    // 4c. Tagged! (B1 crosses into Teal half, tagged by T5 -> sits on the spot)
+    if (t >= OLAY.tagB1 && t <= 22.75) {
+      const p = popAlphaScale(OLAY.tagB1, 22.75);
+      const b1 = players.B1;
+      return {
+        text: T('ebelendiB'),
+        stil: 'tag',
+        mode: 'world',
+        wx: b1.x - 0.25,
+        wy: b1.y,
+        wz: 2.05,
+        accent: '#D2553A',
+        alpha: p.alpha,
+        scale: p.scale
+      };
+    }
+    // 4d. Saved! (B5 leaves Maroon's safe zone to save sitting B1)
+    if (t >= OLAY.saveB1 && t <= 24.45) {
+      const p = popAlphaScale(OLAY.saveB1, 24.45);
+      const b1 = players.B1, b5 = players.B5;
+      return {
+        text: T('kurtardi'),
+        stil: 'catch',
+        mode: 'world',
+        wx: (b1.x + b5.x) * 0.5 + 0.55,
+        wy: (b1.y + b5.y) * 0.5 + 0.15,
+        wz: 2.15,
+        accent: COLORS.bd,
+        alpha: p.alpha,
+        scale: p.scale
+      };
+    }
+    // 4e. Free walk (B1 & B5 return home across center line into Maroon's own half)
+    if (t >= 24.50 && t <= OLAY.freeBdEnd) {
+      const p = popAlphaScale(24.50, OLAY.freeBdEnd);
+      const b1 = players.B1, b5 = players.B5;
+      return {
+        text: T('serbestB'),
+        stil: 'free',
+        mode: 'world',
+        wx: (b1.x + b5.x) * 0.5 + 0.25,
+        wy: Math.max(b1.y, b5.y) + 0.45,
+        wz: 2.75,
+        accent: COLORS.bd,
+        alpha: p.alpha,
+        scale: p.scale
+      };
+    }
     // 5. Big orange YOSHI! shout near the teacher (positioned cleanly above teacher's head so face stays 100% clear)
-    if (t >= OLAY.yoshi && t <= 19.25) {
-      const p = popAlphaScale(OLAY.yoshi, 19.25);
+    if (t >= OLAY.yoshi && t <= OLAY.yoshi + 2.25) {
+      const p = popAlphaScale(OLAY.yoshi, OLAY.yoshi + 2.25);
       return {
         text: T('yoshi'),
         stil: 'gold',
@@ -640,38 +967,61 @@ window.YoshiSahne = (() => {
   // Smooth C1-continuous action focus point in world coordinates (zero jumps across 0..DURATION)
   function evalFocus(t, pm) {
     const t2x = pm.T2.x, t2y = pm.T2.y;
+    const t5x = pm.T5.x, t5y = pm.T5.y;
     const mx = (pm.T2.x + pm.T3.x) * 0.5;
     const my = (pm.T2.y + pm.T3.y) * 0.5;
+    const m5x = (pm.T5.x + pm.T6.x) * 0.5;
+    const m5y = (pm.T5.y + pm.T6.y) * 0.5;
     const safeX = pm.T4.x * 0.72, safeY = pm.T4.y * 0.48;
+    const bmx = (pm.B1.x + pm.B5.x) * 0.5;
+    const bmy = (pm.B1.y + pm.B5.y) * 0.5;
 
     if (t < 3.2) return { x: 0.0, y: 0.0 };
     if (t < 7.2) {
       const w = smoothstep((t - 3.2) / 1.0);
       return { x: lerp(0, t2x, w), y: lerp(0, t2y, w) };
     }
-    if (t < 8.1) {
-      const w = smoothstep((t - 7.2) / 0.9);
-      return { x: lerp(t2x, mx, w), y: lerp(t2y, my, w) };
+    if (t < 10.2) {
+      const w = smoothstep((t - 7.2) / 1.0);
+      return { x: lerp(t2x, (t2x + t5x) * 0.5, w), y: lerp(t2y, (t2y + t5y) * 0.5, w) };
     }
-    if (t < 12.6) {
+    if (t < 11.1) {
+      const w = smoothstep((t - 10.2) / 0.9);
+      return { x: lerp((t2x + t5x) * 0.5, mx, w), y: lerp((t2y + t5y) * 0.5, my, w) };
+    }
+    if (t < 13.7) {
       return { x: mx, y: my };
     }
-    if (t < 15.6) {
-      const w = smoothstep((t - 12.6) / 1.2);
-      return { x: lerp(mx, safeX, w), y: lerp(my, safeY, w) };
+    if (t < 14.6) {
+      const w = smoothstep((t - 13.7) / 0.9);
+      return { x: lerp(mx, m5x, w), y: lerp(my, m5y, w) };
     }
-    if (t < 17.0) {
-      const w = smoothstep((t - 15.6) / 1.1);
-      return { x: lerp(safeX, 0.0, w), y: lerp(safeY, -1.6, w) };
+    if (t < 17.1) {
+      return { x: m5x, y: m5y };
     }
-    if (t < 18.4) {
+    if (t < 19.7) {
+      const w = smoothstep((t - 17.1) / 1.2);
+      return { x: lerp(m5x, safeX, w), y: lerp(m5y, safeY, w) };
+    }
+    if (t < 20.9) {
+      const w = smoothstep((t - 19.7) / 1.2);
+      return { x: lerp(safeX, bmx * 0.72, w), y: lerp(safeY, bmy * 0.60, w) };
+    }
+    if (t < 26.3) {
+      return { x: bmx * 0.72, y: bmy * 0.60 };
+    }
+    if (t < 27.5) {
+      const w = smoothstep((t - 26.3) / 1.1);
+      return { x: lerp(bmx * 0.72, 0.0, w), y: lerp(bmy * 0.60, -1.6, w) };
+    }
+    if (t < 28.9) {
       return { x: 0.0, y: -1.6 };
     }
-    if (t < 21.1) {
-      const w = smoothstep((t - 18.4) / 2.2);
+    if (t < 31.6) {
+      const w = smoothstep((t - 28.9) / 2.2);
       return { x: lerp(0.0, 9.0, w), y: lerp(-1.6, 0.2, w) };
     }
-    const w = smoothstep((t - 21.1) / 1.2);
+    const w = smoothstep((t - 31.6) / 1.2);
     return { x: lerp(9.0, 6.2, w), y: lerp(0.2, 0.0, w) };
   }
 
@@ -712,6 +1062,9 @@ window.YoshiSahne = (() => {
     if (t >= OLAY.safeBd && t <= OLAY.safeBd + 1.5) {
       bdZoneGlow = Math.max(bdZoneGlow, Math.sin(clamp((t - OLAY.safeBd) / 1.5, 0, 1) * Math.PI));
     }
+    if (t >= 21.9 && t <= 22.9) {
+      bdZoneGlow = Math.max(bdZoneGlow, 0.75 * Math.sin(clamp((t - 21.9) / 1.0, 0, 1) * Math.PI));
+    }
     if (t >= OLAY.yoshi && t <= OLAY.win + 0.5) {
       const rushPulse = 0.55 + 0.45 * Math.sin((t - OLAY.yoshi) * 6.5);
       tqZoneGlow = Math.max(tqZoneGlow, rushPulse);
@@ -721,26 +1074,32 @@ window.YoshiSahne = (() => {
       tqZoneGlow = 1.0;
     }
 
-    // Highlight no-guarding lines subtly when defenders hold back at x=±7.6 during Rule 3
-    let noGuardGlow = 0;
-    if (t >= 13.0 && t <= 15.1) {
-      noGuardGlow = Math.sin(clamp((t - 13.0) / 2.1, 0, 1) * Math.PI);
-    }
-
     // Comic effects (tag bursts, rescue sparkles, safe-zone entry sparkles, YOSHI shout ring)
     const effects = [];
     const backEffects = [];
     if (t >= OLAY.tagT2 && t <= OLAY.tagT2 + 0.72) {
       effects.push({ type: 'tag', x: 4.58, y: -1.35, z: 0.78, prog: (t - OLAY.tagT2) / 0.72, color: '#D2553A' });
     }
+    if (t >= OLAY.tagT5 && t <= OLAY.tagT5 + 0.72) {
+      effects.push({ type: 'tag', x: 2.28, y: 0.95, z: 0.78, prog: (t - OLAY.tagT5) / 0.72, color: '#D2553A' });
+    }
     if (t >= OLAY.saveT2 && t <= OLAY.saveT2 + 0.78) {
       effects.push({ type: 'save', x: 3.78, y: -1.25, z: 0.72, prog: (t - OLAY.saveT2) / 0.78, color: COLORS.tq });
+    }
+    if (t >= OLAY.saveT5 && t <= OLAY.saveT5 + 0.78) {
+      effects.push({ type: 'save', x: 1.52, y: 1.02, z: 0.72, prog: (t - OLAY.saveT5) / 0.78, color: COLORS.tq });
     }
     if (t >= OLAY.safeTq && t <= OLAY.safeTq + 0.85) {
       effects.push({ type: 'save', x: 10.9, y: 5.7, z: 0.65, prog: (t - OLAY.safeTq) / 0.85, color: COLORS.tq });
     }
     if (t >= OLAY.safeBd && t <= OLAY.safeBd + 0.85) {
       effects.push({ type: 'save', x: -10.9, y: -5.8, z: 0.65, prog: (t - OLAY.safeBd) / 0.85, color: COLORS.bd });
+    }
+    if (t >= OLAY.tagB1 && t <= OLAY.tagB1 + 0.72) {
+      effects.push({ type: 'tag', x: -4.58, y: -0.42, z: 0.78, prog: (t - OLAY.tagB1) / 0.72, color: '#D2553A' });
+    }
+    if (t >= OLAY.saveB1 && t <= OLAY.saveB1 + 0.78) {
+      effects.push({ type: 'save', x: -4.60, y: -0.48, z: 0.72, prog: (t - OLAY.saveB1) / 0.78, color: COLORS.bd });
     }
     if (t >= OLAY.yoshi && t <= OLAY.yoshi + 0.95) {
       // Drawn behind teacher so teacher's face & hoodie stay 100% unobstructed
@@ -751,8 +1110,16 @@ window.YoshiSahne = (() => {
     let linkLine = null;
     if (t >= OLAY.tagT2 - 0.08 && t <= OLAY.tagT2 + 0.40) {
       linkLine = { a: playerMap.B3, b: playerMap.T2, color: '#D2553A' };
+    } else if (t >= OLAY.tagT5 - 0.08 && t <= OLAY.tagT5 + 0.40) {
+      linkLine = { a: playerMap.B1, b: playerMap.T5, color: '#D2553A' };
     } else if (t >= OLAY.saveT2 - 0.08 && t <= OLAY.saveT2 + 0.42) {
       linkLine = { a: playerMap.T3, b: playerMap.T2, color: COLORS.tq };
+    } else if (t >= OLAY.saveT5 - 0.08 && t <= OLAY.saveT5 + 0.42) {
+      linkLine = { a: playerMap.T6, b: playerMap.T5, color: COLORS.tq };
+    } else if (t >= OLAY.tagB1 - 0.08 && t <= OLAY.tagB1 + 0.40) {
+      linkLine = { a: playerMap.T5, b: playerMap.B1, color: '#D2553A' };
+    } else if (t >= OLAY.saveB1 - 0.08 && t <= OLAY.saveB1 + 0.42) {
+      linkLine = { a: playerMap.B5, b: playerMap.B1, color: COLORS.bd };
     }
 
     // Gentle camera tracking — keeps BOTH safe zones & teacher legible always (tightened pan in VIDEO_YAKIN so bottom-left maroon corner never clips)
@@ -814,7 +1181,6 @@ window.YoshiSahne = (() => {
       arrowAlpha,
       tqZoneGlow,
       bdZoneGlow,
-      noGuardGlow,
       // Video yakın kadraj hook'u (sitede kullanılmıyor): window.VIDEO_YAKIN = [büyütme, dikey kaydırma oranı]
       camera: {
         zoom: camZoom * (window.VIDEO_YAKIN ? window.VIDEO_YAKIN[0] : 1),
@@ -1127,7 +1493,7 @@ window.YoshiSahne = (() => {
 
     ctx.restore(); // end court parquet clip
 
-    // Court markings, safe-zone tape lines, 3 m no-guarding dashed lines, and Rule-0 arrows
+    // Court markings, safe-zone tape lines, and Rule-0 arrows
     drawCourtMarkings(state);
 
     // Site-only floor zone labels (hidden in VIDEO_KAPLAMA mode so Python draws clean video overlays)
@@ -1153,12 +1519,6 @@ window.YoshiSahne = (() => {
     // Center circle & bold center line
     strokeWorldArc(0, 0, 1.85, 0, Math.PI * 2, lineCol, 2.2, 36);
     strokeWorldPolyline([[0, -COURT_HY], [0, COURT_HY]], '#FFFFFF', 3.4);
-
-    // Subtle "no guarding" dashed lines (~3 m in front of each safe zone: x = -7.6 & +7.6)
-    const ngAlpha = 0.42 + 0.45 * state.noGuardGlow;
-    const ngWidth = 2.2 + 1.0 * state.noGuardGlow;
-    strokeWorldPolyline([[-NO_GUARD_X, -COURT_HY], [-NO_GUARD_X, COURT_HY]], `rgba(234, 88, 12, ${ngAlpha})`, ngWidth, false, [8, 7]);
-    strokeWorldPolyline([[ NO_GUARD_X, -COURT_HY], [ NO_GUARD_X, COURT_HY]], `rgba(234, 88, 12, ${ngAlpha})`, ngWidth, false, [8, 7]);
 
     // Bold orange tape lines marking both safe zones (x = -10.6 & +10.6)
     if (state.bdZoneGlow > 0.02) {
@@ -1527,6 +1887,273 @@ window.YoshiSahne = (() => {
     ctx.restore();
   }
 
+  // Additive SIDE-PROFILE & BACK-VIEW hair helpers (same Mushroom Ball shapes, sizes, palette & accessories)
+  function drawKidSideBackHair(hx, hy, hr, color, style, sway, outline, sideDir, acc, accColor) {
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.scale(sideDir, 1);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#261E1A';
+    ctx.lineWidth = Math.max(1.2, outline * 0.88);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const sw = -Math.abs(sway) * 0.9 - sway * sideDir * 0.35;
+
+    if (style === 'bob') {
+      ctx.lineWidth = outline;
+      ctx.beginPath();
+      ctx.moveTo(-hr * 0.12, -hr * 0.78);
+      ctx.bezierCurveTo(-hr * 1.12, -hr * 0.62, -hr * 1.32 + sw * 0.7, hr * 0.20, -hr * 1.12 + sw, hr * 0.98);
+      ctx.quadraticCurveTo(-hr * 0.66 + sw * 0.5, hr * 1.08, -hr * 0.24, hr * 0.84);
+      ctx.quadraticCurveTo(-hr * 0.06, hr * 0.36, -hr * 0.12, -hr * 0.78);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (style === 'buns') {
+      ctx.beginPath();
+      ctx.arc(-hr * 0.44, -hr * 0.90, hr * 0.32, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      if (acc === 'ties' && accColor) {
+        ctx.save();
+        ctx.translate(-hr * 0.34, -hr * 0.76);
+        ctx.rotate(-0.48);
+        ctx.beginPath(); ctx.ellipse(0, 0, hr * 0.32, hr * 0.18, 0, 0, Math.PI * 2);
+        ctx.fillStyle = accColor; ctx.fill();
+        ctx.lineWidth = Math.max(1.0, outline * 0.65); ctx.stroke();
+        ctx.restore();
+      }
+    } else if (style === 'puffs') {
+      ctx.beginPath();
+      ctx.arc(-hr * 0.48, -hr * 0.86, hr * 0.40, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      if (acc === 'ties' && accColor) {
+        ctx.save();
+        ctx.translate(-hr * 0.36, -hr * 0.72);
+        ctx.rotate(-0.46);
+        ctx.beginPath(); ctx.ellipse(0, 0, hr * 0.34, hr * 0.19, 0, 0, Math.PI * 2);
+        ctx.fillStyle = accColor; ctx.fill();
+        ctx.lineWidth = Math.max(1.0, outline * 0.65); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawKidSideHair(hx, hy, hr, color, style, outline, sideDir, acc, accColor) {
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.scale(sideDir, 1);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#261E1A';
+    ctx.lineWidth = Math.max(1.2, outline * 0.88);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const drawSideCap = (fringeLift = 0, napeY = 0.74) => {
+      ctx.beginPath();
+      ctx.moveTo(hr * 0.86, -hr * 0.34);
+      ctx.quadraticCurveTo(hr * 0.68, -hr * (0.96 + fringeLift), -hr * 0.05, -hr * 1.04);
+      ctx.bezierCurveTo(-hr * 0.82, -hr * 1.04, -hr * 1.12, -hr * 0.35, -hr * 0.96, hr * 0.34);
+      ctx.quadraticCurveTo(-hr * 0.82, hr * napeY, -hr * 0.46, hr * napeY);
+      ctx.quadraticCurveTo(-hr * 0.24, hr * 0.46, -hr * 0.26, hr * 0.16);
+      ctx.quadraticCurveTo(-hr * 0.24, -hr * 0.18, hr * 0.16, -hr * 0.34);
+      ctx.quadraticCurveTo(hr * 0.54, -hr * 0.42, hr * 0.86, -hr * 0.34);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    };
+
+    if (style === 'spiky') {
+      ctx.beginPath();
+      ctx.moveTo(hr * 0.84, -hr * 0.34);
+      ctx.lineTo(hr * 0.74, -hr * 0.88);
+      ctx.lineTo(hr * 0.32, -hr * 0.86);
+      ctx.lineTo(hr * 0.10, -hr * 1.28);
+      ctx.lineTo(-hr * 0.28, -hr * 0.94);
+      ctx.lineTo(-hr * 0.76, -hr * 1.14);
+      ctx.bezierCurveTo(-hr * 1.06, -hr * 0.68, -hr * 1.12, -hr * 0.08, -hr * 0.95, hr * 0.40);
+      ctx.quadraticCurveTo(-hr * 0.80, hr * 0.76, -hr * 0.46, hr * 0.74);
+      ctx.quadraticCurveTo(-hr * 0.24, hr * 0.44, -hr * 0.26, hr * 0.16);
+      ctx.quadraticCurveTo(-hr * 0.22, -hr * 0.22, hr * 0.18, -hr * 0.36);
+      ctx.quadraticCurveTo(hr * 0.56, -hr * 0.44, hr * 0.84, -hr * 0.34);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (style === 'curly') {
+      const curls = [
+        [ 0.46, -0.80, 0.38], [ 0.00, -0.96, 0.44], [-0.48, -0.86, 0.44],
+        [-0.84, -0.44, 0.42], [-0.86,  0.08, 0.39], [-0.64,  0.54, 0.35]
+      ];
+      ctx.fillStyle = '#261E1A';
+      for (let i = 0; i < curls.length; i++) {
+        ctx.beginPath();
+        ctx.arc(curls[i][0] * hr, curls[i][1] * hr, curls[i][2] * hr + ctx.lineWidth, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = color;
+      for (let i = 0; i < curls.length; i++) {
+        ctx.beginPath();
+        ctx.arc(curls[i][0] * hr, curls[i][1] * hr, curls[i][2] * hr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (style === 'buns') {
+      drawSideCap(0, 0.72);
+      ctx.beginPath();
+      ctx.arc(-hr * 0.86, -hr * 0.62, hr * 0.35, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      if (acc === 'ties' && accColor) {
+        ctx.save();
+        ctx.translate(-hr * 0.68, -hr * 0.52);
+        ctx.rotate(-0.62);
+        ctx.beginPath(); ctx.ellipse(0, 0, hr * 0.37, hr * 0.21, 0, 0, Math.PI * 2);
+        ctx.fillStyle = accColor; ctx.fill();
+        ctx.lineWidth = Math.max(1.0, outline * 0.65); ctx.strokeStyle = '#261E1A'; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-hr * 0.07, -hr * 0.05, hr * 0.13, hr * 0.06, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'; ctx.fill();
+        ctx.restore();
+      }
+    } else if (style === 'puffs') {
+      drawSideCap(0, 0.72);
+      ctx.beginPath();
+      ctx.arc(-hr * 0.90, -hr * 0.54, hr * 0.45, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      if (acc === 'ties' && accColor) {
+        ctx.save();
+        ctx.translate(-hr * 0.70, -hr * 0.46);
+        ctx.rotate(-0.56);
+        ctx.beginPath(); ctx.ellipse(0, 0, hr * 0.40, hr * 0.22, 0, 0, Math.PI * 2);
+        ctx.fillStyle = accColor; ctx.fill();
+        ctx.lineWidth = Math.max(1.0, outline * 0.65); ctx.strokeStyle = '#261E1A'; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-hr * 0.08, -hr * 0.05, hr * 0.14, hr * 0.065, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'; ctx.fill();
+        ctx.restore();
+      }
+    } else if (style === 'bob') {
+      ctx.beginPath();
+      ctx.moveTo(hr * 0.92, -hr * 0.24);
+      ctx.quadraticCurveTo(hr * 0.74, -hr * 1.00, -hr * 0.08, -hr * 1.06);
+      ctx.bezierCurveTo(-hr * 0.94, -hr * 1.02, -hr * 1.18, -hr * 0.16, -hr * 0.96, hr * 0.86);
+      ctx.quadraticCurveTo(-hr * 0.60, hr * 1.02, -hr * 0.28, hr * 0.72);
+      ctx.quadraticCurveTo(-hr * 0.22, hr * 0.20, -hr * 0.14, -hr * 0.18);
+      ctx.quadraticCurveTo(hr * 0.34, -hr * 0.38, hr * 0.92, -hr * 0.24);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      if (acc === 'headband' && accColor) {
+        const traceBand = () => {
+          ctx.beginPath();
+          ctx.moveTo(hr * 0.12, -hr * 0.96);
+          ctx.quadraticCurveTo(-hr * 0.26, -hr * 0.56, -hr * 0.24, hr * 0.08);
+        };
+        traceBand();
+        ctx.strokeStyle = '#261E1A';
+        ctx.lineWidth = hr * 0.34 + outline * 1.15;
+        ctx.stroke();
+        traceBand();
+        ctx.strokeStyle = accColor;
+        ctx.lineWidth = hr * 0.30;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(hr * 0.04, -hr * 0.84);
+        ctx.quadraticCurveTo(-hr * 0.16, -hr * 0.62, -hr * 0.21, -hr * 0.34);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+        ctx.lineWidth = Math.max(1.0, hr * 0.085);
+        ctx.stroke();
+      }
+    } else if (style === 'wavy') {
+      ctx.beginPath();
+      ctx.moveTo(hr * 0.94, -hr * 0.34);
+      ctx.quadraticCurveTo(hr * 1.12, -hr * 0.60, hr * 0.72, -hr * 0.88);
+      ctx.quadraticCurveTo(hr * 0.28, -hr * 1.06, -hr * 0.12, -hr * 1.04);
+      ctx.bezierCurveTo(-hr * 0.86, -hr * 1.02, -hr * 1.12, -hr * 0.34, -hr * 0.96, hr * 0.34);
+      ctx.quadraticCurveTo(-hr * 0.82, hr * 0.74, -hr * 0.46, hr * 0.74);
+      ctx.quadraticCurveTo(-hr * 0.24, hr * 0.46, -hr * 0.26, hr * 0.16);
+      ctx.quadraticCurveTo(-hr * 0.22, -hr * 0.20, hr * 0.20, -hr * 0.34);
+      ctx.quadraticCurveTo(hr * 0.60, -hr * 0.42, hr * 0.94, -hr * 0.34);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      drawSideCap(0, 0.74);
+    }
+    ctx.restore();
+  }
+
+  function drawKidBackViewHair(hx, hy, hr, color, style, outline, acc, accColor) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#261E1A';
+    ctx.lineWidth = outline;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const drawTie = (tx, ty, rot, rx, ry) => {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(rot);
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = accColor; ctx.fill();
+      ctx.lineWidth = Math.max(1.0, outline * 0.65); ctx.strokeStyle = '#261E1A'; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(-rx * 0.2, -ry * 0.22, rx * 0.35, ry * 0.3, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'; ctx.fill();
+      ctx.restore();
+    };
+
+    // Full hair-covered back of head (exact same Mushroom Ball circle + outline, zero front hairline seam)
+    if (style === 'spiky') {
+      ctx.beginPath();
+      ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.lineWidth = Math.max(1.2, outline * 0.88);
+      ctx.beginPath();
+      ctx.moveTo(hx - hr * 0.96, hy - hr * 0.24);
+      ctx.quadraticCurveTo(hx - hr * 0.94, hy - hr * 0.72, hx - hr * 0.75, hy - hr * 1.12);
+      ctx.lineTo(hx - hr * 0.28, hy - hr * 0.92);
+      ctx.lineTo(hx + hr * 0.05, hy - hr * 1.28);
+      ctx.lineTo(hx + hr * 0.35, hy - hr * 0.92);
+      ctx.lineTo(hx + hr * 0.72, hy - hr * 1.15);
+      ctx.quadraticCurveTo(hx + hr * 0.94, hy - hr * 0.72, hx + hr * 0.96, hy - hr * 0.24);
+      ctx.fill(); ctx.stroke();
+    } else if (style === 'buns' || style === 'puffs') {
+      const isPuff = style === 'puffs';
+      const bx = isPuff ? 0.78 : 0.72, by = isPuff ? 0.68 : 0.84, br = isPuff ? 0.45 : 0.35;
+      ctx.lineWidth = Math.max(1.2, outline * 0.88);
+      for (const side of [-1, 1]) {
+        ctx.beginPath(); ctx.arc(hx + side * hr * bx, hy - hr * by, hr * br, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.lineWidth = outline;
+      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (acc === 'ties' && accColor) {
+        for (const side of [-1, 1]) {
+          drawTie(hx + side * hr * (isPuff ? 0.62 : 0.60), hy - hr * (isPuff ? 0.58 : 0.72), side * (isPuff ? 0.92 : 0.78), hr * (isPuff ? 0.40 : 0.37), hr * (isPuff ? 0.22 : 0.21));
+        }
+      }
+    } else if (style === 'curly') {
+      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const curls = [
+        [-0.78, -0.44, 0.40], [-0.44, -0.84, 0.44], [0.04, -0.96, 0.46],
+        [ 0.50, -0.82, 0.43], [ 0.80, -0.42, 0.39], [-0.74, 0.12, 0.36], [0.74, 0.12, 0.36]
+      ];
+      const lw = Math.max(1.2, outline * 0.88);
+      ctx.fillStyle = '#261E1A';
+      for (let i = 0; i < curls.length; i++) {
+        ctx.beginPath(); ctx.arc(hx + curls[i][0] * hr, hy + curls[i][1] * hr, curls[i][2] * hr + lw, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = color;
+      for (let i = 0; i < curls.length; i++) {
+        ctx.beginPath(); ctx.arc(hx + curls[i][0] * hr, hy + curls[i][1] * hr, curls[i][2] * hr, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (style === 'bob' && acc === 'headband' && accColor) {
+        const hbY = hy - hr * 0.16, hbR = hr * 0.94, a0 = Math.PI * 1.14, a1 = Math.PI * 1.86;
+        ctx.beginPath(); ctx.arc(hx, hbY, hbR, a0, a1);
+        ctx.strokeStyle = '#261E1A'; ctx.lineWidth = hr * 0.34 + outline * 1.15; ctx.stroke();
+        ctx.beginPath(); ctx.arc(hx, hbY, hbR, a0, a1);
+        ctx.strokeStyle = accColor; ctx.lineWidth = hr * 0.30; ctx.stroke();
+        ctx.beginPath(); ctx.arc(hx, hbY, hbR + hr * 0.03, Math.PI * 1.28, Math.PI * 1.54);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)'; ctx.lineWidth = Math.max(1.0, hr * 0.085); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawPlayer(p) {
     const foot = proj(p.x, p.y, 0);
     const anim = p.anim;
@@ -1600,6 +2227,21 @@ window.YoshiSahne = (() => {
     const swing = Math.sin(p.walkPhase) * runAmp;
     const bob = Math.abs(Math.sin(p.walkPhase)) * runAmp * S * 0.065;
 
+    // Directional view weights from smoothed screen-space heading (0, +1 = pure FRONT at idle start)
+    const dirX = anim.viewCx != null ? anim.viewCx : 0;
+    const dirY = anim.viewSy != null ? anim.viewSy : 1;
+    const sideDir = dirX >= 0 ? 1 : -1;
+    const sitBlock = 1 - sit;
+    const backW = smoothstep((-dirY - 0.72) / 0.14) * sitBlock;
+    const sideW = smoothstep((Math.abs(dirX) - 0.24) / 0.34) * sitBlock * (1 - backW);
+    const moveBlend = smoothstep((runAmp - 0.05) / 0.14) * sitBlock;
+    const isPureFront = sideW < 0.001 && backW < 0.001 && moveBlend < 0.001;
+
+    const leanW = runAmp * sitBlock * moveBlend * (0.35 + 0.65 * w.sprint) * clamp(1 - 0.65 * w.defend - 0.85 * w.reach - 0.85 * w.save, 0, 1);
+    const leanRot = dirX * leanW * (0.20 + 0.10 * sideW);
+    const leanShiftX = dirX * leanW * S * (0.065 + 0.025 * sideW);
+    const leanShiftY = dirY * leanW * S * 0.035;
+
     const teamOff = p.team === 'bd' ? 2.1 : 0;
     const idleBreath = Math.sin(t * 3.4 + p.num * 1.3 + teamOff);
     const defendBounce = Math.sin(t * 5.2 + p.num * 1.15 + teamOff);
@@ -1609,18 +2251,26 @@ window.YoshiSahne = (() => {
     const shoulderY = hipY - lerp(S * 0.40, S * 0.36, sit);
     const headDrop = (w.deflated * 0.040 - w.celebrate * 0.015) * S;
     const headY = shoulderY - S * 0.24 + headDrop;
-    const bodyX = leanX;
+    const bodyX = leanX + leanShiftX;
 
     // 2. LEGS & SNEAKERS (100% continuous C1 transition from standing/running to cross-legged seated pose — zero pop!)
     {
       const standFactor = 1 - sit;
-      const stride = swing * S * 0.22 * standFactor;
-      const liftL = Math.max(0,  Math.cos(p.walkPhase)) * runAmp * S * 0.08 * standFactor;
-      const liftR = Math.max(0, -Math.cos(p.walkPhase)) * runAmp * S * 0.08 * standFactor;
+      const stride = swing * S * (0.22 + 0.11 * w.sprint * moveBlend) * standFactor;
+      const cosW = Math.cos(p.walkPhase);
+      const liftAmp = runAmp * S * (0.08 + 0.035 * moveBlend) * standFactor;
+      const liftL = Math.max(0, lerp(cosW, -cosW, moveBlend)) * liftAmp;
+      const liftR = Math.max(0, lerp(-cosW, cosW, moveBlend)) * liftAmp;
+      const latH = lerp(1.0, 0.18 + 0.82 * Math.abs(dirY), Math.max(sideW, moveBlend));
+      const latF = lerp(1.0, 0.14 + 0.86 * Math.abs(dirY), Math.max(sideW, moveBlend));
+      const strideDirX = lerp(1.0, dirX, moveBlend);
+      const strideDirY = dirY * 0.55 * moveBlend;
+      const depthSepY = dirX * S * 0.028 * Math.max(sideW, moveBlend) * standFactor;
       const legs = [
-        { side: -1, hx: bodyX - S * 0.08, fx: lerp(bodyX - S * 0.09 - stride, bodyX - S * 0.24, sit), fy: lerp(-liftL - S * 0.05, -S * 0.05, sit) },
-        { side:  1, hx: bodyX + S * 0.08, fx: lerp(bodyX + S * 0.09 + stride, bodyX + S * 0.24, sit), fy: lerp(-liftR - S * 0.05, -S * 0.05, sit) }
+        { side: -1, lift: liftL, hx: bodyX - S * 0.08 * latH, fx: lerp(bodyX - S * 0.09 * latF - stride * strideDirX, bodyX - S * 0.24, sit), fy: lerp(-liftL - S * 0.05 - stride * strideDirY - depthSepY, -S * 0.05, sit) },
+        { side:  1, lift: liftR, hx: bodyX + S * 0.08 * latH, fx: lerp(bodyX + S * 0.09 * latF + stride * strideDirX, bodyX + S * 0.24, sit), fy: lerp(-liftR - S * 0.05 + stride * strideDirY + depthSepY, -S * 0.05, sit) }
       ];
+      if (!isPureFront && legs[0].fy > legs[1].fy) legs.reverse();
 
       // Draw skin legs fading smoothly into folded seated shorts/knees
       if (standFactor > 0.02) {
@@ -1628,8 +2278,10 @@ window.YoshiSahne = (() => {
         ctx.globalAlpha = smoothstep(standFactor / 0.55);
         for (let i = 0; i < 2; i++) {
           const lg = legs[i];
-          const kx = lerp((lg.hx + lg.fx) * 0.5, bodyX + lg.side * S * 0.24, sit);
-          const ky = lerp((hipY + lg.fy) * 0.5, -S * 0.11, sit);
+          const liftN = lg.lift / (S * 0.10 + 1e-4);
+          const kneeFwd = S * (0.08 * runAmp + 0.09 * liftN * runAmp) * moveBlend * standFactor;
+          const kx = lerp((lg.hx + lg.fx) * 0.5 + dirX * kneeFwd, bodyX + lg.side * S * 0.24, sit);
+          const ky = lerp((hipY + lg.fy) * 0.5 + dirY * kneeFwd * 0.35 - lg.lift * 0.55 * moveBlend, -S * 0.11, sit);
           ctx.strokeStyle = INK;
           ctx.lineWidth = S * 0.13 + outline * 1.4;
           ctx.beginPath();
@@ -1664,13 +2316,15 @@ window.YoshiSahne = (() => {
       }
 
       // Sneakers smoothly glide outward and angle into cross-legged rest
+      const shoeDirX = isPureFront ? sf : lerp(sf, dirX, Math.max(sideW, moveBlend));
+      const shoeDirY = isPureFront ? 0 : dirY * Math.max(backW, moveBlend);
       for (let i = 0; i < 2; i++) {
         const lg = legs[i];
-        const sx = lg.fx + sf * S * 0.04 * standFactor;
-        const sy = lg.fy + S * 0.02 * standFactor;
+        const sx = lg.fx + shoeDirX * S * (0.04 + 0.02 * sideW) * standFactor;
+        const sy = lg.fy + (S * 0.02 + shoeDirY * S * 0.025) * standFactor;
         const rx = lerp(S * 0.105, S * 0.095, sit);
         const ry = lerp(S * 0.055, S * 0.052, sit);
-        const rot = lg.side * 0.25 * sit;
+        const rot = lg.side * 0.25 * sit - lg.side * swing * dirX * 0.34 * moveBlend * standFactor;
         ctx.beginPath();
         ctx.ellipse(sx, sy, rx, ry, rot, 0, Math.PI * 2);
         ctx.fillStyle = '#FFFFFF';
@@ -1679,8 +2333,8 @@ window.YoshiSahne = (() => {
         ctx.strokeStyle = INK;
         ctx.stroke();
 
-        const dotX = lerp(lg.fx + sf * S * 0.06, lg.fx + lg.side * S * 0.01, sit);
-        const dotY = lerp(lg.fy + S * 0.01, lg.fy - S * 0.01, sit);
+        const dotX = lerp(lg.fx + shoeDirX * S * (0.06 + 0.02 * sideW), lg.fx + lg.side * S * 0.01, sit);
+        const dotY = lerp(lg.fy + S * 0.01 + shoeDirY * S * 0.025, lg.fy - S * 0.01, sit);
         ctx.beginPath();
         ctx.arc(dotX, dotY, S * 0.031, 0, Math.PI * 2);
         ctx.fillStyle = jerseyCol;
@@ -1688,7 +2342,18 @@ window.YoshiSahne = (() => {
       }
     }
 
-    // 3. ARMS (C1-smooth blending across all poses)
+    // Forward lean of upper body (shorts, torso, arms, head) toward screen-space heading
+    if (leanW > 0.001) {
+      ctx.save();
+      ctx.translate(bodyX, hipY);
+      ctx.rotate(leanRot);
+      ctx.translate(-bodyX, -hipY + leanShiftY);
+    }
+
+    const torsoW = S * lerp(0.38, 0.25, sideW);
+    const torsoH = hipY - shoulderY + S * 0.03;
+
+    // 3. ARMS (C1-smooth blending across all poses + clear front/back runner swing in side profile)
     const dirArms = (fx, fy, bx, by) => ({
       lx: lerp(-fx, bx, tRight),
       ly: lerp(fy, by, tRight),
@@ -1703,21 +2368,38 @@ window.YoshiSahne = (() => {
     const guardWave   = defendBounce * S * 0.036;
     const celebWave   = Math.sin(t * 11.5 + p.num * 1.3) * S * 0.075;
 
+    // Profile/directional running arm targets (opposite phase to legs; far arm behind torso pumps boldly forward, near arm pumps cleanly at waist height clear of bib number)
+    const armRunW = (w.idle + w.sprint) * moveBlend;
+    const armAmp = swing * S * (0.20 + 0.11 * w.sprint);
+    const nearIsL = sideDir > 0;
+    const baseSideL = lerp(-0.22 * S, nearIsL ? -0.07 * S : -0.10 * S, sideW);
+    const baseSideR = lerp( 0.22 * S, nearIsL ?  0.10 * S :  0.07 * S, sideW);
+    const fwdBoostL = Math.max(0,  swing * dirX * sideDir) * S * (nearIsL ? 0.01 : 0.05 + 0.08 * sideW);
+    const fwdBoostR = Math.max(0, -swing * dirX * sideDir) * S * (!nearIsL ? 0.01 : 0.05 + 0.08 * sideW);
+    const runArmL = {
+      x: baseSideL + armAmp * dirX * (nearIsL ? lerp(1, 0.86, sideW) : 1),
+      y: (0.24 - 0.02 * w.sprint + (nearIsL ? 0.03 * sideW : 0)) * S + armAmp * dirY * 0.45 - fwdBoostL - armRunLift * 0.5
+    };
+    const runArmR = {
+      x: baseSideR - armAmp * dirX * (!nearIsL ? lerp(1, 0.86, sideW) : 1),
+      y: (0.24 - 0.02 * w.sprint + (!nearIsL ? 0.03 * sideW : 0)) * S - armAmp * dirY * 0.45 - fwdBoostR - armRunLift * 0.5
+    };
+
     const pIdle = {
-      lx: -0.22 * S + armRunSwing,
-      ly:  0.25 * S - armRunPump - armRunLift + idleArmWave,
-      rx:  0.22 * S + armRunSwing,
-      ry:  0.25 * S + armRunPump - armRunLift - idleArmWave
+      lx: lerp(-0.22 * S + armRunSwing, runArmL.x, moveBlend),
+      ly: lerp( 0.25 * S - armRunPump - armRunLift + idleArmWave, runArmL.y + idleArmWave, moveBlend),
+      rx: lerp( 0.22 * S + armRunSwing, runArmR.x, moveBlend),
+      ry: lerp( 0.25 * S + armRunPump - armRunLift - idleArmWave, runArmR.y - idleArmWave, moveBlend)
     };
     const pSprint = {
-      lx: -0.25 * S + armRunSwing * 1.25,
-      ly:  0.19 * S - armRunPump * 1.25 - armRunLift,
-      rx:  0.25 * S + armRunSwing * 1.25,
-      ry:  0.19 * S + armRunPump * 1.25 - armRunLift
+      lx: lerp(-0.25 * S + armRunSwing * 1.25, runArmL.x, moveBlend),
+      ly: lerp( 0.19 * S - armRunPump * 1.25 - armRunLift, runArmL.y, moveBlend),
+      rx: lerp( 0.25 * S + armRunSwing * 1.25, runArmR.x, moveBlend),
+      ry: lerp( 0.19 * S + armRunPump * 1.25 - armRunLift, runArmR.y, moveBlend)
     };
     const pDefend = {
-      lx: -0.28 * S, ly: 0.15 * S + guardWave,
-      rx:  0.28 * S, ry: 0.15 * S - guardWave
+      lx: lerp(-0.28 * S, sideDir > 0 ? -0.18 * S : -0.30 * S, sideW), ly: 0.15 * S + guardWave,
+      rx: lerp( 0.28 * S, sideDir > 0 ?  0.30 * S :  0.18 * S, sideW), ry: 0.15 * S - guardWave
     };
     const pReach = dirArms(0.43 * S, -0.06 * S, -0.26 * S, 0.14 * S);
     const pSave  = dirArms(0.40 * S,  0.04 * S, -0.22 * S, 0.16 * S);
@@ -1727,8 +2409,10 @@ window.YoshiSahne = (() => {
     };
     // Free walk: hands raised gently near shoulders/cheeks (classic PE "hands up = free walk" signal!)
     const pFree = {
-      lx: -0.26 * S + armRunSwing * 0.35, ly: -0.10 * S + idleBreath * S * 0.018,
-      rx:  0.26 * S + armRunSwing * 0.35, ry: -0.10 * S - idleBreath * S * 0.018
+      lx: lerp(-0.26 * S, sideDir > 0 ? -0.14 * S : -0.28 * S, sideW) + armAmp * 0.18 * dirX * moveBlend + armRunSwing * 0.35 * (1 - moveBlend),
+      ly: -0.10 * S + idleBreath * S * 0.018 + armAmp * 0.10 * dirY * moveBlend,
+      rx: lerp( 0.26 * S, sideDir > 0 ?  0.28 * S :  0.14 * S, sideW) - armAmp * 0.18 * dirX * moveBlend + armRunSwing * 0.35 * (1 - moveBlend),
+      ry: -0.10 * S - idleBreath * S * 0.018 - armAmp * 0.10 * dirY * moveBlend
     };
     const pCeleb = {
       lx: -0.29 * S, ly: -0.28 * S + celebWave,
@@ -1757,22 +2441,38 @@ window.YoshiSahne = (() => {
     lArmX += bodyX; lArmY += shoulderY;
     rArmX += bodyX; rArmY += shoulderY;
 
+    // In side profile, trailing shoulder is nearer to camera (attached at center-back of narrow torso),
+    // leading shoulder is farther (behind torso, pumping out in front)
+    const rightIsBack = sideW > 0.25 && sideDir > 0;
+    const lShX = bodyX + lerp(-S * 0.15, sideDir > 0 ? -torsoW * 0.14 : -torsoW * 0.30, sideW);
+    const rShX = bodyX + lerp( S * 0.15, sideDir > 0 ?  torsoW * 0.30 :  torsoW * 0.14, sideW);
+    const elbowBx = -dirX * S * (0.07 + 0.04 * sideW) * armRunW;
+    const elbowBy = S * (0.06 + 0.04 * sideW) * armRunW;
+
     function drawArm(sx, sy, ex, ey) {
       // Short white T-shirt sleeve peeking under PE pinnie/bib shoulder
-      const mx = lerp(sx, ex, 0.32);
-      const my = lerp(sy, ey, 0.32);
+      const bent = armRunW > 0.001;
+      const cx = (sx + ex) * 0.5 + elbowBx, cy = (sy + ey) * 0.5 + elbowBy;
+      const mx = bent ? 0.4624 * sx + 0.4352 * cx + 0.1024 * ex : lerp(sx, ex, 0.32);
+      const my = bent ? 0.4624 * sy + 0.4352 * cy + 0.1024 * ey : lerp(sy, ey, 0.32);
+      const scx = lerp(sx, cx, 0.32), scy = lerp(sy, cy, 0.32);
+      const trace = (x1, y1, qx, qy) => {
+        ctx.beginPath(); ctx.moveTo(sx, sy);
+        if (bent) ctx.quadraticCurveTo(qx, qy, x1, y1); else ctx.lineTo(x1, y1);
+        ctx.stroke();
+      };
       ctx.strokeStyle = INK;
       ctx.lineWidth = S * 0.105 + outline * 1.4;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+      trace(ex, ey, cx, cy);
 
       ctx.strokeStyle = p.skin;
       ctx.lineWidth = S * 0.09;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+      trace(ex, ey, cx, cy);
 
       // White T-shirt sleeve cap at top of arm (pinnie/bib look)
       ctx.strokeStyle = '#F8FAFC';
       ctx.lineWidth = S * 0.096;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(mx, my); ctx.stroke();
+      trace(mx, my, scx, scy);
 
       ctx.beginPath();
       ctx.arc(ex, ey, S * 0.052, 0, Math.PI * 2);
@@ -1783,15 +2483,17 @@ window.YoshiSahne = (() => {
       ctx.stroke();
     }
 
-    // Back arm
-    drawArm(bodyX - S * 0.15, shoulderY + S * 0.06, lArmX, lArmY);
+    // Back (far) arm
+    if (rightIsBack) drawArm(rShX, shoulderY + S * 0.06, rArmX, rArmY);
+    else             drawArm(lShX, shoulderY + S * 0.06, lArmX, lArmY);
 
-    // 4. ATHLETIC SHORTS & TEAM PINNIE/BIB JERSEY (smooth alpha fade on standing shorts as seated base takes over)
+    // 4. ATHLETIC SHORTS & TEAM PINNIE/BIB JERSEY (narrows cleanly when turned in side profile)
     if (sit < 0.95) {
+      const shW = S * lerp(0.35, 0.23, sideW);
       ctx.save();
       ctx.globalAlpha = smoothstep((1 - sit) / 0.55);
       ctx.beginPath();
-      ctx.roundRect(bodyX - S * 0.175, hipY - S * 0.06, S * 0.35, S * 0.15, S * 0.05);
+      ctx.roundRect(bodyX - shW * 0.5, hipY - S * 0.06, shW, S * 0.15, S * 0.05);
       ctx.fillStyle = '#2C3545';
       ctx.fill();
       ctx.lineWidth = outline;
@@ -1800,8 +2502,6 @@ window.YoshiSahne = (() => {
       ctx.restore();
     }
 
-    const torsoW = S * 0.38;
-    const torsoH = hipY - shoulderY + S * 0.03;
     // White PE T-shirt peeking at shoulders/sides under the team bib/pinnie
     ctx.beginPath();
     ctx.roundRect(bodyX - torsoW * 0.5, shoulderY, torsoW, torsoH, S * 0.11);
@@ -1826,14 +2526,26 @@ window.YoshiSahne = (() => {
     ctx.strokeStyle = INK;
     ctx.stroke();
 
-    // Bib neckline scoop trim
-    ctx.beginPath();
-    ctx.arc(bodyX, shoulderY + S * 0.02, S * 0.085, 0.15, Math.PI - 0.15);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
-    ctx.lineWidth = Math.max(1.4, S * 0.042);
-    ctx.stroke();
+    // Bib neckline scoop trim (shifts toward leading edge in profile; subtle high collar on back view)
+    if (backW < 0.98) {
+      ctx.beginPath();
+      const neckX = bodyX + sideDir * torsoW * 0.20 * sideW;
+      const neckR = S * 0.085 * lerp(1.0, 0.72, sideW);
+      ctx.arc(neckX, shoulderY + S * 0.02, neckR, 0.15, Math.PI - 0.15);
+      ctx.strokeStyle = backW > 0.01 ? `rgba(255, 255, 255, ${(0.90 * (1 - backW)).toFixed(3)})` : 'rgba(255, 255, 255, 0.90)';
+      ctx.lineWidth = Math.max(1.4, S * 0.042);
+      ctx.stroke();
+    }
+    if (backW > 0.05) {
+      ctx.beginPath();
+      ctx.moveTo(bodyX - S * 0.075, shoulderY + S * 0.022);
+      ctx.lineTo(bodyX + S * 0.075, shoulderY + S * 0.022);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.70 * backW).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1.2, S * 0.032);
+      ctx.stroke();
+    }
 
-    // Crisp Bib Number (1-6)
+    // Crisp Bib Number (1-6) — visible in all views, foreshortened at an angle in side profile
     ctx.font = `900 ${Math.round(S * 0.255)}px system-ui, -apple-system, sans-serif`;
     ctx.fillStyle = '#FFFFFF';
     ctx.strokeStyle = 'rgba(25, 20, 18, 0.45)';
@@ -1841,34 +2553,173 @@ window.YoshiSahne = (() => {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const numY = shoulderY + torsoH * 0.56;
-    ctx.strokeText(String(p.num), bodyX, numY);
-    ctx.fillText(String(p.num), bodyX, numY);
+    if (sideW > 0.01) {
+      const numX = bodyX + sideDir * torsoW * 0.09 * sideW;
+      ctx.save();
+      ctx.translate(numX, numY);
+      ctx.scale(lerp(1.0, 0.70, sideW), 1);
+      ctx.strokeText(String(p.num), 0, 0);
+      ctx.fillText(String(p.num), 0, 0);
+      ctx.restore();
+    } else {
+      ctx.strokeText(String(p.num), bodyX, numY);
+      ctx.fillText(String(p.num), bodyX, numY);
+    }
 
-    // 5. FRONT ARM
-    drawArm(bodyX + S * 0.15, shoulderY + S * 0.06, rArmX, rArmY);
+    // 5. FRONT (near) ARM
+    if (rightIsBack) drawArm(lShX, shoulderY + S * 0.06, lArmX, lArmY);
+    else             drawArm(rShX, shoulderY + S * 0.06, rArmX, rArmY);
 
-    // 6. HEAD, FACE & MUSHROOM BALL HAIR + GIRLS' ACCESSORIES
+    // 6. HEAD, FACE & MUSHROOM BALL HAIR + GIRLS' ACCESSORIES (FRONT / SIDE-PROFILE / BACK)
     const hr = S * 0.195;
     const bobSway = Math.sin(p.walkPhase - 0.6) * runAmp * hr * 0.14;
-    drawKidBackHair(bodyX, headY, hr, p.hair, p.style, bobSway, outline);
+    const frontA = clamp(1 - sideW, 0, 1) * clamp(1 - backW, 0, 1);
 
-    ctx.beginPath();
-    ctx.arc(bodyX, headY, hr, 0, Math.PI * 2);
-    ctx.fillStyle = p.skin;
-    ctx.fill();
-    ctx.lineWidth = outline;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
+    if (isPureFront) {
+      // Exact untouched v5 FRONT drawing (pixel-identical when standing)
+      drawKidBackHair(bodyX, headY, hr, p.hair, p.style, bobSway, outline);
 
-    // Crisp Mushroom Ball dot eyes smoothly tracking facing direction
-    const eyeOff = sf * hr * 0.22;
-    ctx.fillStyle = '#1E1A18';
-    ctx.beginPath();
-    ctx.arc(bodyX + eyeOff - hr * 0.24, headY + hr * 0.04, Math.max(1.2, hr * 0.135), 0, Math.PI * 2);
-    ctx.arc(bodyX + eyeOff + hr * 0.24, headY + hr * 0.04, Math.max(1.2, hr * 0.135), 0, Math.PI * 2);
-    ctx.fill();
+      ctx.beginPath();
+      ctx.arc(bodyX, headY, hr, 0, Math.PI * 2);
+      ctx.fillStyle = p.skin;
+      ctx.fill();
+      ctx.lineWidth = outline;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
 
-    drawKidHair(bodyX, headY, hr, p.hair, p.style, sf, outline, p.acc, p.accColor);
+      const eyeOff = sf * hr * 0.22;
+      ctx.fillStyle = '#1E1A18';
+      ctx.beginPath();
+      ctx.arc(bodyX + eyeOff - hr * 0.24, headY + hr * 0.04, Math.max(1.2, hr * 0.135), 0, Math.PI * 2);
+      ctx.arc(bodyX + eyeOff + hr * 0.24, headY + hr * 0.04, Math.max(1.2, hr * 0.135), 0, Math.PI * 2);
+      ctx.fill();
+
+      drawKidHair(bodyX, headY, hr, p.hair, p.style, sf, outline, p.acc, p.accColor);
+    } else {
+      // Back-hair layer behind head circle
+      const frontBackA = clamp(1 - sideW, 0, 1);
+      if (frontBackA > 0.01) {
+        ctx.save();
+        if (frontBackA < 0.99) ctx.globalAlpha = frontBackA;
+        drawKidBackHair(bodyX, headY, hr, p.hair, p.style, bobSway, outline);
+        ctx.restore();
+      }
+      if (sideW > 0.01 && backW < 0.99) {
+        const sA = sideW * (1 - backW);
+        ctx.save();
+        if (sA < 0.99) ctx.globalAlpha = sA;
+        drawKidSideBackHair(bodyX, headY, hr, p.hair, p.style, bobSway, outline, sideDir, p.acc, p.accColor);
+        ctx.restore();
+      }
+
+      // Single crisp Mushroom Ball head circle (+ subtle leading profile nose bump when sideW > 0)
+      const profW = sideW * (1 - backW);
+      ctx.beginPath();
+      ctx.arc(bodyX, headY, hr, 0, Math.PI * 2);
+      ctx.fillStyle = p.skin;
+      ctx.fill();
+      ctx.lineWidth = outline;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+
+      if (profW > 0.12) {
+        ctx.save();
+        ctx.translate(bodyX, headY);
+        ctx.scale(sideDir, 1);
+        // Seamless small rounded cartoon profile nose at leading edge
+        const nx = hr * (0.88 + 0.16 * profW), ny = hr * 0.08;
+        const nrx = hr * 0.18 * profW, nry = hr * 0.135 * profW;
+        ctx.beginPath();
+        ctx.ellipse(nx, ny, nrx, nry, 0.08, -Math.PI * 0.45, Math.PI * 0.48);
+        ctx.fillStyle = p.skin;
+        ctx.fill();
+        ctx.lineWidth = outline * 0.92;
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+        // Clean skin blend over inner seam so head + nose read as one outline
+        ctx.beginPath();
+        ctx.arc(hr * 0.84, ny, hr * 0.14 * profW, 0, Math.PI * 2);
+        ctx.fillStyle = p.skin;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Face features: 2 dot eyes in front -> smoothly becomes 1 profile eye + mouth + ear in side -> fades out in back
+      if (backW < 0.98) {
+        const faceA = 1 - backW;
+        const eyeR = Math.max(1.2, hr * 0.135);
+        const fOff = sf * hr * 0.22;
+        const leadFrontX = fOff + sideDir * hr * 0.24;
+        const trailFrontX = fOff - sideDir * hr * 0.24;
+        const leadX = lerp(leadFrontX, sideDir * hr * 0.56, sideW);
+        const leadY = headY + lerp(hr * 0.04, -hr * 0.02, sideW);
+
+        ctx.save();
+        ctx.globalAlpha = faceA;
+        ctx.fillStyle = '#1E1A18';
+        ctx.beginPath();
+        ctx.arc(bodyX + leadX, leadY, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const trailA = clamp(1 - sideW * 1.65, 0, 1) * faceA;
+        if (trailA > 0.01) {
+          ctx.globalAlpha = trailA;
+          ctx.beginPath();
+          ctx.arc(bodyX + lerp(trailFrontX, sideDir * hr * 0.12, sideW), headY + hr * 0.04, eyeR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Profile mouth & cheek-side ear (fade smoothly in with sideW)
+        const featA = smoothstep((sideW - 0.30) / 0.45) * faceA;
+        if (featA > 0.01) {
+          ctx.globalAlpha = featA;
+          ctx.save();
+          ctx.translate(bodyX, headY);
+          ctx.scale(sideDir, 1);
+          // Subtle cute profile mouth at leading lower cheek
+          ctx.beginPath();
+          ctx.moveTo(hr * 0.82, hr * 0.36);
+          ctx.quadraticCurveTo(hr * 0.66, hr * 0.43, hr * 0.54, hr * 0.37);
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = Math.max(1.0, outline * 0.56);
+          ctx.stroke();
+          // Small skin ear on trailing cheek side (anchors profile hairline)
+          ctx.beginPath();
+          ctx.ellipse(-hr * 0.14, hr * 0.12, hr * 0.16, hr * 0.20, 0, 0, Math.PI * 2);
+          ctx.fillStyle = p.skin;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(-hr * 0.14, hr * 0.12, hr * 0.16, hr * 0.20, 0, Math.PI * 0.42, Math.PI * 1.62);
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = Math.max(1.0, outline * 0.78);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // Hair layer: Front | Side-Profile | Back-View
+      if (frontA > 0.01) {
+        ctx.save();
+        if (frontA < 0.99) ctx.globalAlpha = frontA;
+        drawKidHair(bodyX, headY, hr, p.hair, p.style, sf, outline, p.acc, p.accColor);
+        ctx.restore();
+      }
+      if (profW > 0.01) {
+        ctx.save();
+        if (profW < 0.99) ctx.globalAlpha = profW;
+        drawKidSideHair(bodyX, headY, hr, p.hair, p.style, outline, sideDir, p.acc, p.accColor);
+        ctx.restore();
+      }
+      if (backW > 0.01) {
+        ctx.save();
+        if (backW < 0.99) ctx.globalAlpha = backW;
+        drawKidBackViewHair(bodyX, headY, hr, p.hair, p.style, outline, p.acc, p.accColor);
+        ctx.restore();
+      }
+    }
+
+    if (leanW > 0.001) ctx.restore();
 
     ctx.restore();
   }
@@ -2486,7 +3337,7 @@ window.YoshiSahne = (() => {
     ctx.scale(state.camera.zoom, state.camera.zoom);
     ctx.translate(-STAGE_W * 0.5, -STAGE_H * 0.5);
 
-    // Layer 1: Gym walls, windows, parquet floor, court lines, safe zones, no-guarding lines, benches
+    // Layer 1: Gym walls, windows, parquet floor, court lines, safe zones, benches
     drawGymEnvironment(state, uScale);
 
     // Layer 1b: Back effects behind characters (YOSHI shout rings behind teacher so face stays 100% clear)
