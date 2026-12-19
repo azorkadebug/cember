@@ -217,5 +217,28 @@ window.OYUNLAR = [
       + '<g fill="none" stroke-width="2.5" stroke-dasharray="5 4"><polyline points="50,18 12,18 12,162 50,162" stroke="var(--bd)" opacity=".7"/><polyline points="270,18 308,18 308,162 270,162" stroke="var(--tq)" opacity=".7"/></g>'
       + [[82,52,'var(--tq)'],[118,90,'var(--tq)'],[92,130,'var(--tq)'],[289,78,'var(--tq)'],[196,60,'var(--bd)'],[232,102,'var(--bd)'],[205,134,'var(--bd)'],[31,102,'var(--bd)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
       + '<path d="M278 78Q240 44 202 60" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" fill="none"/><circle cx="242" cy="54" r="8" fill="var(--ball)" stroke="#24222a" stroke-width="2"/>'
+  },
+  {
+    yol: 'kho-kho',
+    kat: ['takim','topsuz'],
+    ara: 'kho kho hindistan india inde kovalamaca ebe yakalamaca direk çömelme oturma görev devri chase tag post relais poursuite poteau', // arama anahtar kelimeleri (kurallar, malzeme)
+    resim: true,
+    ad: { tr: 'Kho kho', en: 'Kho kho', fr: 'Kho kho' },
+    ozet: {
+      tr: 'Hindistan’ın kovalamaca oyunu. Takipçiler orta çizgide ters yönlere bakarak oturur, biri kovalar; geri dönemez, çizgiyi geçemez, “Kho!” diyerek görevi oturana devreder. Kaçanlar üçer üçer girer.',
+      en: 'India’s chasing game. Chasers crouch on the centre line facing alternate ways while one chases; no turning back, no crossing, and a call of “Kho!” hands the chase to a seated teammate. Runners come on three at a time.',
+      fr: "Le jeu de poursuite indien. Les poursuivants sont accroupis sur la ligne centrale, tournés alternativement, et un seul poursuit ; pas de demi-tour, pas de traversée, et un « Kho ! » passe le relais à un coéquipier assis. Les coureurs entrent par trois."
+    },
+    cipler: {
+      tr: ['2 × 9 kişi', 'Malzemesiz', 'Tüm salon', '5–8. sınıf'],
+      en: ['2 × 9 players', 'No equipment', 'Whole gym', 'Ages 10–14'],
+      fr: ['2 × 9 joueurs', 'Sans matériel', 'Tout le gymnase', '10–14 ans']
+    },
+    kapak: '<g fill="none" stroke="var(--line)" stroke-width="4"><rect x="14" y="20" width="292" height="140" rx="2"/><line x1="40" y1="90" x2="280" y2="90"/></g>'
+      + '<g fill="var(--or)"><rect x="24" y="80" width="10" height="20" rx="3"/><rect x="286" y="80" width="10" height="20" rx="3"/></g>'
+      + [60,90,120,150,180,210,240,265].map((x,i)=>`<circle cx="${x}" cy="90" r="10" fill="var(--tq)" stroke="#fff" stroke-width="3"/><path d="M${x} ${i%2?98:82}l-5 ${i%2?6:-6}h10z" fill="var(--tq)"/>`).join('')
+      + '<circle cx="168" cy="128" r="11" fill="var(--tq)" stroke="#fff" stroke-width="3"/>'
+      + [[200,140],[110,45],[245,55]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="11" fill="var(--bd)" stroke="#fff" stroke-width="3"/>`).join('')
+      + '<path d="M176 132q14 6 22 6" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" fill="none"/>'
   }
 ];
