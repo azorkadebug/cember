@@ -18,6 +18,10 @@ private enum Teneffus {
   /// Krem/beyaz üstünde 5,2:1 turuncu (AppTema.uyari).
   static let molaAcik = Color(rgb: 0x8A5300)
   static let molaKoyu = Color(rgb: 0xFFB74D)
+  /// Duran süre: beyaz kartta 7,5:1, siyah adada 12:1 (soluk opaklık
+  /// 3,6:1'de kalıyordu, Neon denetimi 2026-12-21).
+  static let durduAcik = Color(rgb: 0x4B5563)
+  static let durduKoyu = Color(rgb: 0xC7C9D1)
 
   static func fredoka(_ boy: CGFloat, kalin: Bool = true) -> Font {
     .custom(kalin ? "Fredoka-Bold" : "Fredoka-SemiBold", size: boy)
@@ -68,9 +72,22 @@ private struct Sayac: View {
     } else if let bitis = durum.bitis {
       Text(timerInterval: Date.now...max(bitis, Date.now), countsDown: true, showsHours: false)
     } else {
-      Text(dakikaSaniye(durum.durKalan))
+      HStack(spacing: 3) {
+        Image(systemName: "pause.fill").font(.system(size: 0.5 * simgeBoyu, weight: .bold))
+        Text(dakikaSaniye(durum.durKalan))
+      }
     }
   }
+  var simgeBoyu: CGFloat = 24
+}
+
+private func durduMu(_ d: CemberMacAttributes.ContentState) -> Bool { d.bitis == nil && !d.bitti }
+
+/// Bitince tek başına önde olan takım (kupa); berabere ya da tek takımda nil.
+private func kazananIndex(_ d: CemberMacAttributes.ContentState) -> Int? {
+  guard d.bitti, d.takimlar.count >= 2, let enYuksek = d.takimlar.map(\.skor).max() else { return nil }
+  let onde = d.takimlar.indices.filter { d.takimlar[$0].skor == enYuksek }
+  return onde.count == 1 ? onde[0] : nil
 }
 
 private struct GeriSayim: View {
@@ -87,16 +104,33 @@ private func sureGoster(_ d: CemberMacAttributes.ContentState) -> Bool { d.sureV
 private struct TakimCikartmasi: View {
   let takim: CemberMacAttributes.Takim
   var skorBoyu: CGFloat = 32
+  var yukseklik: CGFloat = 62
+  var kazanan = false
   var body: some View {
     Cikartma(dolgu: Color(rgb: takim.renk)) {
       VStack(spacing: 0) {
-        Text(takim.ad).font(Teneffus.fredoka(12, kalin: false)).lineLimit(1).minimumScaleFactor(0.7)
+        Text(takim.ad).font(Teneffus.fredoka(12, kalin: false)).lineLimit(1).minimumScaleFactor(0.75)
         Text("\(takim.skor)").font(Teneffus.fredoka(skorBoyu)).lineLimit(1).minimumScaleFactor(0.5)
       }
       .foregroundStyle(Color(rgb: takim.yazi))
-      .padding(.horizontal, 8).padding(.vertical, 4)
+      .padding(.horizontal, 8)
       .frame(maxWidth: .infinity)
+      .frame(height: yukseklik)
     }
+    .overlay(alignment: .topTrailing) {
+      if kazanan { KupaRozeti().offset(x: 6, y: -8) }
+    }
+  }
+}
+
+private struct KupaRozeti: View {
+  var body: some View {
+    Image(systemName: "trophy.fill")
+      .font(.system(size: 11, weight: .bold))
+      .foregroundStyle(Teneffus.murekkep)
+      .frame(width: 22, height: 22)
+      .background(Circle().fill(Teneffus.limon))
+      .overlay(Circle().strokeBorder(Teneffus.murekkep, lineWidth: 1.5))
   }
 }
 
@@ -116,6 +150,7 @@ private struct MolaCipleri: View {
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(Capsule().fill(koyu ? Color.white.opacity(0.12) : .white))
+        .background(Capsule().fill(koyu ? Color.clear : Teneffus.murekkep).offset(x: 2, y: 2))
         .overlay(Capsule().strokeBorder(koyu ? Teneffus.kremKenar.opacity(0.6) : Teneffus.murekkep, lineWidth: 1.5))
       }
       if molalar.count > 3 { Text("+\(molalar.count - 3)").font(Teneffus.fredoka(12, kalin: false)) }
@@ -127,27 +162,54 @@ private struct MolaCipleri: View {
 private struct KilitEkrani: View {
   let durum: CemberMacAttributes.ContentState
   var body: some View {
+    let d = durum
+    let kupa = kazananIndex(d)
+    let cok = d.takimlar.count > 2
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .center, spacing: 10) {
-        ForEach(Array(durum.takimlar.prefix(4).enumerated()), id: \.offset) { _, t in
-          TakimCikartmasi(takim: t, skorBoyu: durum.takimlar.count > 2 ? 26 : 32)
+        if cok {
+          // 3-4 takım: 2×2 ızgara, adlar kesilmesin (Neon #1).
+          Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+            ForEach(0..<((min(d.takimlar.count, 4) + 1) / 2), id: \.self) { satir in
+              GridRow {
+                ForEach(0..<2, id: \.self) { sutun in
+                  let i = satir * 2 + sutun
+                  if i < min(d.takimlar.count, 4) {
+                    TakimCikartmasi(takim: d.takimlar[i], skorBoyu: 22, yukseklik: 44, kazanan: kupa == i)
+                  } else {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                  }
+                }
+              }
+            }
+          }
+        } else {
+          ForEach(Array(d.takimlar.enumerated()), id: \.offset) { i, t in
+            TakimCikartmasi(takim: t, kazanan: kupa == i)
+          }
         }
-        if sureGoster(durum) {
-          Cikartma(dolgu: durum.bitti ? Teneffus.limon : .white) {
-            Sayac(durum: durum)
+        if sureGoster(d) {
+          Cikartma(dolgu: d.bitti ? Teneffus.murekkep : .white) {
+            Sayac(durum: d, simgeBoyu: 26)
               .font(Teneffus.sayacYazisi(26))
-              .foregroundStyle(durum.bitis == nil && !durum.bitti ? Teneffus.murekkep.opacity(0.55) : Teneffus.murekkep)
+              .foregroundStyle(d.bitti ? Teneffus.limon : durduMu(d) ? Teneffus.durduAcik : Teneffus.murekkep)
               .lineLimit(1).minimumScaleFactor(0.6)
-              .padding(.horizontal, 10).padding(.vertical, 10)
-              .frame(minWidth: 84)
+              .padding(.horizontal, 10)
+              .frame(minWidth: 88)
+              .frame(height: cok ? 98 : 62)
           }
           .fixedSize()
         }
       }
-      if durum.bitti, let sonuc = durum.sonuc {
-        Text(sonuc).font(Teneffus.fredoka(15)).foregroundStyle(Teneffus.murekkep)
-      } else if !durum.molalar.isEmpty {
-        MolaCipleri(molalar: durum.molalar)
+      if d.bitti, let sonuc = d.sonuc {
+        HStack(spacing: 6) {
+          Image(systemName: "trophy.fill").foregroundStyle(Teneffus.molaAcik)
+          Text(sonuc)
+        }
+        .font(Teneffus.fredoka(15)).foregroundStyle(Teneffus.murekkep)
+        .frame(maxWidth: .infinity)
+      } else if !d.molalar.isEmpty {
+        MolaCipleri(molalar: d.molalar).frame(maxWidth: .infinity)
       }
     }
     .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 16)
@@ -164,7 +226,9 @@ private struct SkorRozeti: View {
     Text("\(takim.skor)")
       .font(Teneffus.fredoka(boy))
       .foregroundStyle(Color(rgb: takim.yazi))
-      .padding(.horizontal, boy * 0.4).padding(.vertical, 1)
+      .lineLimit(1).minimumScaleFactor(0.7)
+      .padding(.horizontal, 4)
+      .frame(minWidth: boy + 8, minHeight: boy + 6)
       .background(Capsule().fill(Color(rgb: takim.renk)))
       .overlay(Capsule().strokeBorder(Teneffus.kremKenar, lineWidth: 1.5))
   }
@@ -172,17 +236,53 @@ private struct SkorRozeti: View {
 
 private struct AdaTakimi: View {
   let takim: CemberMacAttributes.Takim
+  var kazanan = false
   var body: some View {
-    Cikartma(dolgu: Color(rgb: takim.renk), kenar: Teneffus.kremKenar, yaricap: 14, kayma: 0, kalinlik: 2) {
+    Cikartma(dolgu: Color(rgb: takim.renk), kenar: Teneffus.kremKenar, yaricap: 20, kayma: 0, kalinlik: 2) {
       VStack(spacing: 0) {
-        Text(takim.ad).font(Teneffus.fredoka(11, kalin: false)).lineLimit(1).minimumScaleFactor(0.7)
+        Text(takim.ad).font(Teneffus.fredoka(11, kalin: false)).lineLimit(1).minimumScaleFactor(0.75)
         Text("\(takim.skor)").font(Teneffus.fredoka(30)).lineLimit(1).minimumScaleFactor(0.5)
       }
       .foregroundStyle(Color(rgb: takim.yazi))
-      .padding(.horizontal, 6).padding(.vertical, 3)
-      .frame(width: 84)
+      .padding(.horizontal, 10)
+      .frame(width: 102, height: 58)
+    }
+    .overlay(alignment: .topTrailing) {
+      if kazanan { KupaRozeti().offset(x: 4, y: -4) }
     }
   }
+}
+
+/// 3-4 takımda adanın altındaki eşit kartlar (hiçbir takım ikincil olmasın).
+private struct AdaKucukTakim: View {
+  let takim: CemberMacAttributes.Takim
+  var kazanan = false
+  var body: some View {
+    VStack(spacing: 0) {
+      Text(takim.ad).font(Teneffus.fredoka(10, kalin: false)).lineLimit(1).minimumScaleFactor(0.7)
+      Text("\(takim.skor)").font(Teneffus.fredoka(20)).lineLimit(1).minimumScaleFactor(0.6)
+    }
+    .foregroundStyle(Color(rgb: takim.yazi))
+    .padding(.horizontal, 6)
+    .frame(maxWidth: .infinity).frame(height: 44)
+    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(rgb: takim.renk)))
+    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+      .strokeBorder(kazanan ? Teneffus.limon : Teneffus.kremKenar, lineWidth: kazanan ? 3 : 2))
+  }
+}
+
+/// Adanın sayaç rengi: çalışırken turkuaz (mola olsa da — mola ayrı turuncu
+/// noktayla), dururken açık gri + ⏸, bitince limon.
+private func adaSayacRengi(_ d: CemberMacAttributes.ContentState, varsayilan: Color) -> Color {
+  d.bitti ? Teneffus.limon : durduMu(d) ? Teneffus.durduKoyu : varsayilan
+}
+
+/// Kompakt adada gösterilecek takımlar: 2 takımda ikisi, 3-4'te skoru en
+/// yüksek iki takım (lider kaybolmasın).
+private func kompaktTakimlar(_ d: CemberMacAttributes.ContentState) -> [CemberMacAttributes.Takim] {
+  guard d.takimlar.count > 2 else { return d.takimlar }
+  return Array(d.takimlar.enumerated().sorted { $0.element.skor != $1.element.skor ? $0.element.skor > $1.element.skor : $0.offset < $1.offset }
+    .prefix(2).map(\.element))
 }
 
 @available(iOS 16.2, *)
@@ -194,55 +294,57 @@ struct CemberMacEtkinligi: Widget {
         .activitySystemActionForegroundColor(Teneffus.murekkep)
     } dynamicIsland: { context in
       let d = context.state
+      let kupa = kazananIndex(d)
+      let ikili = d.takimlar.count <= 2
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          if let t = d.takimlar.first { AdaTakimi(takim: t).padding(.leading, 2) }
+          if ikili, let t = d.takimlar.first { AdaTakimi(takim: t, kazanan: kupa == 0).padding(.leading, 4) }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if d.takimlar.count >= 2 { AdaTakimi(takim: d.takimlar[1]).padding(.trailing, 2) }
+          if ikili, d.takimlar.count == 2 { AdaTakimi(takim: d.takimlar[1], kazanan: kupa == 1).padding(.trailing, 4) }
         }
         DynamicIslandExpandedRegion(.center) {
           if sureGoster(d) {
-            Sayac(durum: d)
-              .font(Teneffus.sayacYazisi(28))
-              .foregroundStyle(d.bitti ? Teneffus.limon : d.bitis == nil ? Teneffus.kremKenar.opacity(0.55) : Teneffus.kremKenar)
+            Sayac(durum: d, simgeBoyu: ikili ? 28 : 22)
+              .font(Teneffus.sayacYazisi(ikili ? 28 : 22))
+              .foregroundStyle(adaSayacRengi(d, varsayilan: Teneffus.kremKenar))
               .lineLimit(1).minimumScaleFactor(0.6)
           } else {
             Text("Çember").font(Teneffus.fredoka(14)).foregroundStyle(Teneffus.turkuazKoyu)
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(spacing: 6) {
-            if d.takimlar.count > 2 {
-              HStack(spacing: 8) {
-                ForEach(Array(d.takimlar.dropFirst(2).enumerated()), id: \.offset) { _, t in
-                  HStack(spacing: 4) {
-                    Text(t.ad).font(Teneffus.fredoka(12, kalin: false)).foregroundStyle(Teneffus.kremKenar).lineLimit(1)
-                    SkorRozeti(takim: t)
-                  }
+          VStack(spacing: 8) {
+            if !ikili {
+              HStack(spacing: 6) {
+                ForEach(Array(d.takimlar.prefix(4).enumerated()), id: \.offset) { i, t in
+                  AdaKucukTakim(takim: t, kazanan: kupa == i)
                 }
               }
             }
             if d.bitti, let sonuc = d.sonuc {
-              Text(sonuc).font(Teneffus.fredoka(14)).foregroundStyle(Teneffus.limon)
+              HStack(spacing: 5) { Image(systemName: "trophy.fill"); Text(sonuc) }
+                .font(Teneffus.fredoka(14)).foregroundStyle(Teneffus.limon)
             } else if !d.molalar.isEmpty {
               MolaCipleri(molalar: d.molalar, koyu: true)
             }
           }
+          .padding(.horizontal, 4)
         }
       } compactLeading: {
         HStack(spacing: 3) {
-          ForEach(Array(d.takimlar.prefix(d.takimlar.count == 2 ? 2 : 3).enumerated()), id: \.offset) { _, t in
-            SkorRozeti(takim: t, boy: 12)
+          ForEach(Array(kompaktTakimlar(d).enumerated()), id: \.offset) { _, t in
+            SkorRozeti(takim: t, boy: 11)
           }
         }
+        .padding(.leading, 2)
       } compactTrailing: {
-        Group {
+        HStack(spacing: 3) {
+          if !d.molalar.isEmpty && !d.bitti {
+            Circle().fill(Teneffus.molaKoyu).frame(width: 6, height: 6)
+          }
           if sureGoster(d) {
-            Sayac(durum: d)
-              .foregroundStyle(d.bitti ? Teneffus.limon
-                               : d.bitis == nil ? Teneffus.kremKenar.opacity(0.55)
-                               : d.molalar.isEmpty ? Teneffus.turkuazKoyu : Teneffus.molaKoyu)
+            Sayac(durum: d, simgeBoyu: 13).foregroundStyle(adaSayacRengi(d, varsayilan: Teneffus.turkuazKoyu))
           } else if let m = d.molalar.first {
             GeriSayim(bitis: m.bitis).foregroundStyle(Teneffus.molaKoyu)
           } else {
@@ -250,11 +352,13 @@ struct CemberMacEtkinligi: Widget {
           }
         }
         .font(Teneffus.sayacYazisi(13))
-        .frame(maxWidth: 46)
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: 54)
+        .padding(.trailing, 2)
       } minimal: {
         if let bitis = d.bitis, !d.bitti {
           GeriSayim(bitis: bitis).font(Teneffus.sayacYazisi(11)).foregroundStyle(Teneffus.turkuazKoyu)
-        } else if let t = d.takimlar.first {
+        } else if let t = kompaktTakimlar(d).first {
           SkorRozeti(takim: t, boy: 11)
         }
       }
