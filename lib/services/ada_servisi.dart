@@ -10,7 +10,8 @@ import 'package:flutter/services.dart';
 ///
 /// Durum MacDurumu'ndan her değişiklikte gelir (alarm eşitlemesiyle aynı
 /// noktadan); aynısı ikinci kez gönderilmez. null = maç yok, kart kapanır.
-/// iPad'de ve web'de yerel taraf "yok" döner, bir şey olmaz.
+/// iPad (iPadOS 17+) kartı kilit ekranında gösterir, Dinamik Ada yalnız
+/// iPhone 14 Pro ve sonrasında. Web ve Android'de bir şey olmaz.
 class AdaServisi {
   AdaServisi._();
 

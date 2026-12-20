@@ -177,7 +177,8 @@ enum CemberAlarm {
 /// Tek komut `esitle`: Dart maçın TAM durumunu yollar ya da maç yoksa nil.
 /// Etkinlik yoksa başlatılır, varsa güncellenir; nil gelirse kapatılır.
 /// Dönüş: "ada" (etkinlik gösteriliyor) | "yok" (kapalı/desteklenmiyor).
-/// iPad'de ve iOS 16.2 öncesinde sessizce "yok".
+/// iOS 16.2 öncesinde ya da kullanıcı Ayarlar'dan kapattıysa "yok". iPad'de
+/// (iPadOS 17+) kart kilit ekranında görünür; ada yalnız iPhone'da.
 enum CemberAda {
   static func kaydet(_ messenger: FlutterBinaryMessenger) {
     let kanal = FlutterMethodChannel(name: "cember/ada", binaryMessenger: messenger)
