@@ -1,0 +1,2 @@
+// Sürüm numarası uygulamayla aynı olsun (App Store uzantıda farkı reddeder).
+#include "../Flutter/Generated.xcconfig"

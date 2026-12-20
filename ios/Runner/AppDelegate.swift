@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import UserNotifications
+import ActivityKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -15,6 +16,9 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CemberAlarm") {
       CemberAlarm.kaydet(registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CemberAda") {
+      CemberAda.kaydet(registrar.messenger())
     }
   }
 }
@@ -165,5 +169,85 @@ enum CemberAlarm {
       }
     }
     return true
+  }
+}
+
+/// Dinamik Ada / kilit ekranı canlı etkinliği (lib/services/ada_servisi.dart).
+///
+/// Tek komut `esitle`: Dart maçın TAM durumunu yollar ya da maç yoksa nil.
+/// Etkinlik yoksa başlatılır, varsa güncellenir; nil gelirse kapatılır.
+/// Dönüş: "ada" (etkinlik gösteriliyor) | "yok" (kapalı/desteklenmiyor).
+/// iPad'de ve iOS 16.2 öncesinde sessizce "yok".
+enum CemberAda {
+  static func kaydet(_ messenger: FlutterBinaryMessenger) {
+    let kanal = FlutterMethodChannel(name: "cember/ada", binaryMessenger: messenger)
+    kanal.setMethodCallHandler { call, result in
+      guard call.method == "esitle" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard #available(iOS 16.2, *) else {
+        result("yok")
+        return
+      }
+      let durum = (call.arguments as? [String: Any]).flatMap(durumCoz)
+      Task { @MainActor in
+        result(await esitle(durum) ? "ada" : "yok")
+      }
+    }
+  }
+
+  @available(iOS 16.2, *)
+  static func durumCoz(_ m: [String: Any]) -> CemberMacAttributes.ContentState? {
+    func tarih(_ v: Any?) -> Date? {
+      (v as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+    }
+    func renk(_ v: Any?) -> UInt32 { UInt32(truncatingIfNeeded: (v as? NSNumber)?.int64Value ?? 0x888888) }
+    let takimlar = ((m["takimlar"] as? [[String: Any]]) ?? []).map {
+      CemberMacAttributes.Takim(ad: $0["ad"] as? String ?? "", renk: renk($0["renk"]),
+                                yazi: UInt32(truncatingIfNeeded: ($0["yazi"] as? NSNumber)?.int64Value ?? 0xFFFFFF),
+                                skor: ($0["skor"] as? NSNumber)?.intValue ?? 0)
+    }
+    guard !takimlar.isEmpty else { return nil }
+    let molalar: [CemberMacAttributes.Mola] = ((m["molalar"] as? [[String: Any]]) ?? []).compactMap {
+      guard let bitis = tarih($0["bitis"]) else { return nil }
+      return CemberMacAttributes.Mola(ad: $0["ad"] as? String ?? "", renk: renk($0["renk"]), bitis: bitis)
+    }
+    return CemberMacAttributes.ContentState(
+      takimlar: takimlar,
+      sureVar: (m["sureVar"] as? Bool) ?? false,
+      bitis: tarih(m["bitis"]),
+      durKalan: (m["durKalan"] as? NSNumber)?.intValue ?? 0,
+      bitti: (m["bitti"] as? Bool) ?? false,
+      sonuc: m["sonuc"] as? String,
+      molalar: molalar)
+  }
+
+  @available(iOS 16.2, *)
+  @MainActor
+  static func esitle(_ durum: CemberMacAttributes.ContentState?) async -> Bool {
+    let mevcut = Activity<CemberMacAttributes>.activities
+    guard let durum else {
+      for a in mevcut { await a.end(nil, dismissalPolicy: .immediate) }
+      return false
+    }
+    // Sayaç bitince (süre ya da son mola) kart "eski" sayılsın; uygulama
+    // uyanınca "Bitti" durumunu yollar.
+    let sonlar = ([durum.bitis] + durum.molalar.map(\.bitis)).compactMap { $0 }
+    let icerik = ActivityContent(state: durum, staleDate: sonlar.max().map { $0.addingTimeInterval(60) },
+                                 relevanceScore: 100)
+    if let a = mevcut.first {
+      for fazla in mevcut.dropFirst() { await fazla.end(nil, dismissalPolicy: .immediate) }
+      await a.update(icerik)
+      return true
+    }
+    guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
+    do {
+      _ = try Activity.request(attributes: CemberMacAttributes(), content: icerik, pushType: nil)
+      return true
+    } catch {
+      NSLog("CemberAda: \(error)")
+      return false
+    }
   }
 }

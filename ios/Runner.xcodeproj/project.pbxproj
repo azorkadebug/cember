@@ -7,15 +7,25 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0A047DB4B7C8B9EDA57C40E6 /* CemberAdaBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56EE439846E1BB78D4300636 /* CemberAdaBundle.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		1C0C93B112A8EF5CFD56A7E1 /* CemberAda.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9A7F54291A1C9B74584DE3C /* CemberAda.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		263EEE544BFC179F44511F8D /* Fredoka-600.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2BFCF1E282DCAA079EE6060 /* Fredoka-600.ttf */; };
+		2BE93ECB07A16820A9C77437 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A14741B10C87914974F8916C /* WidgetKit.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
+		355FA20FB379CDA288FD9459 /* CemberMacEtkinligi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C6BE0CFB1D5E55E91F8D3F /* CemberMacEtkinligi.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		53CED9083692DEF7F0B40A31 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C051649989660F1BF6AF97D6 /* Foundation.framework */; };
+		5917D6495BE7E29716A9D1B9 /* CemberMacAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D52B11DAB703139DC86C51 /* CemberMacAttributes.swift */; };
 		6E1936A407C70157965A3405 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CD9CD42688BF2338493C3FB4 /* Pods_RunnerTests.framework */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
+		88121425B1602C204732955C /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E32020692BFF09E65FF97D91 /* SwiftUI.framework */; };
+		97AF546A52FDE31B83AB1AF1 /* Fredoka-700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 24426D65571AA40D7235FFCC /* Fredoka-700.ttf */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		A354C5C0C1059791D02406D8 /* CemberMacAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D52B11DAB703139DC86C51 /* CemberMacAttributes.swift */; };
 		B194DA607139B49BD97910FC /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EDECC3C0497F8A5B076695BD /* Pods_Runner.framework */; };
 /* End PBXBuildFile section */
 
@@ -26,6 +36,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
+		};
+		80CB95DD594323C247305DAE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3CDB010EB89B2D8CA821ECB7;
+			remoteInfo = CemberAda;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -40,16 +57,33 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FB11EFD61C8CA7EDA5A31059 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1C0C93B112A8EF5CFD56A7E1 /* CemberAda.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		07A26F906D30B7FD854B4509 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		24426D65571AA40D7235FFCC /* Fredoka-700.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Fredoka-700.ttf"; sourceTree = "<group>"; };
+		2CDA6223B41F2642EF315098 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		32D52B11DAB703139DC86C51 /* CemberMacAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CemberMacAttributes.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		45C6BE0CFB1D5E55E91F8D3F /* CemberMacEtkinligi.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CemberMacEtkinligi.swift; sourceTree = "<group>"; };
 		50849C2AAD0588B8E44086F2 /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
+		56EE439846E1BB78D4300636 /* CemberAdaBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CemberAdaBundle.swift; sourceTree = "<group>"; };
+		63EEB789C9E27C8116FA1145 /* CemberAda.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = CemberAda.xcconfig; sourceTree = "<group>"; };
 		6DDAADC0E342BE35F7F8F5F3 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -63,13 +97,28 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A14741B10C87914974F8916C /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		B2BFCF1E282DCAA079EE6060 /* Fredoka-600.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Fredoka-600.ttf"; sourceTree = "<group>"; };
+		C051649989660F1BF6AF97D6 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		C9A7F54291A1C9B74584DE3C /* CemberAda.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CemberAda.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CD9CD42688BF2338493C3FB4 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D34FDA152F598A928DC85D3B /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		E1F901D2CA4BD2DF9D2B0A5E /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
+		E32020692BFF09E65FF97D91 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		EDECC3C0497F8A5B076695BD /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		2BF90B87A178DA3867AE9E78 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				53CED9083692DEF7F0B40A31 /* Foundation.framework in Frameworks */,
+				2BE93ECB07A16820A9C77437 /* WidgetKit.framework in Frameworks */,
+				88121425B1602C204732955C /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EB1CF9000F007C117D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -89,6 +138,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		2BDC40EC8F3593AE1F5CB72B /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				C051649989660F1BF6AF97D6 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		331C8082294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -131,6 +188,8 @@
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				9083B44E470417743928060B /* Pods */,
 				C588155048082B29901B0511 /* Frameworks */,
+				A65D3C5F9471B308BF6A7535 /* CemberAda */,
+				C70022E6417FA27CCF040540 /* Shared */,
 			);
 			sourceTree = "<group>";
 		};
@@ -139,6 +198,7 @@
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
+				C9A7F54291A1C9B74584DE3C /* CemberAda.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -159,13 +219,39 @@
 			path = Runner;
 			sourceTree = "<group>";
 		};
+		A65D3C5F9471B308BF6A7535 /* CemberAda */ = {
+			isa = PBXGroup;
+			children = (
+				63EEB789C9E27C8116FA1145 /* CemberAda.xcconfig */,
+				2CDA6223B41F2642EF315098 /* Info.plist */,
+				56EE439846E1BB78D4300636 /* CemberAdaBundle.swift */,
+				45C6BE0CFB1D5E55E91F8D3F /* CemberMacEtkinligi.swift */,
+				B2BFCF1E282DCAA079EE6060 /* Fredoka-600.ttf */,
+				24426D65571AA40D7235FFCC /* Fredoka-700.ttf */,
+			);
+			name = CemberAda;
+			path = CemberAda;
+			sourceTree = "<group>";
+		};
 		C588155048082B29901B0511 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				EDECC3C0497F8A5B076695BD /* Pods_Runner.framework */,
 				CD9CD42688BF2338493C3FB4 /* Pods_RunnerTests.framework */,
+				2BDC40EC8F3593AE1F5CB72B /* iOS */,
+				A14741B10C87914974F8916C /* WidgetKit.framework */,
+				E32020692BFF09E65FF97D91 /* SwiftUI.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		C70022E6417FA27CCF040540 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				32D52B11DAB703139DC86C51 /* CemberMacAttributes.swift */,
+			);
+			name = Shared;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -190,6 +276,23 @@
 			productReference = 331C8081294A63A400263BE5 /* RunnerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		3CDB010EB89B2D8CA821ECB7 /* CemberAda */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 84E932AEC27A209D70EBED3E /* Build configuration list for PBXNativeTarget "CemberAda" */;
+			buildPhases = (
+				581307D9C608A78638964834 /* Sources */,
+				2BF90B87A178DA3867AE9E78 /* Frameworks */,
+				F3277C056973BB0CD8BB2F53 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CemberAda;
+			productName = CemberAda;
+			productReference = C9A7F54291A1C9B74584DE3C /* CemberAda.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		97C146ED1CF9000F007C117D /* Runner */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
@@ -200,6 +303,7 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				FB11EFD61C8CA7EDA5A31059 /* Embed Foundation Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				9B08A52D7F472FA1B69DF299 /* [CP] Embed Pods Frameworks */,
 				294ECDA4718D9222EF4B90D0 /* [CP] Copy Pods Resources */,
@@ -207,6 +311,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				4016F0D02AA71C8AEE5A37B9 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -248,6 +353,7 @@
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
+				3CDB010EB89B2D8CA821ECB7 /* CemberAda */,
 			);
 		};
 /* End PBXProject section */
@@ -268,6 +374,15 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F3277C056973BB0CD8BB2F53 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				263EEE544BFC179F44511F8D /* Fredoka-600.ttf in Resources */,
+				97AF546A52FDE31B83AB1AF1 /* Fredoka-700.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -394,6 +509,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		581307D9C608A78638964834 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A047DB4B7C8B9EDA57C40E6 /* CemberAdaBundle.swift in Sources */,
+				355FA20FB379CDA288FD9459 /* CemberMacEtkinligi.swift in Sources */,
+				A354C5C0C1059791D02406D8 /* CemberMacAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EA1CF9000F007C117D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -401,6 +526,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				5917D6495BE7E29716A9D1B9 /* CemberMacAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -411,6 +537,12 @@
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
+		};
+		4016F0D02AA71C8AEE5A37B9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = CemberAda;
+			target = 3CDB010EB89B2D8CA821ECB7 /* CemberAda */;
+			targetProxy = 80CB95DD594323C247305DAE /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -492,6 +624,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = 2BG6MF69HF;
 				ENABLE_BITCODE = NO;
@@ -501,7 +634,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = org.cember.cember;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -557,6 +689,83 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+			};
+			name = Profile;
+		};
+		795663F4EE21A28CDE9B744D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 63EEB789C9E27C8116FA1145 /* CemberAda.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 2BG6MF69HF;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CemberAda/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.cember.cember.CemberAda;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7CA8556BC402F899C5E99D8F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 63EEB789C9E27C8116FA1145 /* CemberAda.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 2BG6MF69HF;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CemberAda/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.cember.cember.CemberAda;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		96872C415F21AAE1498F99C8 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 63EEB789C9E27C8116FA1145 /* CemberAda.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 2BG6MF69HF;
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CemberAda/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.cember.cember.CemberAda;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Profile;
 		};
@@ -677,6 +886,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = 2BG6MF69HF;
 				ENABLE_BITCODE = NO;
@@ -686,7 +896,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = org.cember.cember;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -702,6 +911,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = 2BG6MF69HF;
 				ENABLE_BITCODE = NO;
@@ -711,7 +921,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = org.cember.cember;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -729,6 +938,16 @@
 				331C8088294A63A400263BE5 /* Debug */,
 				331C8089294A63A400263BE5 /* Release */,
 				331C808A294A63A400263BE5 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		84E932AEC27A209D70EBED3E /* Build configuration list for PBXNativeTarget "CemberAda" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7CA8556BC402F899C5E99D8F /* Release */,
+				795663F4EE21A28CDE9B744D /* Debug */,
+				96872C415F21AAE1498F99C8 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
