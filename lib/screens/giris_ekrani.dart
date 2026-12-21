@@ -50,7 +50,8 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
     _slideAnim = Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
         .animate(CurvedAnimation(parent: _slideCtrl, curve: Curves.easeOutCubic));
     _fadeCtrl.forward();
-    Future.delayed(const Duration(milliseconds: 300), () => _slideCtrl.forward());
+    // Ekran 300 ms içinde kapanırsa dispose edilmiş denetleyici çağrılıyordu.
+    Future.delayed(const Duration(milliseconds: 300), () { if (mounted) _slideCtrl.forward(); });
   }
 
   @override

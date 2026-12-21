@@ -219,7 +219,9 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
   Widget _satir(_AramaKaydi k) {
     final o = k.ogrenci;
     final r = context.renk;
-    final renk = o.isMale ? Colors.blue.shade500 : Colors.pink.shade500;
+    // Uygulamanın cinsiyet renkleri (koyu temada açık ton); sabit Material
+    // mavi/pembe Teneffüs'ten kopuktu (denetim #6 görsel #10).
+    final renk = r.koyuMu ? CinsiyetSimgesi.koyuRengi(o.isMale) : CinsiyetSimgesi.rengi(o.isMale);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(

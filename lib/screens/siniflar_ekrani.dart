@@ -857,7 +857,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
             child: Icon(Icons.stop_rounded, color: ctx.renk.tehlike),
           ),
           const SizedBox(width: 12),
-          const Text("Etkinliği Bitir", style: TextStyle(fontWeight: FontWeight.w700)),
+          Flexible(child: Text("Etkinliği Bitir", style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         content: Text(
           "Etkinliği tamamen bitirmek istediğine emin misin? Skorlar sıfırlanacak.",
@@ -899,7 +899,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
               child: Icon(Icons.edit_rounded, color: ctx.renk.ikonAna),
             ),
             const SizedBox(width: 12),
-            const Text('Sınıf Adını Düzenle', style: TextStyle(fontWeight: FontWeight.w700)),
+            Flexible(child: Text('Sınıf Adını Düzenle', style: TextStyle(fontWeight: FontWeight.w700))),
           ],
         ),
         content: TextField(
@@ -959,7 +959,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
               child: Icon(Icons.add_rounded, color: context.renk.ikonAna),
             ),
             const SizedBox(width: 12),
-            const Text('Yeni Sınıf', style: TextStyle(fontWeight: FontWeight.w700)),
+            Flexible(child: Text('Yeni Sınıf', style: TextStyle(fontWeight: FontWeight.w700))),
           ],
         ),
         content: SingleChildScrollView(
@@ -1508,7 +1508,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
               child: Icon(Icons.warning_amber_rounded, color: context.renk.tehlike),
             ),
             const SizedBox(width: 12),
-            const Text("Sınıfı Sil", style: TextStyle(fontWeight: FontWeight.w700)),
+            Flexible(child: Text("Sınıfı Sil", style: TextStyle(fontWeight: FontWeight.w700))),
           ],
         ),
         content: Text(

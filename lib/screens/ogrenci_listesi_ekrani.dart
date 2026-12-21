@@ -1458,7 +1458,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
             child: const Text("İptal"),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            // Colors.red beyaz yazıyla 3,68:1'di (denetim #6 görsel #12).
+            style: ElevatedButton.styleFrom(backgroundColor: context.renk.silDolgu, foregroundColor: Colors.white),
             onPressed: () {
               o.rozetler.remove(rozet);
               unawaited(_db.rozetSil(widget.sinifId, o.id, rozet));

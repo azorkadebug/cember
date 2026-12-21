@@ -121,7 +121,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   void _tik() {
     if (_mac.kontrolEt()) return;
     setState(() {
-      if (_kalanSaniye <= 10 && _kalanSaniye > 0 && !_pulseCtrl.isAnimating) _pulseCtrl.repeat(reverse: true);
+      if (_kalanSaniye <= 10 && _kalanSaniye > 0 && !_pulseCtrl.isAnimating) _nabizBaslat();
     });
   }
 
@@ -192,7 +192,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     _mac.baslaDurdur();
     // Nabız animasyonu süre boyunca değil yalnız son 10 sn'de: 60 fps
     // sürekli çizim 10 dk'lık maçta tableti ısıtıyordu (denetim #3 O1).
-    if (_timerCalisiyor && _kalanSaniye <= 10) _pulseCtrl.repeat(reverse: true);
+    if (_timerCalisiyor && _kalanSaniye <= 10) _nabizBaslat();
   }
 
   Future<void> _sifirla() async {
@@ -211,6 +211,13 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   /// (denetim #5 O3).
   void _sureBittiAlarmi() {
     setState(() => _alarmGoster = true);
+    _nabizBaslat();
+  }
+
+  /// "Hareketi azalt" açıksa alarm/son 10 sn nabzı yok; kırmızı katman
+  /// sabit kalır (denetim #6 görsel #2).
+  void _nabizBaslat() {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     _pulseCtrl.repeat(reverse: true);
   }
 
@@ -1209,6 +1216,11 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     return Semantics(
       button: true,
       label: '${_takimAdi(t)} skoru ${t.skor}. Artırmak için dokun, azaltmak için basılı tut',
+      // VoiceOver'da yukarı/aşağı kaydırma ile de +1/−1 (alt "−" düğmesi
+      // semantikten gizliydi, denetim #6 görsel #5).
+      value: '${t.skor}',
+      onIncrease: () => setState(() { t.skor++; MacDurumu().kaydet(); }),
+      onDecrease: () => setState(() { if (t.skor > 0) { t.skor--; MacDurumu().kaydet(); } }),
       excludeSemantics: true,
       // Sunumda büyük yazı ayarı adı büyütüp skoru 12 px'e eziyordu
       // (denetim #3): panel kendi ölçeğinde kalır.
