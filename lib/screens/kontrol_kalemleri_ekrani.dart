@@ -6,6 +6,7 @@ import '../widgets/kalem_simgeleri.dart';
 import '../models/kontrol_kalemi.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
+import '../utils/bekleyen_yazma.dart';
 
 /// Sınıfın kontrol/yoklama kalemlerini düzenleme ekranı.
 /// Öğretmen kalem ekler/siler/adlandırır, türünü (günlük/sayaç) ve ikonunu seçer.
@@ -45,7 +46,10 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
       for (var i = 0; i < _kalemler.length; i++) _kalemler[i].copyWith(sira: i),
     ];
     try {
-      await _db.kontrolKalemleriGuncelle(widget.sinifId, sirali);
+      final gitti = await kuyrukluYaz(_db.kontrolKalemleriGuncelle(widget.sinifId, sirali));
+      if (!gitti && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kuyrukMesaji)));
+      }
       if (mounted) Navigator.pop(context, sirali);
     } catch (e) {
       if (mounted) {

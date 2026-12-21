@@ -21,3 +21,19 @@ Future<bool> bekleyenYazmalarGitti(
     return true;
   }
 }
+
+/// Firestore yazması çevrimdışıyken sunucu onayı gelene dek bitmez; ekran
+/// "kaydediliyor"da kilitli kalıyordu (denetim #6 kod #7, sınıf #1). Yazma
+/// yerel kuyruğa zaten girmiştir: [sure] dolunca beklemeyi bırak, false dön
+/// ("internet gelince gönderilecek"). Gerçek hatalar (yetki vb.) yine fırlar.
+Future<bool> kuyrukluYaz(Future<void> yazma, {Duration sure = const Duration(seconds: 8)}) async {
+  try {
+    await yazma.timeout(sure);
+    return true;
+  } on TimeoutException {
+    return false;
+  }
+}
+
+/// [kuyrukluYaz] false döndüğünde gösterilecek ortak metin.
+const kuyrukMesaji = 'İnternet yok: kaydedildi, bağlantı gelince gönderilecek.';

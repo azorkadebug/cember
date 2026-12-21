@@ -31,6 +31,7 @@ import 'yoklama_ekrani.dart';
 import 'kontrol_kalemleri_ekrani.dart';
 import 'kura_ekrani.dart';
 import 'gecen_yildan_ekle_ekrani.dart';
+import '../utils/bekleyen_yazma.dart';
 
 // Rastgele takım adları: yalnız Türkçe, ilkokul/ortaokul çocuğunun hemen
 // anlayıp güleceği, ENERJİK adlar (Sabri, 2026-11-28: "Türev Canavarları"nı
@@ -2113,8 +2114,19 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
             style: ElevatedButton.styleFrom(backgroundColor: c2.renk.silDolgu, foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: () async {
-              await _db.ogrenciSil(widget.sinifId, o.id,
-                  partnerIdler: _tumOgrenciler.where((p) => p.eslesenIdler.contains(o.id)).map((p) => p.id).toList());
+              // Çevrimdışıyken pencere sonsuza dek açık kalıyordu, hata da
+              // yakalanmıyordu (denetim #6 sınıf #8).
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                final gitti = await kuyrukluYaz(_db.ogrenciSil(widget.sinifId, o.id,
+                    partnerIdler: _tumOgrenciler.where((p) => p.eslesenIdler.contains(o.id)).map((p) => p.id).toList()));
+                if (!gitti) messenger.showSnackBar(const SnackBar(content: Text(kuyrukMesaji)));
+              } catch (e) {
+                messenger.showSnackBar(SnackBar(
+                  content: Text('Silinemedi. ${FirestoreService.hataMesaji(e)}'),
+                  backgroundColor: AppTema.tehlike,
+                ));
+              }
               if (c2.mounted) Navigator.pop(c2);
               if (dialogContext.mounted) Navigator.pop(dialogContext);
             },

@@ -9,6 +9,7 @@ import '../utils/egitim_yili.dart';
 import '../utils/metin.dart';
 import '../widgets/simgeler.dart';
 import '../widgets/kalem_simgeleri.dart';
+import '../utils/bekleyen_yazma.dart';
 
 /// Geçmiş bir yılın sınıfı, salt okunur.
 ///
@@ -34,10 +35,10 @@ class _ArsivSinifEkraniState extends State<ArsivSinifEkrani> {
 
   Future<void> _buYilaAl() async {
     try {
-      await _db.sinifEgitimYiliniGuncelle(widget.sinifId, EgitimYili.simdiki);
+      final gitti = await kuyrukluYaz(_db.sinifEgitimYiliniGuncelle(widget.sinifId, EgitimYili.simdiki));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("${widget.sinifAd} bu yılın sınıflarına alındı."),
+        content: Text(gitti ? "${widget.sinifAd} bu yılın sınıflarına alındı." : kuyrukMesaji),
       ));
       Navigator.pop(context);
     } catch (e) {

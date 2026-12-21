@@ -10,6 +10,7 @@ import '../utils/metin.dart';
 import '../utils/toplu_ekleme.dart';
 import '../widgets/simgeler.dart';
 import '../widgets/kalem_simgeleri.dart';
+import '../utils/bekleyen_yazma.dart';
 
 /// Geçmiş yılların sınıflarından öğrenci seçip bu sınıfa aktarır.
 ///
@@ -131,7 +132,10 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
     }
     setState(() => _kaydediyor = true);
     try {
-      await _db.ogrencilerTopluEkle(widget.hedefSinifId, kopyalar);
+      final gitti = await kuyrukluYaz(_db.ogrencilerTopluEkle(widget.hedefSinifId, kopyalar));
+      if (!gitti && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kuyrukMesaji)));
+      }
       if (mounted) Navigator.pop(context, kopyalar.length);
     } catch (e) {
       if (!mounted) return;
