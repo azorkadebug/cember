@@ -16,6 +16,7 @@ import '../services/firestore_service.dart';
 import '../widgets/yardim_diyalogu.dart';
 import '../widgets/cikartma.dart';
 import '../services/demo_modu.dart';
+import '../services/ders_onerisi.dart';
 import 'admin_ekrani.dart';
 
 class ProfilEkrani extends StatefulWidget {
@@ -400,6 +401,19 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                       style: TextStyle(color: r.metinIkincil, fontSize: 13)),
                                   value: aktif,
                                   onChanged: (v) => DemoModu.aktif = v,
+                                ),
+                              ),
+                              Divider(height: 1, color: r.cizgi),
+                              ValueListenableBuilder<bool>(
+                                valueListenable: DersOnerisi.acik,
+                                builder: (context, acik, _) => SwitchListTile(
+                                  secondary: Icon(Icons.schedule_rounded, color: r.ikonAna),
+                                  title: const Text('Ders saati önerisi', style: TextStyle(fontWeight: FontWeight.w800)),
+                                  subtitle: Text(
+                                      'Bu gün ve saatte sık açtığın sınıfı en üstte gösterir. Yalnız bu cihazda saklanır; kapatınca silinir.',
+                                      style: TextStyle(color: r.metinIkincil, fontSize: 13)),
+                                  value: acik,
+                                  onChanged: DersOnerisi.ayarla,
                                 ),
                               ),
                               // Yalnız iOS uygulamasında telefon bildirimi var.

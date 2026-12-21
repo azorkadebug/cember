@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding, WidgetsBindingObserver, AppLifecycleState;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ogrenci.dart';
 import '../screens/skor_ekrani.dart';
+import '../tema.dart';
+import 'ada_servisi.dart';
 import 'alarm_servisi.dart';
 import 'demo_modu.dart';
 import 'firestore_service.dart';
@@ -238,10 +241,16 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     });
     // iOS arka planda Timer'ı donduruyor; öne gelince hemen kontrol et ki
     // arka planda biten süre dönüşte bir kez alarm çalsın (denetim #4 Y4).
-    if (!_gozlemciEklendi) {
-      WidgetsBinding.instance.addObserver(this);
-      _gozlemciEklendi = true;
-    }
+    _gozlemciyiKur();
+  }
+
+  /// Molada da gerekir: süresiz maçta gözlemci hiç eklenmiyor, çalmış mola
+  /// bildirimleri maç bitene kadar kilit ekranında kalıyordu (denetim #6
+  /// skor #3).
+  void _gozlemciyiKur() {
+    if (_gozlemciEklendi) return;
+    WidgetsBinding.instance.addObserver(this);
+    _gozlemciEklendi = true;
   }
 
   void _zamanlayiciIptal() {
@@ -295,6 +304,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _molaZamanlayicisiKur(MacMolasi m) {
+    _gozlemciyiKur();
     _molaZamanlayicilari.remove(m)?.cancel();
     final kalan = m.bitis.difference(saat());
     _molaZamanlayicilari[m] = Timer(kalan.isNegative ? Duration.zero : kalan, () => _molaBitti(m));
@@ -417,7 +427,53 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     return '${sonucBasligi(takimlar) ?? 'Maç süresi doldu.'} $skorlar';
   }
 
-  void _alarmlariEsitle() => unawaited(AlarmServisi.esitle(planliAlarmlar()));
+  void _alarmlariEsitle() {
+    unawaited(AlarmServisi.esitle(planliAlarmlar()));
+    unawaited(AdaServisi.esitle(adaDurumu()));
+  }
+
+  /// Dinamik Ada / kilit ekranı kartının durumu (bkz. AdaServisi); maç
+  /// yoksa null. Mola adı bildirimdeki mahremiyet kuralıyla aynı: ayar
+  /// kapalıysa boş, açıksa "Ayşe K.". Renkler 0xRRGGBB.
+  Map<String, Object?>? adaDurumu() {
+    final takimlar = _takimlar;
+    if (takimlar == null || takimlar.isEmpty) return null;
+    int rgb(Color c) => c.toARGB32() & 0xFFFFFF;
+    String ad(TakimBilgi t, int i) => t.isim.isNotEmpty
+        ? t.isim
+        : t.renkAdi.isNotEmpty
+            ? t.renkAdi
+            : 'Takım ${i + 1}';
+    return {
+      'takimlar': [
+        for (var i = 0; i < takimlar.length; i++)
+          {
+            'ad': ad(takimlar[i], i),
+            'renk': rgb(takimlar[i].renk),
+            'yazi': rgb(AppTema.ustMetin(takimlar[i].renk)),
+            'skor': takimlar[i].skor,
+          },
+      ],
+      'sureVar': _toplamSaniye > 0,
+      'bitis': _timerBitti ? null : _bitis?.millisecondsSinceEpoch,
+      'durKalan': _bitis == null ? _durKalan : 0,
+      'bitti': _timerBitti,
+      'sonuc': _timerBitti ? sonucBasligi(takimlar) : null,
+      'molalar': [
+        for (final m in _molalar)
+          () {
+            final bulunan = _oyuncuBul(takimlar, m);
+            final takim = bulunan?.$1 ?? (m.takimIndex < takimlar.length ? takimlar[m.takimIndex] : null);
+            final oyuncu = BildirimTercihi.adGoster.value ? bulunan?.$2 : null;
+            return {
+              'ad': oyuncu != null ? kisaAd(oyuncu.gorunenAd) : '',
+              'renk': takim != null ? rgb(takim.renk) : 0x888888,
+              'bitis': m.bitis.millisecondsSinceEpoch,
+            };
+          }(),
+      ],
+    };
+  }
 
   /// Düdük skor ekranı açık olmasa da sessiz modda çalsın (playback) ama
   /// Bluetooth'tan çalan müziği kesmesin: duckOthers müziği kısar, düdük
@@ -589,7 +645,11 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
         await prefs.remove(_eskiAnahtar);
       }
     }
-    if (json == null) return false;
+    if (json == null) {
+      // Uygulama öldürülünce eski maçın kartı kilit ekranında kalabiliyor.
+      _alarmlariEsitle();
+      return false;
+    }
 
     try {
       final data = jsonDecode(json) as Map<String, dynamic>;
@@ -699,8 +759,16 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
       await kaydet();
       notifyListeners();
       return true;
+    } on FirebaseException catch (_) {
+      // Ağ/sunucu hatası: kayıt sağlam, yalnız öğrenci adları okunamadı.
+      // Eskiden maç kalıcı siliniyordu (denetim #6 skor #11); sonraki
+      // açılışta yeniden denenir.
+      _bellegiSifirla();
+      _alarmlariEsitle();
+      return false;
     } catch (_) {
       _bellegiSifirla();
+      _alarmlariEsitle();
       await _temizle();
       return false;
     }
