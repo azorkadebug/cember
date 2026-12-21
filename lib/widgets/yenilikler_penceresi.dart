@@ -21,18 +21,18 @@ class YeniliklerPenceresi extends StatelessWidget {
 
   /// Maddelerin anlattığı sürüm (pubspec'teki sürümden bağımsız: yamada
   /// pencere yeniden çıkmasın diye elle artırılır).
-  static const surum = '1.2.0';
+  static const surum = '2.0.4';
   static const _prefsAnahtari = 'yenilikler_gorulen_surum';
 
   static List<_Madde> get _maddeler => [
-    _Madde(Icons.palette_rounded, 0,
-        cev('Yepyeni Teneffüs görünümü: renkli sınıflar, her öğrenciye ayrı renk.', 'A brand-new look: colorful classes and a color for every student.')),
-    _Madde(Icons.dark_mode_rounded, 4,
-        cev("Koyu tema geldi: Profil'deki Görünüm ayarından seç.", "Dark theme is here: choose it under Appearance in Profile.")),
-    _Madde(Icons.casino_rounded, 3,
-        cev('Sınıf ekranındaki zar simgesiyle rastgele öğrenci seç; aynı gün kimse iki kez çıkmaz.', 'Pick a random student with the dice icon on the class screen; nobody is picked twice in a day.')),
-    _Madde(Icons.event_repeat_rounded, 2,
-        cev("Geçen yılın sınıfları Geçmiş Yıllar'da; öğrencileri Geçen Yıldan Ekle ile taşı.", "Last year's classes are in Past Years; bring students over with Add from Last Year.")),
+    _Madde(Icons.translate_rounded, 0,
+        cev("Çember artık İngilizce de var: Profil'deki Dil ayarından seç.", 'Çember now speaks English. You can change the language in Profile.')),
+    _Madde(Icons.phone_iphone_rounded, 4,
+        cev("iPhone'da maçın skoru ve süresi kilit ekranında ve Dinamik Ada'da.", 'On iPhone, the score and timer show on the lock screen and in the Dynamic Island.')),
+    _Madde(Icons.schedule_rounded, 3,
+        cev('Bu saatte genelde açtığın sınıf, Sınıflarım ekranının üstünde hazır.', 'The class you usually open at this time is ready at the top of Your Classes.')),
+    _Madde(Icons.privacy_tip_rounded, 2,
+        cev("Gizlilik Politikası yenilendi; Profil'den okuyabilirsin.", 'We updated the Privacy Policy; you can read it in Profile.')),
   ];
 
   static Future<bool> goruldueMu() async {
