@@ -12,9 +12,8 @@ private enum Teneffus {
   static let kremKenar = Color(rgb: 0xF4F1EA)
   static let murekkep = Color(rgb: 0x1F2430)
   static let limon = Color(rgb: 0xFFD84D)
-  /// Koyu temanın turkuazı (adada); açıkta mürekkep üstü vurgu 0x00796B.
+  /// Koyu temanın turkuazı (adada).
   static let turkuazKoyu = Color(rgb: 0x4DB6AC)
-  static let turkuazAcik = Color(rgb: 0x00796B)
   /// Krem/beyaz üstünde 5,2:1 turuncu (AppTema.uyari).
   static let molaAcik = Color(rgb: 0x8A5300)
   static let molaKoyu = Color(rgb: 0xFFB74D)
@@ -59,7 +58,9 @@ private struct Cikartma<Icerik: View>: View {
     icerik()
       .background(sekil.fill(dolgu))
       .overlay(sekil.strokeBorder(kenar, lineWidth: kalinlik))
-      .background(sekil.fill(kenar).offset(x: kayma, y: kayma))
+      .background {
+        if kayma > 0 { sekil.fill(kenar).offset(x: kayma, y: kayma) }
+      }
   }
 }
 
@@ -103,34 +104,34 @@ private func sureGoster(_ d: CemberMacAttributes.ContentState) -> Bool { d.sureV
 
 private struct TakimCikartmasi: View {
   let takim: CemberMacAttributes.Takim
+  var adBoyu: CGFloat = 12
   var skorBoyu: CGFloat = 32
   var yukseklik: CGFloat = 62
+  var yaricap: CGFloat = 16
+  var aralik: CGFloat = -1
   var kazanan = false
   var body: some View {
-    Cikartma(dolgu: Color(rgb: takim.renk)) {
-      VStack(spacing: 0) {
-        Text(takim.ad).font(Teneffus.fredoka(12, kalin: false)).lineLimit(1).minimumScaleFactor(0.75)
+    let kalinlik: CGFloat = 2.5
+    Cikartma(dolgu: Color(rgb: takim.renk), yaricap: yaricap, kalinlik: kalinlik) {
+      VStack(spacing: aralik) {
+        Text(takim.ad).font(Teneffus.fredoka(adBoyu, kalin: false)).lineLimit(1).minimumScaleFactor(0.7)
         Text("\(takim.skor)").font(Teneffus.fredoka(skorBoyu)).lineLimit(1).minimumScaleFactor(0.5)
       }
       .foregroundStyle(Color(rgb: takim.yazi))
-      .padding(.horizontal, 8)
+      .padding(.horizontal, 10)
+      .padding(.vertical, 4)
       .frame(maxWidth: .infinity)
       .frame(height: yukseklik)
+      .overlay {
+        // Kazanan vurgusu: dış mürekkep kenarın hemen içinde limon çerçeve;
+        // ad, skor ya da komşu karta değmez, adadaki limon kenarlıkla tutarlı.
+        if kazanan {
+          RoundedRectangle(cornerRadius: max(yaricap - kalinlik + 0.5, 4), style: .continuous)
+            .strokeBorder(Teneffus.limon, lineWidth: 3)
+            .padding(kalinlik - 0.5)
+        }
+      }
     }
-    .overlay(alignment: .topTrailing) {
-      if kazanan { KupaRozeti().offset(x: 6, y: -8) }
-    }
-  }
-}
-
-private struct KupaRozeti: View {
-  var body: some View {
-    Image(systemName: "trophy.fill")
-      .font(.system(size: 11, weight: .bold))
-      .foregroundStyle(Teneffus.murekkep)
-      .frame(width: 22, height: 22)
-      .background(Circle().fill(Teneffus.limon))
-      .overlay(Circle().strokeBorder(Teneffus.murekkep, lineWidth: 1.5))
   }
 }
 
@@ -165,17 +166,25 @@ private struct KilitEkrani: View {
     let d = durum
     let kupa = kazananIndex(d)
     let cok = d.takimlar.count > 2
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .center, spacing: 10) {
         if cok {
           // 3-4 takım: 2×2 ızgara, adlar kesilmesin (Neon #1).
-          Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+          Grid(horizontalSpacing: 10, verticalSpacing: 8) {
             ForEach(0..<((min(d.takimlar.count, 4) + 1) / 2), id: \.self) { satir in
               GridRow {
                 ForEach(0..<2, id: \.self) { sutun in
                   let i = satir * 2 + sutun
                   if i < min(d.takimlar.count, 4) {
-                    TakimCikartmasi(takim: d.takimlar[i], skorBoyu: 22, yukseklik: 44, kazanan: kupa == i)
+                    TakimCikartmasi(
+                      takim: d.takimlar[i],
+                      adBoyu: 11,
+                      skorBoyu: 19,
+                      yukseklik: 48,
+                      yaricap: 13,
+                      aralik: -2,
+                      kazanan: kupa == i
+                    )
                   } else {
                     Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                   }
@@ -189,14 +198,15 @@ private struct KilitEkrani: View {
           }
         }
         if sureGoster(d) {
-          Cikartma(dolgu: d.bitti ? Teneffus.murekkep : .white) {
+          // Bittiğinde limon çıkartma: mürekkep kenar ve sert gölgeyle net silüet.
+          Cikartma(dolgu: d.bitti ? Teneffus.limon : .white) {
             Sayac(durum: d, simgeBoyu: 26)
               .font(Teneffus.sayacYazisi(26))
-              .foregroundStyle(d.bitti ? Teneffus.limon : durduMu(d) ? Teneffus.durduAcik : Teneffus.murekkep)
+              .foregroundStyle(durduMu(d) ? Teneffus.durduAcik : Teneffus.murekkep)
               .lineLimit(1).minimumScaleFactor(0.6)
               .padding(.horizontal, 10)
               .frame(minWidth: 88)
-              .frame(height: cok ? 98 : 62)
+              .frame(height: cok ? 104 : 62)
           }
           .fixedSize()
         }
@@ -212,7 +222,7 @@ private struct KilitEkrani: View {
         MolaCipleri(molalar: d.molalar).frame(maxWidth: .infinity)
       }
     }
-    .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 16)
+    .padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 13)
   }
 }
 
@@ -227,8 +237,8 @@ private struct SkorRozeti: View {
       .font(Teneffus.fredoka(boy))
       .foregroundStyle(Color(rgb: takim.yazi))
       .lineLimit(1).minimumScaleFactor(0.7)
-      .padding(.horizontal, 4)
-      .frame(minWidth: boy + 8, minHeight: boy + 6)
+      .padding(.horizontal, 6)
+      .frame(minWidth: boy + 9, minHeight: boy + 9)
       .background(Capsule().fill(Color(rgb: takim.renk)))
       .overlay(Capsule().strokeBorder(Teneffus.kremKenar, lineWidth: 1.5))
   }
@@ -238,17 +248,21 @@ private struct AdaTakimi: View {
   let takim: CemberMacAttributes.Takim
   var kazanan = false
   var body: some View {
-    Cikartma(dolgu: Color(rgb: takim.renk), kenar: Teneffus.kremKenar, yaricap: 20, kayma: 0, kalinlik: 2) {
-      VStack(spacing: 0) {
-        Text(takim.ad).font(Teneffus.fredoka(11, kalin: false)).lineLimit(1).minimumScaleFactor(0.75)
-        Text("\(takim.skor)").font(Teneffus.fredoka(30)).lineLimit(1).minimumScaleFactor(0.5)
+    Cikartma(
+      dolgu: Color(rgb: takim.renk),
+      kenar: kazanan ? Teneffus.limon : Teneffus.kremKenar,
+      yaricap: 18,
+      kayma: 0,
+      kalinlik: kazanan ? 3 : 2
+    ) {
+      VStack(spacing: -1) {
+        Text(takim.ad).font(Teneffus.fredoka(11, kalin: false)).lineLimit(1).minimumScaleFactor(0.7)
+        Text("\(takim.skor)").font(Teneffus.fredoka(28)).lineLimit(1).minimumScaleFactor(0.5)
       }
       .foregroundStyle(Color(rgb: takim.yazi))
       .padding(.horizontal, 10)
-      .frame(width: 102, height: 58)
-    }
-    .overlay(alignment: .topTrailing) {
-      if kazanan { KupaRozeti().offset(x: 4, y: -4) }
+      .padding(.vertical, 4)
+      .frame(width: 102, height: 60)
     }
   }
 }
@@ -258,16 +272,23 @@ private struct AdaKucukTakim: View {
   let takim: CemberMacAttributes.Takim
   var kazanan = false
   var body: some View {
-    VStack(spacing: 0) {
-      Text(takim.ad).font(Teneffus.fredoka(10, kalin: false)).lineLimit(1).minimumScaleFactor(0.7)
-      Text("\(takim.skor)").font(Teneffus.fredoka(20)).lineLimit(1).minimumScaleFactor(0.6)
+    Cikartma(
+      dolgu: Color(rgb: takim.renk),
+      kenar: kazanan ? Teneffus.limon : Teneffus.kremKenar,
+      yaricap: 13,
+      kayma: 0,
+      kalinlik: kazanan ? 3 : 2
+    ) {
+      VStack(spacing: -1) {
+        Text(takim.ad).font(Teneffus.fredoka(10, kalin: false)).lineLimit(1).minimumScaleFactor(0.65)
+        Text("\(takim.skor)").font(Teneffus.fredoka(19)).lineLimit(1).minimumScaleFactor(0.6)
+      }
+      .foregroundStyle(Color(rgb: takim.yazi))
+      .padding(.horizontal, 8)
+      .padding(.vertical, 4)
+      .frame(maxWidth: .infinity)
+      .frame(height: 50)
     }
-    .foregroundStyle(Color(rgb: takim.yazi))
-    .padding(.horizontal, 6)
-    .frame(maxWidth: .infinity).frame(height: 44)
-    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(rgb: takim.renk)))
-    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-      .strokeBorder(kazanan ? Teneffus.limon : Teneffus.kremKenar, lineWidth: kazanan ? 3 : 2))
   }
 }
 
