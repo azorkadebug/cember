@@ -1219,6 +1219,8 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
       // VoiceOver'da yukarı/aşağı kaydırma ile de +1/−1 (alt "−" düğmesi
       // semantikten gizliydi, denetim #6 görsel #5).
       value: '${t.skor}',
+      increasedValue: '${t.skor + 1}',
+      decreasedValue: '${t.skor > 0 ? t.skor - 1 : 0}',
       onIncrease: () => setState(() { t.skor++; MacDurumu().kaydet(); }),
       onDecrease: () => setState(() { if (t.skor > 0) { t.skor--; MacDurumu().kaydet(); } }),
       excludeSemantics: true,
