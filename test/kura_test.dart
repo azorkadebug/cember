@@ -47,4 +47,37 @@ void main() {
     await tester.pump();
     expect(find.text('0 / 5 çekildi'), findsOneWidget);
   });
+
+  // Denetim #6 görsel #3: yatay telefonda sabit Column taşıyordu.
+  for (final boyut in const [Size(844, 390), Size(667, 375), Size(320, 568), Size(1024, 1366)]) {
+    for (final olcek in const [1.0, 1.5]) {
+      testWidgets('kura: ${boyut.width.toInt()}x${boyut.height.toInt()} ölçek $olcek taşmaz', (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = boyut;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MaterialApp(
+          theme: cemberTemasi(Brightness.light),
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true, textScaler: TextScaler.linear(olcek)),
+              child: KuraEkrani(
+                sinifId: 's3',
+                ogrenciler: [Ogrenci(id: 'a', ad: 'Abdurrahman Uzunsoyadlıoğlu', isMale: true)],
+                renkler: const {},
+              ),
+            ),
+          ),
+        ));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(find.byIcon(Icons.casino_rounded));
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.casino_rounded));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Abdurrahman Uzunsoyadlıoğlu'), findsOneWidget);
+      });
+    }
+  }
 }

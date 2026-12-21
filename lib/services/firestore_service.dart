@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../tema.dart';
 import '../models/ogrenci.dart';
@@ -411,8 +410,7 @@ class FirestoreService {
       for (final o in ogrenciler)
         if (o.kaptanSayisi != 0 || o.sonKaptanlik != null)
           _ogrenciRef(sinifId, o.id)
-              .update({'kaptanSayisi': 0, 'sonKaptanlik': FieldValue.delete()})
-              .catchError((Object e) => debugPrint('kaptan sıfırlama: $e')),
+              .update({'kaptanSayisi': 0, 'sonKaptanlik': FieldValue.delete()}),
     ]);
   }
 
@@ -548,7 +546,8 @@ class FirestoreService {
         .collection('siniflar')
         .doc(sinifId)
         .collection('ogrenciler')
-        .get();
+        // Sunucudan: önbellekten eksik okuyup "göç tamam" denmesin.
+        .get(const GetOptions(source: Source.server));
     int sayac = 0;
     final batch = _db.batch();
     for (var doc in snap.docs) {
@@ -590,7 +589,7 @@ class FirestoreService {
     final siniflar = await _db
         .collection('siniflar')
         .where('ownerId', isEqualTo: uid)
-        .get();
+        .get(const GetOptions(source: Source.server));
     int toplam = 0;
     for (var sinif in siniflar.docs) {
       toplam += await sifrelemeyiMigrate(sinif.id);

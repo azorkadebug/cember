@@ -174,8 +174,15 @@ class _KuraEkraniState extends State<KuraEkrani> {
               constraints: const BoxConstraints(maxWidth: 560),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                child: Column(children: [
-                  Expanded(
+                // Yatay telefonda sığmıyordu (denetim #6 görsel #3): yer varsa
+                // ekranı doldurur, yoksa kayar.
+                child: LayoutBuilder(builder: (context, kutu) => SingleChildScrollView(child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: kutu.maxHeight),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  // Boş uç + sahne + alt bölüm: sahne kalan yerin ortasında.
+                  const SizedBox.shrink(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Center(
                       child: gelenler.isEmpty
                           ? Text('Kuraya girecek öğrenci yok.\nYoklamada herkes "yok" görünüyor ya da sınıf boş.',
@@ -184,6 +191,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
                           : _sahne(o, renk),
                     ),
                   ),
+                  Column(mainAxisSize: MainAxisSize.min, children: [
                   SizedBox(
                     width: double.infinity,
                     child: SertGolgeli(
@@ -222,7 +230,8 @@ class _KuraEkraniState extends State<KuraEkrani> {
                     value: _tekrarYok,
                     onChanged: _donuyor ? null : (v) { setState(() => _tekrarYok = v); unawaited(_kaydet()); },
                   ),
-                ]),
+                  ]),
+                ])))),
               ),
             ),
           ),

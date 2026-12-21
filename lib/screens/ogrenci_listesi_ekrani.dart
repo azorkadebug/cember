@@ -225,12 +225,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     );
     if (onay != true || !mounted) return;
     try {
-      await _db.kaptanSirasiniSifirla(widget.sinifId);
+      final gitti = await kuyrukluYaz(_db.kaptanSirasiniSifirla(widget.sinifId));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kaptan sırası sıfırlandı.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(gitti ? 'Kaptan sırası sıfırlandı.' : kuyrukMesaji)));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sıfırlanamadı: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sıfırlanamadı. ${FirestoreService.hataMesaji(e)}')));
     }
   }
 
@@ -866,6 +866,13 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           liste = liste
               .where((o) => trKucult(o.gorunenAd).contains(_aramaMetni))
               .toList();
+          // Sonuç yokken ekran bomboş kalıyordu (denetim #6 sınıf #16).
+          if (liste.isEmpty) {
+            return Center(
+              child: Text('Bu isimde öğrenci yok.',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: context.renk.metinIkincil)),
+            );
+          }
         }
         return _listeInsaEt(liste, tumOgrenciler);
       },
@@ -1279,6 +1286,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               foregroundColor: ctx.renk.vurguMetin,
             ),
             onPressed: () {
+              // Boş not kabul ediliyordu (denetim #6 sınıf #17).
+              if (notCtrl.text.trim().isEmpty) return;
               final now = DateTime.now();
               final tarih = "${now.day.toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.year}";
               setDialogState(() => iz.ekle(o, {'tarih': tarih, 'not': notCtrl.text.trim()}));
@@ -1599,7 +1608,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     void kaydet(BuildContext sheetCtx) {
       final yeniAd = adC.text.trim();
       if (!demo && yeniAd.isNotEmpty) o.ad = yeniAd;
-      o.puan = (int.tryParse(pC.text) ?? 100).clamp(0, 9999);
+      // Boş kutu puanı sessizce 100'e döndürüyordu (denetim #6 sınıf #17).
+      o.puan = (int.tryParse(pC.text) ?? o.puan).clamp(0, 9999);
       if (!demo) o.not = nC.text;
       // Yalnız DEĞİŞEN alanlar (denetim #3 Y1): açık kart bayat olabilir,
       // dokunulmayan alanı yazmak diğer cihazın değişikliğini siler.
@@ -1694,6 +1704,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      // Flutter aşağı sürüklemede PopScope'u atlayıp kapatıyor, kaydedilmemiş
+      // değişiklik sorulmadan gidiyordu. Sürükleme başlıkta elle ele alınır.
+      enableDrag: false,
       backgroundColor: Colors.transparent,
       // Kart kendi kenarını çiziyor; temanın kenarı şeffaf sayfanın
       // çevresinde ekran tepesine uzanan ikinci bir çerçeve oluyordu ve
@@ -1747,6 +1760,13 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   border: Border.all(color: r.kenar, width: 2.5),
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  // Tutamak + başlık: aşağı çekince kapanır (gerekirse sorar).
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragEnd: (d) {
+                      if ((d.primaryVelocity ?? 0) > 200) Navigator.maybePop(sheetCtx);
+                    },
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Container(
                     margin: const EdgeInsets.only(top: 10),
                     width: 40, height: 4,
@@ -1794,8 +1814,10 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                           backgroundColor: r.kart,
                           side: BorderSide(color: r.kenar, width: 2),
                         ),
-                        onPressed: () => Navigator.pop(sheetCtx),
+                        onPressed: () => Navigator.maybePop(sheetCtx),
                       ),
+                    ]),
+                  ),
                     ]),
                   ),
                   // Gövde
