@@ -295,7 +295,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                         autofillHints: const [AutofillHints.email],
                         maxLength: 254,
                         buildCounter: _sayacGizle,
-                        decoration: _inputDeco("E-Posta", Icons.email_outlined).copyWith(errorText: _emailHata),
+                        decoration: _inputDeco(cev('E-Posta', 'Email'), Icons.email_outlined).copyWith(errorText: _emailHata),
                       ),
                       ),
                       const SizedBox(height: 14),

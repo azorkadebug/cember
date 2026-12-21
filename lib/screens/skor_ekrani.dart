@@ -1120,7 +1120,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
       if (isCezali) cev('molada', 'on break'),
       if (o.eslesenIdler.isNotEmpty) cev('eşli', 'paired'),
       ?elementAdi,
-      o.isMale ? 'erkek' : cev('kız', 'girl'),
+      o.isMale ? cev('erkek', 'boy') : cev('kız', 'girl'),
     ].join(', ');
     // 32 px'ti, satırlar bitişikti (denetim #3): 44 px.
     return Semantics(
