@@ -148,6 +148,8 @@ private struct MolaCipleri: View {
             .frame(width: 10, height: 10)
           Text(m.ad.isEmpty ? (en ? "Break" : "Mola") : m.ad).font(Teneffus.fredoka(12, kalin: false)).lineLimit(1)
           GeriSayim(bitis: m.bitis).font(Teneffus.sayacYazisi(12))
+            .multilineTextAlignment(.center)
+            .frame(width: 40)
             .foregroundStyle(koyu ? Teneffus.molaKoyu : Teneffus.molaAcik)
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -205,11 +207,12 @@ private struct KilitEkrani: View {
               .font(Teneffus.sayacYazisi(26))
               .foregroundStyle(durduMu(d) ? Teneffus.durduAcik : Teneffus.murekkep)
               .lineLimit(1).minimumScaleFactor(0.6)
-              .padding(.horizontal, 10)
-              .frame(minWidth: 88)
-              .frame(height: cok ? 104 : 62)
+              .multilineTextAlignment(.center)
+              // Sabit genişlik şart: canlı sayaç (timerInterval) kilit
+              // ekranında bulduğu tüm genişliği ister; fixedSize ile kart
+              // taşıp tek renk (turuncu) bloğa dönüyordu (2026-12-21).
+              .frame(width: 100, height: cok ? 104 : 62)
           }
-          .fixedSize()
         }
       }
       if d.bitti, let sonuc = d.sonuc {
@@ -331,6 +334,8 @@ struct CemberMacEtkinligi: Widget {
               .font(Teneffus.sayacYazisi(ikili ? 28 : 22))
               .foregroundStyle(adaSayacRengi(d, varsayilan: Teneffus.kremKenar))
               .lineLimit(1).minimumScaleFactor(0.6)
+              .multilineTextAlignment(.center)
+              .frame(maxWidth: 120)
           } else {
             Text("Çember").font(Teneffus.fredoka(14)).foregroundStyle(Teneffus.turkuazKoyu)
           }
@@ -380,6 +385,7 @@ struct CemberMacEtkinligi: Widget {
       } minimal: {
         if let bitis = d.bitis, !d.bitti {
           GeriSayim(bitis: bitis).font(Teneffus.sayacYazisi(11)).foregroundStyle(Teneffus.turkuazKoyu)
+            .multilineTextAlignment(.center).frame(maxWidth: 36)
         } else if let t = kompaktTakimlar(d).first {
           SkorRozeti(takim: t, boy: 11)
         }
