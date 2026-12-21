@@ -66,9 +66,9 @@ class DersSeridi extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(cev('Bu saatte genelde', 'Usually at this time'),
+                          Text(cev('Bu saatte genelde', 'At this time you usually'),
                               style: TextStyle(color: r.metinIkincil, fontSize: 13, fontWeight: FontWeight.w700)),
-                          Text(cev('$ad sınıfını aç', 'Open $ad'),
+                          Text(cev('$ad sınıfını açıyorsun', 'open $ad'),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
