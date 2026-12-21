@@ -612,6 +612,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   static Future<void> tamTemizlik([String? uid]) async {
     _instance._bellegiSifirla();
     _instance._alarmlariEsitle();
+    unawaited(AlarmServisi.teslimEdilenleriTemizle());
     try {
       final prefs = await SharedPreferences.getInstance();
       final silinecek = prefs
@@ -642,6 +643,9 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   /// silinmiş öğrenciler maç kadrosundan düşer.
   Future<bool> yukle(String uid) async {
     _aktifUid = uid;
+    // Uygulama kapalıyken çalmış bildirimde öğrenci adı kalmasın; yalnız arka
+    // plandan dönüşte siliniyordu (gizlilik denetimi, 2026-12-21).
+    unawaited(AlarmServisi.teslimEdilenleriTemizle());
     final prefs = await SharedPreferences.getInstance();
 
     var json = prefs.getString(_anahtar!);

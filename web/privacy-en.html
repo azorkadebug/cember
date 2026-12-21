@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Privacy Policy — Çember</title>
-<meta name="description" content="Privacy policy of the Çember app.">
+<meta name="description" content="Privacy policy and KVKK data notice of the Çember app.">
 <style>
   :root {
     --bg: #1a1a1a;
@@ -107,9 +107,9 @@
 <div class="container">
 
 <h1>Privacy Policy</h1>
-<p class="meta">Çember app · Last updated: 29 November 2026 · Effective: 29 November 2026 · <a href="privacy.html">Türkçe</a></p>
+<p class="meta">Çember app · Last updated: 21 December 2026 · Effective: 21 December 2026 · <a href="privacy.html">Türkçe</a></p>
 
-<p>This Privacy Policy explains how personal data of users of the <strong>Çember</strong> app (the "App") is collected, processed, stored and protected. By using the App you are deemed to have accepted this policy. This page is a translation of the <a href="privacy.html">Turkish policy</a>. "KVKK" below means Turkey's Personal Data Protection Law No. 6698.</p>
+<p>This Privacy Policy explains how personal data of users of the <strong>Çember</strong> app (the "App") is collected, processed, stored and protected. It is also the data notice (aydınlatma metni) required by Article 10 of the KVKK. By using the App you are deemed to have accepted this policy. This page is a translation of the <a href="privacy.html">Turkish policy</a>. "KVKK" below means Turkey's Personal Data Protection Law No. 6698.</p>
 
 <h2>1. Data Controller</h2>
 <p>The developer of the App, acting as an individual developer, is the data controller under the KVKK:</p>
@@ -125,23 +125,26 @@
 <ul>
   <li>First and last name (from your Google or Apple account, or entered by you)</li>
   <li>Email address</li>
-  <li>Profile photo (taken automatically from your Google/Apple account, optional)</li>
-  <li>The unique user ID (UID) provided by Google/Apple</li>
-  <li>Your school name, city and subject (optional fields you fill in on the profile form)</li>
+  <li>Profile photo (if you sign in with Google, Google may pass it to Firebase Authentication; the App does not display it)</li>
+  <li>The unique user ID (UID) assigned to your account by Firebase Authentication</li>
+  <li>School name and city (optional) and subject (on the profile form; saved as "Physical Education" unless you change it)</li>
+  <li>Your password, if you sign up by email (handled by Firebase Authentication; the App does not store it)</li>
 </ul>
 
 <h3>2.2 Class and Student Data</h3>
 <p>Data you enter into the App yourself as a teacher:</p>
 <ul>
   <li>Class names, subject and creation dates</li>
-  <li>Student names and class assignments</li>
+  <li>Student names and which class each student is in</li>
+  <li>The student's gender (used to balance teams) and the students the teacher has paired to be on the same team</li>
   <li>Dated attendance records (which student was in class on which day)</li>
-  <li>Checklist items defined by the teacher and their counts per student (for example yellow cards, missing kit or materials)</li>
+  <li>Checklist items defined by the teacher and their counts and dated daily records per student (for example yellow cards, missing kit or materials)</li>
   <li>Free-text notes the teacher writes about a student</li>
   <li><strong>Health notes</strong> per student, about things the teacher needs to watch for in class</li>
-  <li>Skill rating, element and badges earned</li>
-  <li>Team line-ups, match scores and game statistics</li>
-  <li>How many times a student has been team captain this school year and when they last were (used to rotate captaincy; it resets each new school year and the teacher can reset it at any time)</li>
+  <li>Skill points, element (a label the teacher can assign so that certain students are put on different teams) and badges earned, with their dates</li>
+  <li>Teams, score and timer of the current match (kept only on the device; deleted when the match is ended or you sign out)</li>
+  <li>How many times a student has been team captain this school year and when they last were captain or were due to be (used to rotate captaincy; it starts from zero when students are carried over to a new school year and the teacher can reset it at any time)</li>
+  <li>When you carry a student over from last year, their previous class and school year; the student's name, gender, points, element and health notes are copied to the new class</li>
 </ul>
 <div class="callout">
 <strong>Important — the nature of student data:</strong> Student data is kept by name. National ID numbers, dates of birth, addresses and phone numbers are <strong>neither collected nor requested</strong>. Even so, a student's name is personal data in itself.
@@ -151,14 +154,21 @@
 </div>
 
 <h3>2.3 Data Collected Automatically</h3>
-<p>To run and improve the service, the following anonymous or partly anonymous technical data is collected through Firebase Analytics:</p>
+<p>To run and improve the service, the following technical and usage data is collected through Firebase Analytics:</p>
 <ul>
   <li>Device model, operating system version, language and country setting</li>
   <li>App version and session information</li>
-  <li>Which screens are viewed and how often</li>
-  <li>The city and subject you entered on the profile form (to understand which subjects use the App)</li>
+  <li>Basic usage events: sign-in method, completing the profile, creating a class, making teams and starting a match (with only the number of teams and players), and screen views</li>
+  <li>The city (if entered) and subject from your first profile form (to understand which subjects use the App)</li>
 </ul>
 <p>This data is not intended to identify you directly, but in Firebase Analytics it is linked to your user ID (UID). <strong>Student names, class names and student notes are never sent to analytics services.</strong></p>
+
+<h3>2.4 Data Kept Only on Your Device</h3>
+<ul>
+  <li>Language, appearance and other app preferences</li>
+  <li>The IDs (not names) of students you recently viewed or picked at random (deleted when you sign out)</li>
+  <li>For the "Usually at this time" suggestion, which class you opened on which day and at what time (up to 400 entries). The suggestion is on by default; its history is never sent to a server and is deleted when you turn it off in Profile or sign out.</li>
+</ul>
 
 <h2>3. Why We Process Data</h2>
 <ul>
@@ -172,31 +182,33 @@
 <h2>4. Where Data Is Stored and Third-Party Services</h2>
 <p>The App uses the third-party services below. Their own privacy policies also apply:</p>
 <ul>
-  <li><strong>Google Firebase</strong> (Firestore, Authentication, Analytics, Hosting): Data is stored in Google Cloud <strong>multi-region (nam5) data centres in the United States</strong>. Under KVKK Art. 9 this is a <strong>transfer of data abroad</strong>; the consent given at sign-up also covers this transfer. Data is encrypted at rest on the server and sent over TLS. <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Privacy and Security</a></li>
+  <li><strong>Google Firebase</strong> (Firestore, Authentication, Analytics, Hosting): Data is stored in Google Cloud <strong>multi-region (nam5) data centres in the United States</strong>. Under KVKK Art. 9 this is a <strong>transfer of data abroad</strong>. When you sign up by email, you accept this policy by ticking a box; when you sign in with Google or Apple, the screen states that by continuing you accept it. Data is encrypted at rest on the server and sent over TLS. <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Privacy and Security</a></li>
   <li><strong>Google Sign-In</strong>: used if you sign in with a Google account.</li>
   <li><strong>Sign in with Apple</strong>: used if you sign in with an Apple account. <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple Privacy Policy</a></li>
+  <li><strong>Email and password</strong>: Firebase Authentication is used when you sign up or sign in by email.</li>
+  <li><strong>The web version</strong> loads some technical files and fonts from Google servers (such as gstatic.com), so Google receives your IP address.</li>
 </ul>
 <p>Your data is <strong>not sold or rented to third parties, or shared with them for marketing.</strong></p>
 
 <h2>5. Developer (Administrator) Access</h2>
 <div class="callout">
-<strong>Transparency statement:</strong> As the developer of the App, I have limited access to user profile information (name, email) for technical maintenance, troubleshooting and detecting misuse. <strong>In normal operation I do not see, view or use your class and student data.</strong> This access is used only for technical support requests or where the law requires it.
+<strong>Transparency statement:</strong> As the developer of the App, I can see user profile information (name, email, school, city, subject) on an administrator screen, for technical maintenance, troubleshooting, detecting misuse and seeing overall usage. <strong>The App has no screen that lets me view your class and student data.</strong> As the owner of the Firebase project I am technically able to access that data; I do so only for a support or deletion request or where the law requires it.
 </div>
 
 <h2>6. How Long Data Is Kept</h2>
 <ul>
   <li>Account and class data is kept until you delete your account.</li>
-  <li>When you delete your account, all your data — classes, students, <strong>attendance and checklist records</strong>, health notes and your profile — is deleted <strong>immediately and permanently</strong> during the deletion; removal from the service provider's backups takes up to 30 days.</li>
-  <li>Analytics data is kept for up to 14 months under Firebase's standard retention policy.</li>
+  <li>When you delete your account, your data on the server — classes, students, <strong>attendance and checklist records</strong>, health notes, your profile and your sign-in account — is deleted <strong>immediately and permanently</strong> as part of the deletion process; removal from the service provider's backups takes up to 30 days. In the phone app, the cache may stay on the device until the app is deleted.</li>
+  <li>Analytics data is kept for up to 14 months under Firebase's standard retention policy; when you delete your account, Analytics data already collected is not deleted at once but at the end of this period.</li>
   <li>These periods may be longer where legal obligations require it.</li>
 </ul>
 
 <h2>7. Children's Data and Parental Consent</h2>
 <p>Çember is used <strong>through a teacher</strong>: its direct users are teachers, not children. The teacher does, however, enter the names of the students in their class (usually middle school, ages 10–14).</p>
 <ul>
-  <li>The <strong>health note</strong> field is special category personal data (KVKK Art. 6). Do not enter a diagnosis or the name of an illness; enter only a short note that affects taking part in class (such as "not playing today"), and make sure parents have been informed before you do.</li>
-  <li>Because the teacher decides which student's data is entered, <strong>providing the legal basis</strong>, such as parental consent or a school protocol, <strong>is primarily the responsibility of the teacher.</strong> Under the KVKK, however, the role of data controller cannot be fully transferred by contract; as the developer I remain responsible for data security and for carrying out deletion requests.</li>
-  <li><strong>Keeping data to a minimum:</strong> When you create a class list you can use a first name and surname initial (“Ali Y.”) or a school number instead of the full name. That is enough to tell students apart and reduces the identity data kept in the App. <strong>Demo Mode</strong> temporarily masks real names for presentations and screenshots.</li>
+  <li>The <strong>health note</strong> field is special category personal data (KVKK Art. 6). Do not enter a diagnosis or the name of an illness; enter only a short note about what affects the student's participation in class (such as "not playing today"), and before you do, inform the parents and obtain their explicit consent.</li>
+  <li>Because the teacher decides which students' data is entered and what data that is, <strong>providing the legal basis</strong>, such as parental consent or an agreement with the school, <strong>is primarily the responsibility of the teacher.</strong> Under the KVKK, however, the role of data controller cannot be fully transferred by contract; as the developer I remain responsible for data security and for carrying out deletion requests.</li>
+  <li><strong>Keeping data to a minimum:</strong> When you create a class list you can use the student's first name and surname initial (“Ali Y.”) or student number instead of the full name. That is enough to tell students apart and reduces the identity data kept in the App. <strong>Demo Mode</strong> temporarily masks real names for presentations and screenshots.</li>
   <li>The App does not collect data directly from children, does not show advertising to children, and does not process children's data for marketing.</li>
   <li><strong>Demo Mode</strong> (the switch on the Profile screen) replaces student names with made-up names; use it for presentations and when sharing screenshots.</li>
   <li>If a parent asks for their child's data to be deleted, it is deleted within 7 days of notice given to the teacher concerned or directly to <a href="mailto:cember@amoro.org">cember@amoro.org</a>.</li>
@@ -210,6 +222,8 @@
   <li>Learn the purpose of processing and whether the data is used accordingly</li>
   <li>Ask for incomplete or incorrect data to be corrected</li>
   <li>Ask for your data to be deleted or destroyed</li>
+  <li>Know the third parties in Turkey or abroad to whom your data is transferred</li>
+  <li>Ask for any correction, deletion or destruction to be notified to third parties to whom your data was transferred</li>
   <li>Object to a result against you that arises from analysis solely by automated systems</li>
   <li>Claim compensation if you suffer damage because your data was processed unlawfully</li>
 </ul>
@@ -220,10 +234,11 @@
 <ul>
   <li>All data is sent over HTTPS/TLS encryption</li>
   <li>Secure authentication is provided by Firebase Authentication</li>
-  <li>Firestore security rules ensure that a user can access only their own data</li>
+  <li>Firestore security rules ensure that a user can access only their own data (the administrator's access to profile information is described in section 5)</li>
   <li>Data is protected on Google Cloud by industry-standard server security and encryption at rest</li>
-  <li>The App keeps a Firestore cache on the device so that it can work offline. <strong>In the web version</strong>, this cache and any unfinished match are deleted when you sign out, so the next user of a shared computer cannot see the previous teacher's data. <strong>In the phone app</strong>, the cache stays on the device and shows only the data of the signed-in account; on a shared tablet we recommend deleting the app before you stop using your account on it.</li>
-  <li><strong>Break and timer alerts (iPhone app):</strong> When a break or match timer started on the scoreboard ends, the phone shows a local notification; it is created on the device and not sent to a server. By default the notification <strong>does not include</strong> the student's name, only the team colour. If the teacher turns on the Profile setting for student names in break notifications, it shows the first name and surname initial only (e.g. "Ali Y."); the full name is never shown. Delivered notifications are cleared from Notification Center when the app is opened and when the match ends. Because notifications can appear on the lock screen and on connected devices (such as a smartwatch), we recommend that teachers who turn this on set iPhone Settings &gt; Notifications &gt; Show Previews to "When Unlocked".</li>
+  <li>The App keeps a Firestore cache on the device so that it can work offline. <strong>In the web version</strong>, this cache and any unfinished match are deleted when you sign out. On a shared computer, close any other Çember tabs before signing out; an open tab or a browser error can prevent the deletion. <strong>In the phone app</strong>, signing out deletes any unfinished match and the class suggestion history, but the cache stays on the device; the App shows only the data of the signed-in account. On a shared tablet, when you have finished, sign out first and then delete the app.</li>
+  <li><strong>Break and timer alerts (iPhone and iPad app):</strong> When a break or match timer started on the scoreboard ends, the device shows a local notification; it is created on the device and not sent to a server. By default the break notification <strong>does not include</strong> the student's name, only the team colour. The match timer notification shows the result with team names or colours and scores. If the teacher turns on Profile &gt; "Student name in break notifications", the break notification shows the student's first name(s) and surname initial only (e.g. "Ali Y."); if the student was entered as a single word, that word is shown as it is. Delivered notifications are cleared from Notification Center when the app is opened, when the match is ended and when you sign out. Because notifications can appear on the lock screen and on connected devices (such as a smartwatch), we recommend that teachers who turn this on set iPhone Settings &gt; Notifications &gt; Show Previews to "When Unlocked".</li>
+  <li><strong>Live match card (iPhone and iPad):</strong> While a match is running, a card showing the team names, scores, remaining time and breaks may appear on the lock screen and, on iPhones that support it, in the Dynamic Island. In a Class vs Class match, the <strong>class names</strong> are shown as team names. A student on a break is shown only by team colour; if "Student name in break notifications" is on, the card also shows their shortened name (e.g. "Ali Y."). The card is created on the device and not sent to a server.</li>
   <li>On Android, app data is not included in the device backup (Google Drive). On iOS the cache may be included in an iCloud backup; iCloud backups are encrypted by Apple.</li>
 </ul>
 <p>Access to student data is limited by <strong>server-side security rules</strong>: a teacher can never read another teacher's classes or students. The App does not claim to use an extra layer of encryption on the device; protection comes from the measures above.</p>

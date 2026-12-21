@@ -233,7 +233,13 @@ class AuthService {
     // Çıkıştan sonraki olaylar önceki kullanıcıya yazılmasın (denetim #4 O11);
     // "son bakılan öğrenciler" listesi de cihazda kalmasın (D8).
     try { await AnalyticsService.setUserId(null); } catch (_) {}
-    try { await (await SharedPreferences.getInstance()).remove('son_bakilan_ogrenciler'); } catch (_) {}
+    // Kuranın öğrenci kimlikleri de; "tekrar yok" yalnız bir tercih, kalır.
+    try {
+      final p = await SharedPreferences.getInstance();
+      for (final k in p.getKeys().toList()) {
+        if (k == 'son_bakilan_ogrenciler' || (k.startsWith('kura_') && k != 'kura_tekrar_yok')) await p.remove(k);
+      }
+    } catch (_) {}
     await _auth.signOut();
     if (kIsWeb) {
       // Paylaşılan okul bilgisayarında kalıcı önbellek çıkıştan sonra
