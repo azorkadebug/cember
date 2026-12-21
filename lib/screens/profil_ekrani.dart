@@ -278,7 +278,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                   YardimBolumu(
                     ikon: Icons.privacy_tip_rounded,
                     baslik: cev('Gizlilik politikası', 'Privacy policy'),
-                    aciklama: cev('KVKK uyumlu. Verilerin Google Firebase altyapısında, şifreli bağlantı üzerinden saklanır; güvenlik kuralları sayesinde sınıflarını yalnızca sen görebilirsin. Detay: cemberapp-2a101.web.app/privacy.html', 'Compliant with Turkey\'s data protection law (KVKK). Your data is stored on Google Firebase over an encrypted connection, and security rules mean only you can see your classes. Details: cemberapp-2a101.web.app/privacy-en.html'),
+                    aciklama: cev('KVKK uyumlu. Verilerin Google Firebase altyapısında, şifreli bağlantı üzerinden saklanır; güvenlik kuralları sayesinde diğer öğretmenler sınıflarını göremez. Detay: cemberapp-2a101.web.app/privacy.html', 'Compliant with Turkey\'s data protection law (KVKK). Your data is stored on Google Firebase over an encrypted connection, and security rules mean other teachers can\'t see your classes. Details: cemberapp-2a101.web.app/privacy-en.html'),
                     renk: Color(0xFF8E24AA),
                   ),
                 ],

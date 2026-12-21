@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../tema.dart';
 import '../tema_renkleri.dart';
+import '../utils/bugun_burada.dart';
 import '../utils/metin.dart';
 import '../widgets/kalem_simgeleri.dart';
 import '../widgets/cikartma.dart';
@@ -19,7 +20,12 @@ class YoklamaEkrani extends StatefulWidget {
   final String sinifId;
   final String? sinifAd;
   final List<KontrolKalemi> kalemler;
-  const YoklamaEkrani({super.key, required this.sinifId, this.sinifAd, required this.kalemler});
+  /// Testler için; verilmezse gerçek servis ve saat.
+  @visibleForTesting
+  final FirestoreService? db;
+  @visibleForTesting
+  final Bugun? bugun;
+  const YoklamaEkrani({super.key, required this.sinifId, this.sinifAd, required this.kalemler, this.db, this.bugun});
 
   @override
   State<YoklamaEkrani> createState() => _YoklamaEkraniState();
@@ -36,7 +42,18 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
   bool _yukleniyor = true;
   bool _kaydediyor = false;
   bool _hata = false;
-  DateTime _tarih = DateTime.now();
+  late final Bugun _bugun;
+  late DateTime _tarih;
+  /// Ekran "bugün" için mi açık? Gün dönünce yalnız o zaman yeni güne geçilir;
+  /// öğretmenin elle seçtiği geçmiş güne dokunulmaz.
+  bool _bugunIcin = true;
+  bool _gunSoruluyor = false;
+  /// Her yüklemede artar: eski yüklemenin ya da başka güne ait kaydın sonucu
+  /// ekrandaki günü etkilemesin.
+  int _yuklemeNo = 0;
+  /// Süren kayıt; ikinci kayıt ve çıkış bunu bekler.
+  Future<bool>? _surenKayit;
+  bool _cikiliyor = false;
   List<Ogrenci> _ogrenciler = [];
   /// Öğrenci listesiyle aynı renkler (alfabetik sıra).
   Map<String, Color> _renkler = const {};
@@ -70,11 +87,54 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
   @override
   void initState() {
     super.initState();
-    _db = FirestoreService(uid: AuthService().uid);
+    _db = widget.db ?? FirestoreService(uid: AuthService().uid);
+    _bugun = widget.bugun ?? Bugun();
+    _tarih = _bugun.simdi;
+    _bugun.addListener(_gunDegisti);
     _yukle();
   }
 
+  @override
+  void dispose() {
+    _bugun.removeListener(_gunDegisti);
+    super.dispose();
+  }
+
+  /// Ekran açık kalıp gün dönerse işaretler dünün belgesine gidiyordu
+  /// (denetim #7). Temizse yeni güne geç; işaret varsa sor.
+  Future<void> _gunDegisti() async {
+    if (!_bugunIcin || _gunSoruluyor || !mounted) return;
+    _gunSoruluyor = true;
+    try {
+      if (_kirli) {
+        final gec = await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (c) => AlertDialog(
+            title: Text(cev('Yeni gün başladı', 'A new day has started')),
+            content: Text(cev('Ekrandaki işaretler $_tarihEtiketi yoklamasına ait. Kaydedip bugüne geçilsin mi?', 'The marks on screen belong to $_tarihEtiketi. Save them and switch to today?')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cev('Bu günde kal', 'Stay on this day'))),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(cev('Kaydet ve geç', 'Save and switch'))),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (gec != true) {
+          _bugunIcin = false;
+          return;
+        }
+        if (!await _kaydet() || !mounted) return;
+      }
+      setState(() => _tarih = _bugun.simdi);
+      await _yukle();
+    } finally {
+      _gunSoruluyor = false;
+    }
+  }
+
   Future<void> _yukle() async {
+    final no = ++_yuklemeNo;
     setState(() => _yukleniyor = true);
     try {
       // Akış açıp ilk olayı beklemek yerine tek seferlik okuma — dinleyici
@@ -91,6 +151,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       } catch (_) {
         sunucudanAlinamadi = true;
       }
+      if (!mounted || no != _yuklemeNo) return;
       if (sunucudanAlinamadi && mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
@@ -133,7 +194,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       });
     } catch (_) {
       // Okuma hatası "Bu sınıfta öğrenci yok" diye görünüyordu (denetim #3 Y8).
-      if (mounted) setState(() { _hata = true; _yukleniyor = false; });
+      if (mounted && no == _yuklemeNo) setState(() { _hata = true; _yukleniyor = false; });
     }
   }
 
@@ -141,6 +202,21 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
   /// false: kayıt başarısız, ekranda kalınmalı (kaydedilmemiş işaretler
   /// kaybolmasın, denetim #5 O4).
   Future<bool> _kaydet() async {
+    // Kayıtlar sırayla gider: ikincinin farkı birincinin sonucuna göre.
+    while (_surenKayit != null) {
+      await _surenKayit;
+    }
+    if (!mounted) return false;
+    final is_ = _kaydetSimdi();
+    _surenKayit = is_;
+    try {
+      return await is_;
+    } finally {
+      _surenKayit = null;
+    }
+  }
+
+  Future<bool> _kaydetSimdi() async {
     // Yalnız değişen öğrencilerin değişen alanları; set(merge) haritayı derin
     // birleştirdiği için diğer cihazın kayıtları korunur.
     final kayitlar = <String, dynamic>{};
@@ -161,12 +237,23 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(cev('Değişiklik yok.', 'No changes.'))));
       return true;
     }
+    // Gönderilen hâl ŞİMDİ kopyalanır. Kayıt bitince ekranı kopyalamak, bu
+    // arada yapılan işaretleri de "kaydedilmiş" sayıp yutuyordu (denetim #7).
+    final no = _yuklemeNo;
+    final etiket = _tarihEtiketi;
+    final gonderilen = _kopyala(_kayitlar);
+    void kaydedildi() => setState(() {
+          _kaydediyor = false;
+          if (no != _yuklemeNo) return;
+          _kayitVar = true;
+          _ilkKayitlar = gonderilen;
+        });
     setState(() => _kaydediyor = true);
     try {
       // Liste, takım kurma ve kura artık "Yok"u bugünün yoklamasından okur
       // (denetim #5 Y1); `buradaMi` yalnız App Store'daki eski sürümler
       // için yazılmaya devam ediyor (denetim #4 Y1).
-      final b = DateTime.now();
+      final b = _bugun.simdi;
       final buGunMu = _tarih.year == b.year && _tarih.month == b.month && _tarih.day == b.day;
       if (buGunMu) {
         for (final e in kayitlar.entries) {
@@ -179,9 +266,9 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
           // Çevrimdışıyken süresiz bekliyordu, mesaj yoktu (denetim #3 Y8).
           .timeout(const Duration(seconds: 8));
       if (mounted) {
-        setState(() { _kaydediyor = false; _kayitVar = true; _ilkKayitlar = _kopyala(_kayitlar); });
+        kaydedildi();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(cev('$_tarihEtiketi yoklaması kaydedildi', 'Attendance for $_tarihEtiketi saved')),
+          content: Text(cev('$etiket yoklaması kaydedildi', 'Attendance for $etiket saved')),
           backgroundColor: AppTema.basari,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -191,7 +278,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
     } on TimeoutException {
       // Yazma kuyrukta: kalıcı önbellek açık, bağlantı gelince gidecek.
       if (mounted) {
-        setState(() { _kaydediyor = false; _kayitVar = true; _ilkKayitlar = _kopyala(_kayitlar); });
+        kaydedildi();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(cev('Bağlantı yok. Yoklama kaydedildi, internet gelince gönderilecek.', "No connection. Attendance saved; it will sync when you're online.")),
           backgroundColor: AppTema.uyari,
@@ -256,7 +343,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       context: context,
       initialDate: _tarih,
       firstDate: DateTime(2024, 1, 1),
-      lastDate: DateTime.now(),
+      lastDate: _bugun.simdi,
     );
     if (secilen != null) {
       // Kirli kontrol yapılmadan yeniden yükleme işaretleri siliyordu.
@@ -266,7 +353,10 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
         if (secim == 'kaydet' && !await _kaydet()) return;
         if (!mounted) return;
       }
-      setState(() => _tarih = secilen);
+      setState(() {
+        _tarih = secilen;
+        _bugunIcin = gunAnahtari(secilen) == gunAnahtari(_bugun.simdi);
+      });
       await _yukle();
     }
   }
@@ -294,19 +384,29 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
   Widget build(BuildContext context) {
     final r = context.renk;
     final gelenSayisi = _ogrenciler.where((o) => _kayitlar[o.id]?.geldi ?? true).length;
-    final bugun = DateTime.now();
+    final bugun = _bugun.simdi;
     final buGun = _tarih.year == bugun.year && _tarih.month == bugun.month && _tarih.day == bugun.day;
 
     // Kaydetmeden çıkışta değişiklik sessizce kayboluyordu (denetim #4 Y8).
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        if (!_kirli) { Navigator.pop(context); return; }
-        final secim = await _kirliSor();
-        // Kayıt başarısızsa ekranda kal: kapanınca işaretler gidiyordu.
-        if (secim == 'kaydet' && !await _kaydet()) return;
-        if (secim != null && context.mounted) Navigator.pop(context);
+        if (didPop || _cikiliyor) return;
+        _cikiliyor = true;
+        try {
+          // Süren kaydın sonucu belli olmadan "değişiklik var mı" bilinemez.
+          while (_surenKayit != null) {
+            await _surenKayit;
+          }
+          if (!context.mounted) return;
+          if (!_kirli) { Navigator.pop(context); return; }
+          final secim = await _kirliSor();
+          // Kayıt başarısızsa ekranda kal: kapanınca işaretler gidiyordu.
+          if (secim == 'kaydet' && !await _kaydet()) return;
+          if (secim != null && context.mounted) Navigator.pop(context);
+        } finally {
+          _cikiliyor = false;
+        }
       },
       child: Scaffold(
       backgroundColor: r.sayfa,

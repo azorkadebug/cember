@@ -33,6 +33,13 @@ import '../widgets/ders_seridi.dart';
 import '../dil.dart';
 
 class SiniflarEkrani extends StatefulWidget {
+  static const double _ikiSutunEsigi = 900;
+
+  /// Büyük iPhone yatayda 900'ü geçiyor ama ~440 pt yükseklikte iki panel
+  /// sıkışıyor (denetim #7): kısa kenar da tablet boyunda olmalı.
+  @visibleForTesting
+  static bool ikiSutunMu(Size s) => s.width >= _ikiSutunEsigi && s.shortestSide >= 600;
+
   const SiniflarEkrani({super.key});
 
   @override
@@ -42,7 +49,6 @@ class SiniflarEkrani extends StatefulWidget {
 class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObserver {
   /// Geniş ekranda (iPad yatay, masaüstü) iki sütun: solda sınıflar, sağda
   /// seçili sınıfın öğrencileri (tasarım listesi #5, 2026-09-05).
-  static const double _ikiSutunEsigi = 900;
   String? _seciliSinifId;
   String? _seciliSinifAd;
   Color? _seciliSinifRenk;
@@ -296,8 +302,9 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
           const SizedBox(width: 12),
         ],
       ),
-      body: LayoutBuilder(builder: (context, c) {
-        final ikiSutun = c.maxWidth >= _ikiSutunEsigi;
+      // Yatayda içerik Dinamik Ada'nın altında kalıyordu.
+      body: SafeArea(top: false, bottom: false, child: LayoutBuilder(builder: (context, c) {
+        final ikiSutun = SiniflarEkrani.ikiSutunMu(MediaQuery.sizeOf(context));
         final sol = KeyedSubtree(key: _solPanelKey, child: _solPanel(context, ikiSutun));
         if (!ikiSutun) return sol;
         return Row(children: [
@@ -323,9 +330,9 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                   ),
           ),
         ]);
-      }),
+      })),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: MediaQuery.sizeOf(context).width >= _ikiSutunEsigi
+      floatingActionButton: SiniflarEkrani.ikiSutunMu(MediaQuery.sizeOf(context))
           ? null
           : Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _fabSutunu(context)),
     ),
@@ -1216,8 +1223,26 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
 
   Color _renkBul(String renkAdi) => AppTema.formaRengi(renkAdi);
 
+  bool _yarismaAciliyor = false;
+
   void _siniflarArasiMacDialog(BuildContext context) async {
-    final snapshot = await _db.siniflarGetir();
+    // Yavaş ağda çift dokunuş iki pencere açıyordu (denetim #7).
+    if (_yarismaAciliyor) return;
+    _yarismaAciliyor = true;
+    final QuerySnapshot snapshot;
+    try {
+      snapshot = await _db.siniflarGetir();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(FirestoreService.hataMesaji(e)),
+          backgroundColor: AppTema.tehlike, behavior: SnackBarBehavior.floating,
+        ));
+      }
+      return;
+    } finally {
+      _yarismaAciliyor = false;
+    }
     // Yarışma yalnız bu yılın sınıfları arasında.
     final buYil = snapshot.docs.where(_buYilin).toList();
     if (buYil.length < 2) {
@@ -1241,6 +1266,9 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
     String? sinif2Id = siniflar[1]['id'] as String;
     String renk1 = 'Kırmızı';
     String renk2 = 'Mavi';
+    // İkinci dokunuş yeni açılan skor ekranını kapatıp maçı bitiriyordu:
+    // öğretmen kaydedilmeyen bir maça skor yazıyordu (denetim #7).
+    var baslatiliyor = false;
 
     if (!context.mounted) return;
     showDialog(
@@ -1277,6 +1305,9 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               ),
               icon: const Icon(Icons.sports_rounded, size: 20),
               onPressed: () async {
+                if (baslatiliyor) return;
+                baslatiliyor = true;
+                try {
                 if (sinif1Id == sinif2Id) {
                   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
                     content: Text(cev("Aynı sınıfı iki kez seçemezsin.", "You can't choose the same class twice.")),
@@ -1321,6 +1352,9 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                   )).then((sonuc) {
                     if (sonuc != 'geridon') MacDurumu().macBitir();
                   }));
+                }
+                } finally {
+                  baslatiliyor = false;
                 }
               },
               label: Text(cev("Yarışmayı Başlat", "Start Contest"), style: TextStyle(fontWeight: FontWeight.w700)),

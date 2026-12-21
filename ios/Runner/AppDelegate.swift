@@ -233,10 +233,10 @@ enum CemberAda {
       for a in mevcut { await a.end(nil, dismissalPolicy: .immediate) }
       return false
     }
-    // Sayaç bitince (süre ya da son mola) kart "eski" sayılsın; uygulama
-    // uyanınca "Bitti" durumunu yollar.
-    let sonlar = ([durum.bitis] + durum.molalar.map(\.bitis)).compactMap { $0 }
-    let icerik = ActivityContent(state: durum, staleDate: sonlar.max().map { $0.addingTimeInterval(60) },
+    // Maç süresi bitince kart "eski" sayılır ve uzantı "Bitti!"yi kendisi
+    // çizer (uygulama uyanmasa da). Süre yoksa son molaya göre.
+    let eskime = durum.bitis ?? durum.molalar.map(\.bitis).max()
+    let icerik = ActivityContent(state: durum, staleDate: eskime,
                                  relevanceScore: 100)
     if let a = mevcut.first {
       for fazla in mevcut.dropFirst() { await fazla.end(nil, dismissalPolicy: .immediate) }
