@@ -14,6 +14,10 @@ class DilTercihi {
   static const _anahtar = 'dil_secimi';
   static final ValueNotifier<DilSecimi> secim = ValueNotifier(DilSecimi.sistem);
 
+  /// Geçerli dil kodu; seçim ya da telefonun dili değişince haber verir.
+  static final ValueNotifier<String> kod = ValueNotifier('tr');
+  static final _telefonGozlemcisi = _TelefonDiliGozlemcisi();
+
   /// Testler telefon dilini buradan sabitler.
   @visibleForTesting
   static String Function() telefonDili =
@@ -31,6 +35,9 @@ class DilTercihi {
       secim.value = DilSecimi.values.asNameMap()[p.getString(_anahtar)] ?? DilSecimi.sistem;
     } catch (_) {}
     uygula();
+    WidgetsBinding.instance
+      ..removeObserver(_telefonGozlemcisi)
+      ..addObserver(_telefonGozlemcisi);
   }
 
   static Future<void> ayarla(DilSecimi yeni) async {
@@ -41,7 +48,16 @@ class DilTercihi {
     } catch (_) {}
   }
 
-  static void uygula() => Intl.defaultLocale = dilKodu;
+  static void uygula() {
+    Intl.defaultLocale = dilKodu;
+    kod.value = dilKodu;
+  }
+}
+
+/// Uygulama açıkken telefonun (ya da tarayıcının) dili değişirse izler.
+class _TelefonDiliGozlemcisi with WidgetsBindingObserver {
+  @override
+  void didChangeLocales(List<Locale>? locales) => DilTercihi.uygula();
 }
 
 String get dilKodu => DilTercihi.ingilizce ? 'en' : 'tr';

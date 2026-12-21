@@ -53,6 +53,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     // değişsin: demo açılınca kilit ekranında gerçek ad kalıyordu.
     DemoModu.durum.addListener(_alarmlariEsitle);
     BildirimTercihi.adGoster.addListener(_alarmlariEsitle);
+    DilTercihi.kod.addListener(_alarmlariEsitle);
   }
 
   static const String _anahtarOnEki = 'aktif_mac';
@@ -627,6 +628,14 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     _instance.notifyListeners();
   }
 
+  /// Maç bellekte zaten sürüyorsa dokunmaz. Uygulama ağacı dil değişince
+  /// baştan kuruluyor; yeniden yüklemek, Firestore o an okunamazsa süren maçı
+  /// siliyordu (Codex denetimi, 2026-12-21).
+  Future<void> gerekirseYukle(String uid) async {
+    if (_aktifUid == uid && aktif) return;
+    await yukle(uid);
+  }
+
   /// Giriş sonrası yarım kalan maçı geri yükler.
   ///
   /// Öğrenci adları yerelde tutulmadığı için Firestore'dan tazelenir;
@@ -674,10 +683,14 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
       // Adları Firestore'dan getir. Yarışmada deplasman sınıfınınkiler de
       // (denetim #5 O2); o sınıf okunamazsa maçı kaybetmektense o kadro
       // boş gelsin.
+      var kadroEksik = false;
       final ogrenciler = [
         ...await ogrenciKaynagi(uid, sinifId),
         for (final ek in ekSinifIdler)
-          ...await ogrenciKaynagi(uid, ek).catchError((_) => <Ogrenci>[]),
+          ...await ogrenciKaynagi(uid, ek).catchError((_) {
+            kadroEksik = true;
+            return <Ogrenci>[];
+          }),
       ];
       final adaGore = {for (final o in ogrenciler) o.id: o};
 
@@ -758,7 +771,12 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
       if (!kontrolEt(alarm: false) && _bitis != null) _zamanlayiciKur();
 
       // Yeni biçimde ve doğru anahtarla tekrar yaz (eski kayıttan geldiyse).
-      await kaydet();
+      // Okunamayan kadro boş hâliyle kaydın üstüne yazılmasın.
+      if (kadroEksik) {
+        _alarmlariEsitle();
+      } else {
+        await kaydet();
+      }
       notifyListeners();
       return true;
     } on FirebaseException catch (_) {

@@ -65,8 +65,8 @@ class CemberApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: TemaTercihi.mod,
-      builder: (context, themeMode, _) => ValueListenableBuilder<DilSecimi>(
-      valueListenable: DilTercihi.secim,
+      builder: (context, themeMode, _) => ValueListenableBuilder<String>(
+      valueListenable: DilTercihi.kod,
       builder: (context, _, _) => MaterialApp(
       // Dil değişince bütün ekranlar baştan kurulsun: const alt ağaçlar
       // yoksa eski dilde kalır.
@@ -166,7 +166,7 @@ class AuthWrapper extends StatelessWidget {
           AnalyticsService.setUserId(uid);
           // Yarım kalan maç YALNIZCA bu kullanıcının kaydından yüklenir;
           // isimler yerelden değil Firestore'dan tazelenir.
-          MacDurumu().yukle(uid);
+          MacDurumu().gerekirseYukle(uid);
           return _ProfilKontrol(uid: uid);
         }
         return const _TanitimVeyaGiris();

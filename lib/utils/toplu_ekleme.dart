@@ -1,11 +1,21 @@
 /// "Hızlı Öğrenci Ekle" için saf karar mantığı (arayüzden ayrık, test edilir).
 library;
 
+import '../dil.dart';
 import 'metin.dart';
 
 /// Ad karşılaştırma anahtarı: Türkçe büyük/küçük harfe duyarsız, baştaki/
 /// sondaki ve ardışık boşluklar yok sayılır ("Ali  VELİ" = "ali veli").
-String adAnahtari(String ad) => kucult(ad.trim().replaceAll(RegExp(r'\s+'), ' '));
+///
+/// İngilizcede de "Işık" ile "İşık" ayrı kalmalı (aramadaki `kucult` ikisini
+/// eşitler); "LIAM" ile "Liam" ise aynı. Türkçe harf geçen ad Türkçe kuralla,
+/// geçmeyen düz küçültülür.
+String adAnahtari(String ad) {
+  final sade = ad.trim().replaceAll(RegExp(r'\s+'), ' ');
+  return DilTercihi.ingilizce && !RegExp('[çğıöşüÇĞİÖŞÜ]').hasMatch(sade)
+      ? sade.toLowerCase()
+      : trKucult(sade);
+}
 
 /// Adı dolu olup cinsiyeti seçilmemiş satırların sırası. Boş (adsız) satırlar
 /// sayılmaz. Seçilmemiş satır sessizce erkek kaydediliyordu; takım kurma

@@ -147,6 +147,9 @@ class AppTema {
       case 'pembe': return const Color(0xFFEC407A);
       case 'lacivert': return const Color(0xFF283593);
       case 'gri': return const Color(0xFF757575);
+      case 'kahverengi': return const Color(0xFF6D4C41);
+      case 'turkuaz': return const Color(0xFF26C6DA);
+      case 'bordo': return const Color(0xFF7B1C2E);
       default: return ana;
     }
   }

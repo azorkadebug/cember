@@ -8,6 +8,7 @@ import 'package:cember/tema.dart';
 import 'package:cember/utils/metin.dart';
 import 'package:cember/utils/sinif_ozeti.dart';
 import 'package:cember/utils/takim_adlari_en.dart';
+import 'package:cember/utils/toplu_ekleme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -76,6 +77,45 @@ void main() {
     expect(ElementSistemi.etiket('ates'), 'Fire');
     expect(adet(1, 'student'), '1 student');
     expect(adet(2, 'class', 'classes'), '2 classes');
+  });
+
+  test('hazır kalem Türkçe saklanır, geçerli dilde görünür; özel ad korunur', () {
+    final k = bransSablonu('beden_egitimi').varsayilanKalemler.first;
+    expect(k.ad, 'PE Uniform');
+    expect(k.toMap()['ad'], 'Kıyafet');
+    for (final kayitli in ['Kıyafet', 'PE Uniform']) {
+      expect(KontrolKalemi.fromMap({'id': 'kiyafet', 'ad': kayitli}).ad, 'PE Uniform');
+    }
+    expect(KontrolKalemi.fromMap({'id': 'kiyafet', 'ad': 'Eşofman'}).toMap()['ad'], 'Eşofman');
+    DilTercihi.secim.value = DilSecimi.tr;
+    expect(KontrolKalemi.fromMap({'id': 'kiyafet', 'ad': 'PE Uniform'}).ad, 'Kıyafet');
+  });
+
+  test('aynı ad denetimi: Işık ile İşık ayrı, LIAM ile Liam aynı', () {
+    expect(adAnahtari('Işık Kaya'), isNot(adAnahtari('İşık Kaya')));
+    expect(adAnahtari('LIAM  Hill'), adAnahtari('Liam Hill'));
+    DilTercihi.secim.value = DilSecimi.tr;
+    expect(adAnahtari('ILGIN'), adAnahtari('Ilgın'));
+  });
+
+  testWidgets('telefonun dili değişince haber verir', (w) async {
+    final eski = DilTercihi.telefonDili;
+    addTearDown(() {
+      DilTercihi.telefonDili = eski;
+      DilTercihi.uygula();
+    });
+    DilTercihi.telefonDili = () => 'tr';
+    await DilTercihi.yukle();
+    expect(DilTercihi.kod.value, 'tr');
+    DilTercihi.telefonDili = () => 'en';
+    w.binding.handleLocaleChanged();
+    expect(DilTercihi.kod.value, 'en');
+  });
+
+  test('sözlükteki her rengin kendi forma rengi var', () {
+    for (final r in ['Brown', 'Turquoise', 'Maroon']) {
+      expect(AppTema.formaRengi(renkKaydi(r)), isNot(AppTema.ana), reason: r);
+    }
   });
 
   test('takım adları tekrarsız ve kısa', () {
