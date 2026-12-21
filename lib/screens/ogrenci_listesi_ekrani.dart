@@ -562,10 +562,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                               // Wrap'ta ikinci çip alt satıra düşüp başlığın
                               // altında yarım kalıyordu (320 px / büyük yazı,
                               // denetim #4): tek satır, sığmazsa kayar.
-                              return SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                clipBehavior: Clip.none,
-                                child: Row(
+                              // İngilizcesi daha uzun ("2 absent" kesiliyordu):
+                              // normal yazıda çipler hafifçe küçülüp sığar.
+                              final mq = MediaQuery.of(context);
+                              final kaydir = mq.size.width < 360 || mq.textScaler.scale(15) > 16.5;
+                              final cipler = Row(
+                                mainAxisSize: MainAxisSize.min,
                                 spacing: 8,
                                 children: [
                                   _baslikCipi(Icons.people_alt_rounded, cev("$total öğrenci", adet(total, 'student')), Colors.white, AppTema.ana),
@@ -575,7 +577,11 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                                   ] else
                                     _baslikCipi(Icons.fact_check_rounded, cev("Yoklama alınmadı", "No attendance yet"), Colors.white, AppTema.ana),
                                 ],
-                              ));
+                              );
+                              return kaydir
+                                  ? SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal, clipBehavior: Clip.none, child: cipler)
+                                  : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: cipler);
                             },
                           );
                         },

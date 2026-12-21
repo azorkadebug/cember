@@ -36,6 +36,12 @@ void main() {
     expect(dilKodu, 'en');
   });
 
+  test('yüzde işareti dile göre yer değiştirir', () {
+    expect(yuzdeGoster(0.917), '92%');
+    DilTercihi.secim.value = DilSecimi.tr;
+    expect(yuzdeGoster(0.917), '%92');
+  });
+
   test('seçim cihazda saklanır', () async {
     await DilTercihi.ayarla(DilSecimi.en);
     DilTercihi.secim.value = DilSecimi.sistem;
