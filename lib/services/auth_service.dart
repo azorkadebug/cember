@@ -17,6 +17,7 @@ import 'ders_onerisi.dart';
 import 'mac_durumu.dart';
 import 'sifreleme_service.dart';
 import '../models/ogrenci.dart';
+import '../dil.dart';
 
 class AuthService {
   /// Admin yetkisi. Kalıcı çözüm Firebase custom claim (`token.admin`);
@@ -34,7 +35,7 @@ class AuthService {
 
   String get uid {
     final u = _auth.currentUser?.uid;
-    if (u == null) throw StateError('Oturum açık değil');
+    if (u == null) throw StateError(cev('Oturum açık değil', "You're not signed in"));
     return u;
   }
 
@@ -65,12 +66,12 @@ class AuthService {
   /// atılabilir), bu yüzden Firebase Console → Authentication → Settings →
   /// Password policy ile sunucu tarafı da açılmalı.
   static String? sifreHatasi(String sifre) {
-    if (sifre.length < 10) return 'Şifre en az 10 karakter olmalı.';
+    if (sifre.length < 10) return cev('Şifre en az 10 karakter olmalı.', 'Password must be at least 10 characters.');
     if (!RegExp(r'[A-Za-zÇĞİÖŞÜçğıöşü]').hasMatch(sifre)) {
-      return 'Şifre en az bir harf içermeli.';
+      return cev('Şifre en az bir harf içermeli.', 'Password must contain at least one letter.');
     }
     if (!RegExp(r'[0-9]').hasMatch(sifre)) {
-      return 'Şifre en az bir rakam içermeli.';
+      return cev('Şifre en az bir rakam içermeli.', 'Password must contain at least one number.');
     }
     return null;
   }
@@ -259,7 +260,7 @@ class AuthService {
     final user = _auth.currentUser;
     if (user == null) {
       throw FirebaseAuthException(
-          code: 'no-current-user', message: 'Oturum açık değil.');
+          code: 'no-current-user', message: cev('Oturum açık değil.', "You're not signed in."));
     }
     final eskiUid = user.uid;
     final saglayici = user.providerData.isNotEmpty
@@ -278,7 +279,7 @@ class AuthService {
         // yenidenDogrulaSifreIle() çağırmalı.
         throw FirebaseAuthException(
           code: 'reauth-password-required',
-          message: 'Devam etmek için şifreni girmen gerekiyor.',
+          message: cev('Devam etmek için şifreni girmen gerekiyor.', 'You need to enter your password to continue.'),
         );
     }
 
@@ -288,7 +289,7 @@ class AuthService {
     if (_auth.currentUser?.uid != eskiUid) {
       throw FirebaseAuthException(
         code: 'reauth-farkli-hesap',
-        message: 'Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.',
+        message: cev('Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.', 'You signed in with a different account. The action was cancelled.'),
       );
     }
   }
@@ -299,7 +300,7 @@ class AuthService {
     final email = user?.email;
     if (user == null || email == null) {
       throw FirebaseAuthException(
-          code: 'no-current-user', message: 'Oturum açık değil.');
+          code: 'no-current-user', message: cev('Oturum açık değil.', "You're not signed in."));
     }
     await user.reauthenticateWithCredential(
       EmailAuthProvider.credential(email: email, password: sifre),
@@ -316,7 +317,7 @@ class AuthService {
     if (user == null) {
       throw FirebaseAuthException(
         code: 'no-current-user',
-        message: 'Oturum açık değil.',
+        message: cev('Oturum açık değil.', "You're not signed in."),
       );
     }
     await user.delete();
@@ -334,35 +335,35 @@ class AuthService {
     if (e is FirebaseAuthException) {
       switch (e.code) {
         case 'invalid-email':
-          return 'Geçerli bir e-posta adresi gir.';
+          return cev('Geçerli bir e-posta adresi gir.', 'Enter a valid email address.');
         case 'email-already-in-use':
-          return 'Bu e-posta ile zaten bir hesap var. Giriş yapmayı dene.';
+          return cev('Bu e-posta ile zaten bir hesap var. Giriş yapmayı dene.', 'An account with this email already exists. Try signing in.');
         case 'weak-password':
-          return e.message ?? 'Şifre çok zayıf. En az 10 karakter kullan.';
+          return e.message ?? cev('Şifre çok zayıf. En az 10 karakter kullan.', 'Password is too weak. Use at least 10 characters.');
         case 'too-many-requests':
-          return 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.';
+          return cev('Çok fazla deneme yapıldı. Biraz sonra tekrar dene.', 'Too many attempts. Try again in a little while.');
         case 'network-request-failed':
-          return 'İnternet bağlantısı kurulamadı.';
+          return cev('İnternet bağlantısı kurulamadı.', "Couldn't connect to the internet.");
         case 'requires-recent-login':
-          return 'Güvenlik için tekrar giriş yapman gerekiyor.';
+          return cev('Güvenlik için tekrar giriş yapman gerekiyor.', 'For your security, you need to sign in again.');
         case 'reauth-password-required':
-          return e.message ?? 'Devam etmek için şifreni gir.';
+          return e.message ?? cev('Devam etmek için şifreni gir.', 'Enter your password to continue.');
         case 'reauth-farkli-hesap':
           return e.message ??
-              'Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.';
+              cev('Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.', 'You signed in with a different account. The action was cancelled.');
         case 'user-disabled':
-          return 'Bu hesap devre dışı bırakılmış.';
+          return cev('Bu hesap devre dışı bırakılmış.', 'This account has been disabled.');
         case 'operation-not-allowed':
-          return 'Bu giriş yöntemi şu anda kullanılamıyor.';
+          return cev('Bu giriş yöntemi şu anda kullanılamıyor.', "This sign-in method isn't available right now.");
         case 'canceled':
         case 'web-context-canceled':
-          return 'Giriş iptal edildi.';
+          return cev('Giriş iptal edildi.', 'Sign-in cancelled.');
         default:
           // user-not-found / wrong-password / invalid-credential dahil
-          return 'E-posta veya şifre hatalı.';
+          return cev('E-posta veya şifre hatalı.', 'Incorrect email or password.');
       }
     }
-    return 'İşlem tamamlanamadı. Lütfen tekrar dene.';
+    return cev('İşlem tamamlanamadı. Lütfen tekrar dene.', "Something went wrong. Please try again.");
   }
 
   /// Kullanıcının giriş akışını kendi iptal etmesi hata değil — mesaj gösterme.

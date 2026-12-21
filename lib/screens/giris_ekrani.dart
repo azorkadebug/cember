@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../services/analytics_service.dart';
 import '../services/auth_service.dart';
+import '../dil.dart';
 
 class GirisEkrani extends StatefulWidget {
   const GirisEkrani({super.key});
@@ -109,8 +110,8 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
     final sifreBos = _passCtrl.text.isEmpty;
     if (emailBos || sifreBos) {
       setState(() {
-        _emailHata = emailBos ? "E-posta adresini yaz" : null;
-        _sifreHata = sifreBos ? "Şifreni yaz" : null;
+        _emailHata = emailBos ? cev("E-posta adresini yaz", "Enter your email address") : null;
+        _sifreHata = sifreBos ? cev("Şifreni yaz", "Enter your password") : null;
       });
       return;
     }
@@ -123,14 +124,14 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
       if (_kayitModu) {
         if (!_politikaOnay) {
           setState(() => _loading = false);
-          _hataGoster('Kayıt için Gizlilik Politikası ve Aydınlatma Metni\'ni onaylaman gerekiyor.');
+          _hataGoster(cev('Kayıt için Gizlilik Politikası ve Aydınlatma Metni\'ni onaylaman gerekiyor.', 'To sign up, you need to accept the Privacy Policy and Notice.'));
           return;
         }
         await _authService.signUpWithEmail(_emailCtrl.text, _passCtrl.text);
         unawaited(AnalyticsService.girisYapildi('email_kayit'));
         if (mounted) {
           _bilgiGoster(
-              "Hesabın oluşturuldu. E-posta adresine doğrulama bağlantısı gönderdik.");
+              cev("Hesabın oluşturuldu. E-posta adresine doğrulama bağlantısı gönderdik.", "Your account is ready. We sent a verification link to your email."));
         }
       } else {
         await _authService.signInWithEmail(_emailCtrl.text, _passCtrl.text);
@@ -146,7 +147,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
   Future<void> _sifremiUnuttum() async {
     final email = _emailCtrl.text.trim();
     if (email.isEmpty) {
-      _hataGoster("Önce e-posta adresini yaz, sonra bağlantıya dokun.");
+      _hataGoster(cev("Önce e-posta adresini yaz, sonra bağlantıya dokun.", "Enter your email address first, then tap the link."));
       return;
     }
     setState(() => _loading = true);
@@ -156,7 +157,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
     // Adresin kayıtlı olup olmadığına bakılmaksızın AYNI mesaj gösteriliyor —
     // aksi hâlde hangi e-postaların sistemde olduğu öğrenilebilir.
     _bilgiGoster(
-        "Bu adres kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen kutunu kontrol et.");
+        cev("Bu adres kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen kutunu kontrol et.", "If this address is registered, we sent a password reset link. Check your inbox."));
   }
 
   void _hataGoster(String mesaj) {
@@ -240,7 +241,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                                       height: 1)),
                               if (!kucuk) ...[
                                 const SizedBox(height: 6),
-                                const Text("Sınıf Yönetimi Asistanı",
+                                Text(cev("Sınıf Yönetimi Asistanı", "Your Classroom Assistant"),
                                     style: TextStyle(color: AppTema.ana, fontSize: 15, fontWeight: FontWeight.w700)),
                               ],
                             ],
@@ -277,8 +278,8 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                         ),
                         child: Row(
                           children: [
-                            _tabBtn("Giriş Yap", !_kayitModu, () => setState(() => _kayitModu = false)),
-                            _tabBtn("Kayıt Ol", _kayitModu, () => setState(() => _kayitModu = true)),
+                            _tabBtn(cev("Giriş Yap", "Sign In"), !_kayitModu, () => setState(() => _kayitModu = false)),
+                            _tabBtn(cev("Kayıt Ol", "Sign Up"), _kayitModu, () => setState(() => _kayitModu = true)),
                           ],
                         ),
                       ),
@@ -286,7 +287,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                       // Email — alan doluyken satır içi etiket semantikten
                       // düşüyor; Semantics sarmalı adı korur (denetim Y8).
                       Semantics(
-                        label: 'E-Posta',
+                        label: cev('E-Posta', 'Email'),
                         child: TextField(
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
@@ -300,7 +301,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                       const SizedBox(height: 14),
                       // Password
                       Semantics(
-                        label: 'Şifre',
+                        label: cev('Şifre', 'Password'),
                         child: TextField(
                         controller: _passCtrl,
                         obscureText: _obscurePass,
@@ -312,15 +313,15 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                         autofillHints: _kayitModu
                             ? const [AutofillHints.newPassword]
                             : const [AutofillHints.password],
-                        decoration: _inputDeco("Şifre", Icons.lock_outline_rounded).copyWith(
+                        decoration: _inputDeco(cev("Şifre", "Password"), Icons.lock_outline_rounded).copyWith(
                           errorText: _sifreHata,
                           helperText: _kayitModu
-                              ? "En az 10 karakter, harf ve rakam içermeli"
+                              ? cev("En az 10 karakter, harf ve rakam içermeli", "At least 10 characters, with letters and numbers")
                               : null,
                           helperStyle: TextStyle(
                               color: r.metinUcuncul, fontSize: 12),
                           suffixIcon: IconButton(
-                            tooltip: _obscurePass ? 'Şifreyi göster' : 'Şifreyi gizle',
+                            tooltip: _obscurePass ? cev('Şifreyi göster', 'Show password') : cev('Şifreyi gizle', 'Hide password'),
                             icon: Icon(_obscurePass ? Icons.visibility_off_rounded : Icons.visibility_rounded,
                                 color: r.metinUcuncul, size: 20),
                             onPressed: () => setState(() => _obscurePass = !_obscurePass),
@@ -341,7 +342,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                               minimumSize: const Size(0, 44),
                               tapTargetSize: MaterialTapTargetSize.padded,
                             ),
-                            child: const Text("Şifremi unuttum",
+                            child: Text(cev("Şifremi unuttum", "Forgot password?"),
                                 style: TextStyle(fontFamily: AppTema.govdeFontu, fontSize: 14, fontWeight: FontWeight.w800)),
                           ),
                         ),
@@ -355,13 +356,13 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                             contentPadding: EdgeInsets.zero,
                             dense: true,
                             title: Wrap(children: [
-                              const Text('Öğrenci verilerini okulum adına işlediğimi biliyorum; ', style: TextStyle(fontSize: 13)),
+                              Text(cev('Öğrenci verilerini okulum adına işlediğimi biliyorum; ', 'I understand that I process student data on behalf of my school, and I have read and accept the '), style: TextStyle(fontSize: 13)),
                               InkWell(
                                 onTap: () => launchUrl(Uri.parse(gizlilikPolitikasiUrl), mode: LaunchMode.externalApplication),
-                                child: Text('Gizlilik Politikası ve Aydınlatma Metni',
+                                child: Text(cev('Gizlilik Politikası ve Aydınlatma Metni', 'Privacy Policy and Notice'),
                                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: r.vurgu, decoration: TextDecoration.underline)),
                               ),
-                              const Text('\'ni okudum, kabul ediyorum.', style: TextStyle(fontSize: 13)),
+                              Text(cev('\'ni okudum, kabul ediyorum.', '.'), style: TextStyle(fontSize: 13)),
                             ]),
                           ),
                         ),
@@ -378,7 +379,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                             onPressed: _loading ? null : _emailGirisKayit,
                             child: _loading
                                 ? SizedBox(height: 22, width: 22, child: CircularProgressIndicator(color: r.vurguMetin, strokeWidth: 2.5))
-                                : Text(_kayitModu ? "Hesap Oluştur" : "Hesabıma Gir", style: const TextStyle(fontSize: 20)),
+                                : Text(_kayitModu ? cev("Hesap Oluştur", "Create Account") : cev("Hesabıma Gir", "Sign In"), style: const TextStyle(fontSize: 20)),
                           ),
                         ),
                       ),
@@ -390,7 +391,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                         Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             // Zemin grey.shade100; metinUcuncul burada 4,36:1 kalıyordu.
-                            child: Text("veya", style: TextStyle(color: r.metinIkincil, fontSize: 14, fontWeight: FontWeight.w700))),
+                            child: Text(cev("veya", "or"), style: TextStyle(color: r.metinIkincil, fontSize: 14, fontWeight: FontWeight.w700))),
                         Expanded(child: Divider(color: r.cizgi)),
                       ]),
                       const SizedBox(height: 24),
@@ -406,7 +407,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                             // Koyu zeminde siyah düğme kayboluyor; Apple HIG koyuda beyazı önerir.
                             style: r.koyuMu ? SignInWithAppleButtonStyle.white : SignInWithAppleButtonStyle.black,
                             borderRadius: BorderRadius.circular(14),
-                            text: 'Apple ile Giriş Yap',
+                            text: cev('Apple ile Giriş Yap', 'Sign in with Apple'),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -414,21 +415,21 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                       SizedBox(
                         width: double.infinity,
                         // Google'ın çok renkli G'si; g_mobiledata ikonu kırmızı tek renkti (denetim #3).
-                        child: _socialBtn(SvgPicture.asset('assets/images/google_g.svg', width: 22, height: 22), "Google ile Giriş", _googleGiris),
+                        child: _socialBtn(SvgPicture.asset('assets/images/google_g.svg', width: 22, height: 22), cev("Google ile Giriş", "Sign in with Google"), _googleGiris),
                       ),
                       const SizedBox(height: 12),
                       // Sosyal girişte de politika görünür olsun.
                       Text.rich(
                         TextSpan(children: [
-                          const TextSpan(text: 'Devam ederek '),
+                          TextSpan(text: cev('Devam ederek ', 'By continuing, you accept the ')),
                           WidgetSpan(
                             child: InkWell(
                               onTap: () => launchUrl(Uri.parse(gizlilikPolitikasiUrl), mode: LaunchMode.externalApplication),
-                              child: Text('Gizlilik Politikası',
+                              child: Text(cev('Gizlilik Politikası', 'Privacy Policy'),
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: r.vurgu, decoration: TextDecoration.underline)),
                             ),
                           ),
-                          const TextSpan(text: "'nı kabul etmiş olursun."),
+                          TextSpan(text: cev("'nı kabul etmiş olursun.", ".")),
                         ]),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, color: r.metinIkincil),

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../tema.dart';
 import '../tema_renkleri.dart';
 import 'cikartma.dart';
+import '../dil.dart';
 
 /// Güncellemeden sonra bir kez açılan "Yenilikler" penceresi.
 ///
@@ -23,15 +24,15 @@ class YeniliklerPenceresi extends StatelessWidget {
   static const surum = '1.2.0';
   static const _prefsAnahtari = 'yenilikler_gorulen_surum';
 
-  static const _maddeler = [
+  static List<_Madde> get _maddeler => [
     _Madde(Icons.palette_rounded, 0,
-        'Yepyeni Teneffüs görünümü: renkli sınıflar, her öğrenciye ayrı renk.'),
+        cev('Yepyeni Teneffüs görünümü: renkli sınıflar, her öğrenciye ayrı renk.', 'A brand-new look: colorful classes and a color for every student.')),
     _Madde(Icons.dark_mode_rounded, 4,
-        "Koyu tema geldi: Profil'deki Görünüm ayarından seç."),
+        cev("Koyu tema geldi: Profil'deki Görünüm ayarından seç.", "Dark theme is here: choose it under Appearance in Profile.")),
     _Madde(Icons.casino_rounded, 3,
-        'Sınıf ekranındaki zar simgesiyle rastgele öğrenci seç; aynı gün kimse iki kez çıkmaz.'),
+        cev('Sınıf ekranındaki zar simgesiyle rastgele öğrenci seç; aynı gün kimse iki kez çıkmaz.', 'Pick a random student with the dice icon on the class screen; nobody is picked twice in a day.')),
     _Madde(Icons.event_repeat_rounded, 2,
-        "Geçen yılın sınıfları Geçmiş Yıllar'da; öğrencileri Geçen Yıldan Ekle ile taşı."),
+        cev("Geçen yılın sınıfları Geçmiş Yıllar'da; öğrencileri Geçen Yıldan Ekle ile taşı.", "Last year's classes are in Past Years; bring students over with Add from Last Year.")),
   ];
 
   static Future<bool> goruldueMu() async {
@@ -94,7 +95,7 @@ class YeniliklerPenceresi extends StatelessWidget {
                     const SizedBox(height: 14),
                     Semantics(
                       header: true,
-                      child: Text("Çember'deki yenilikler",
+                      child: Text(cev("Çember'deki yenilikler", "What's new in Çember"),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               fontFamily: AppTema.baslikFontu,
@@ -114,7 +115,7 @@ class YeniliklerPenceresi extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Devam et', style: TextStyle(fontSize: 18)),
+                          child: Text(cev('Devam et', 'Continue'), style: TextStyle(fontSize: 18)),
                         ),
                       ),
                     ),
@@ -125,7 +126,7 @@ class YeniliklerPenceresi extends StatelessWidget {
                 top: 6,
                 right: 6,
                 child: IconButton(
-                  tooltip: 'Kapat',
+                  tooltip: cev('Kapat', 'Close'),
                   constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   icon: Icon(Icons.close_rounded, color: r.metin, size: 26),
                   onPressed: () => Navigator.pop(context),

@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../tema_renkleri.dart';
 import '../utils/acilis_sinyali.dart';
+import '../dil.dart';
 
 /// Açılışta giriş/profil kontrolü sürerken gösterilen bekleme ekranı.
 ///
@@ -76,7 +77,7 @@ class _AcilisBeklemeState extends State<AcilisBekleme> with SingleTickerProvider
       backgroundColor: r.sayfa,
       body: Center(
         child: Semantics(
-          label: 'Çember yükleniyor',
+          label: cev('Çember yükleniyor', 'Çember is loading'),
           excludeSemantics: true,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             AnimatedBuilder(
@@ -117,7 +118,7 @@ class _AcilisBeklemeState extends State<AcilisBekleme> with SingleTickerProvider
             const SizedBox(height: 14),
             Text('Çember', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: r.metin)),
             const SizedBox(height: 14),
-            Text('Yükleniyor…', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: r.metinIkincil)),
+            Text(cev('Yükleniyor…', 'Loading…'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: r.metinIkincil)),
           ]),
         ),
       ),

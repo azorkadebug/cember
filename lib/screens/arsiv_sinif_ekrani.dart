@@ -10,6 +10,7 @@ import '../utils/metin.dart';
 import '../widgets/simgeler.dart';
 import '../widgets/kalem_simgeleri.dart';
 import '../utils/bekleyen_yazma.dart';
+import '../dil.dart';
 
 /// Geçmiş bir yılın sınıfı, salt okunur.
 ///
@@ -38,13 +39,13 @@ class _ArsivSinifEkraniState extends State<ArsivSinifEkrani> {
       final gitti = await kuyrukluYaz(_db.sinifEgitimYiliniGuncelle(widget.sinifId, EgitimYili.simdiki));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(gitti ? "${widget.sinifAd} bu yılın sınıflarına alındı." : kuyrukMesaji),
+        content: Text(gitti ? cev("${widget.sinifAd} bu yılın sınıflarına alındı.", "${widget.sinifAd} is back in this year's classes.") : kuyrukMesaji),
       ));
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("Taşınamadı. ${FirestoreService.hataMesaji(e)}"),
+        content: Text(cev("Taşınamadı. ${FirestoreService.hataMesaji(e)}", "Couldn't move the class. ${FirestoreService.hataMesaji(e)}")),
         backgroundColor: AppTema.tehlike,
       ));
     }
@@ -63,21 +64,21 @@ class _ArsivSinifEkraniState extends State<ArsivSinifEkrani> {
             child: Icon(Icons.delete_forever_rounded, color: r.yokMetin),
           ),
           const SizedBox(width: 12),
-          const Expanded(child: Text("Sınıf silinsin mi?", style: TextStyle(fontWeight: FontWeight.w700))),
+          Expanded(child: Text(cev("Sınıf silinsin mi?", "Delete this class?"), style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         content: Text(
-            "${widget.sinifAd} (${widget.egitimYili}) sınıfı, öğrencileri ve yoklama geçmişiyle birlikte kalıcı olarak silinecek. "
-            "Bu yıla aktardığın öğrenciler etkilenmez.",
+            cev("${widget.sinifAd} (${widget.egitimYili}) sınıfı, öğrencileri ve yoklama geçmişiyle birlikte kalıcı olarak silinecek. "
+            "Bu yıla aktardığın öğrenciler etkilenmez.", "${widget.sinifAd} (${widget.egitimYili}), its students and its attendance history will be permanently deleted. Students you already copied to this year aren't affected."),
             style: TextStyle(color: r.metinGovde, height: 1.5)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("İptal")),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cev("İptal", "Cancel"))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: r.silDolgu,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("Evet, Sil"),
+            child: Text(cev("Evet, Sil", "Yes, Delete")),
           ),
         ],
       );
@@ -90,7 +91,7 @@ class _ArsivSinifEkraniState extends State<ArsivSinifEkrani> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("Silinemedi. ${FirestoreService.hataMesaji(e)}"),
+        content: Text(cev("Silinemedi. ${FirestoreService.hataMesaji(e)}", "Couldn't delete. ${FirestoreService.hataMesaji(e)}")),
         backgroundColor: AppTema.tehlike,
       ));
     }
@@ -109,19 +110,19 @@ class _ArsivSinifEkraniState extends State<ArsivSinifEkrani> {
         elevation: 0,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.sinifAd, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          Text("Arşiv · ${widget.egitimYili}", style: const TextStyle(fontFamily: AppTema.govdeFontu, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(cev("Arşiv · ${widget.egitimYili}", "Archive · ${widget.egitimYili}"), style: const TextStyle(fontFamily: AppTema.govdeFontu, fontSize: 12, fontWeight: FontWeight.w600)),
         ]),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'Sınıf işlemleri',
+            tooltip: cev('Sınıf işlemleri', 'Class options'),
             onSelected: (s) => s == 'al' ? _buYilaAl() : _sil(),
             itemBuilder: (_) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'al',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.unarchive_rounded),
-                  title: Text('Bu Yıla Geri Al'),
+                  title: Text(cev('Bu Yıla Geri Al', 'Move Back to This Year')),
                 ),
               ),
               PopupMenuItem(
@@ -129,7 +130,7 @@ class _ArsivSinifEkraniState extends State<ArsivSinifEkrani> {
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.delete_rounded, color: r.tehlike),
-                  title: Text('Sınıfı Sil', style: TextStyle(color: r.tehlike, fontWeight: FontWeight.w600)),
+                  title: Text(cev('Sınıfı Sil', 'Delete Class'), style: TextStyle(color: r.tehlike, fontWeight: FontWeight.w600)),
                 ),
               ),
             ],
@@ -146,10 +147,10 @@ class _ArsivSinifEkraniState extends State<ArsivSinifEkrani> {
               if (snap.hasError) {
                 return Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text("Öğrenciler okunamadı.", style: TextStyle(color: r.tehlike)),
+                    Text(cev("Öğrenciler okunamadı.", "Couldn't load students."), style: TextStyle(color: r.tehlike)),
                     TextButton(
                       onPressed: () => setState(() => _ogrenciler = _getir()),
-                      child: const Text("Tekrar Dene"),
+                      child: Text(cev("Tekrar Dene", "Try Again")),
                     ),
                   ]),
                 );
@@ -167,19 +168,19 @@ class _ArsivSinifEkraniState extends State<ArsivSinifEkrani> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                            "Bu sınıf arşivde ve salt okunur. Öğrencilerini yeni sınıflarına aktarmak için o sınıfta ⋮ menüsünden \"Geçen Yıldan Ekle\"yi kullan.",
+                            cev("Bu sınıf arşivde ve salt okunur. Öğrencilerini yeni sınıflarına aktarmak için o sınıfta ⋮ menüsünden \"Geçen Yıldan Ekle\"yi kullan.", "This class is archived and read-only. To copy its students, open your new class and choose \"Add from Last Year\" in the ⋮ menu."),
                             style: TextStyle(fontSize: 13, color: r.uyari, height: 1.4)),
                       ),
                     ]),
                   ),
                   const SizedBox(height: 12),
-                  Text("${liste.length} öğrenci",
+                  Text(cev("${liste.length} öğrenci", adet(liste.length, 'student')),
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: r.metinUcuncul)),
                   const SizedBox(height: 8),
                   if (liste.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
-                      child: Center(child: Text("Bu sınıfta öğrenci yok.", style: TextStyle(color: r.metinUcuncul))),
+                      child: Center(child: Text(cev("Bu sınıfta öğrenci yok.", "No students in this class."), style: TextStyle(color: r.metinUcuncul))),
                     ),
                   for (final o in liste)
                     Padding(

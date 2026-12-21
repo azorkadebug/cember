@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -20,13 +19,15 @@ import 'services/mac_durumu.dart';
 import 'services/sifreleme_service.dart';
 import 'tema.dart';
 import 'tema_renkleri.dart';
+import 'dil.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // DateFormat('… MMMM …', 'tr') ay adlarını buradan alır; çağrılmazsa
   // intl yalnızca en_US tanır ve LocaleDataException atar.
-  Intl.defaultLocale = 'tr';
   await initializeDateFormatting('tr');
+  await initializeDateFormatting('en');
+  await DilTercihi.yukle();
   await TemaTercihi.yukle();
   await DemoModu.yukle();
   await BildirimTercihi.yukle();
@@ -47,8 +48,8 @@ void main() async {
       duration: const Duration(seconds: 8),
       showCloseIcon: true,
       content: Text(renkAdi.isEmpty
-          ? 'Mola bitti: ${oyuncu.gorunenAd} oyuna dönebilir.'
-          : 'Mola bitti: ${oyuncu.gorunenAd} ($renkAdi) oyuna dönebilir.'),
+          ? cev('Mola bitti: ${oyuncu.gorunenAd} oyuna dönebilir.', 'Break over: ${oyuncu.gorunenAd} can return to the game.')
+          : cev('Mola bitti: ${oyuncu.gorunenAd} (${renkGoster(renkAdi)}) oyuna dönebilir.', 'Break over: ${oyuncu.gorunenAd} (${renkGoster(renkAdi)}) can return to the game.')),
     ));
   };
   runApp(const CemberApp());
@@ -64,14 +65,19 @@ class CemberApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: TemaTercihi.mod,
-      builder: (context, themeMode, _) => MaterialApp(
+      builder: (context, themeMode, _) => ValueListenableBuilder<DilSecimi>(
+      valueListenable: DilTercihi.secim,
+      builder: (context, _, _) => MaterialApp(
+      // Dil değişince bütün ekranlar baştan kurulsun: const alt ağaçlar
+      // yoksa eski dilde kalır.
+      key: ValueKey(dilKodu),
       title: 'Çember',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: genelMesajAnahtari,
       // Bunlar olmadan Material'ın yerleşik metinleri İngilizce kalıyordu:
       // geri tuşu ipucu "Back", tarih seçici, kopyala/yapıştır menüsü.
-      locale: const Locale('tr'),
-      supportedLocales: const [Locale('tr')],
+      locale: Locale(dilKodu),
+      supportedLocales: const [Locale('tr'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: cemberTemasi(Brightness.light),
       darkTheme: cemberTemasi(Brightness.dark),
@@ -90,6 +96,7 @@ class CemberApp extends StatelessWidget {
       },
       navigatorObservers: [AnalyticsService.observer],
       home: const AuthWrapper(),
+      ),
       ),
     );
   }
@@ -116,13 +123,13 @@ class _DemoSeridi extends StatelessWidget {
               liveRegion: true,
               child: Padding(
                 padding: EdgeInsets.only(top: mq.padding.top),
-                child: const SizedBox(
+                child: SizedBox(
                   height: 24,
                   width: double.infinity,
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(Icons.visibility_off_rounded, size: 14, color: Colors.white),
                     SizedBox(width: 6),
-                    Text('DEMO MODU · isimler gizli',
+                    Text(cev('DEMO MODU · isimler gizli', 'DEMO MODE · names hidden'),
                         style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
                   ]),
                 ),
@@ -250,10 +257,10 @@ class _ProfilKontrolState extends State<_ProfilKontrol> {
               children: [
                 Icon(Icons.wifi_off_rounded, size: 48, color: r.ikonPasif),
                 const SizedBox(height: 16),
-                const Text("Bağlantı kurulamadı",
+                Text(cev("Bağlantı kurulamadı", "Couldn't connect"),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
-                Text("İnternet bağlantını kontrol edip tekrar dene.",
+                Text(cev("İnternet bağlantını kontrol edip tekrar dene.", "Check your internet connection and try again."),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: r.koyuMu ? r.metinIkincil : Colors.grey.shade600)),
                 const SizedBox(height: 24),
@@ -261,7 +268,7 @@ class _ProfilKontrolState extends State<_ProfilKontrol> {
                   style: FilledButton.styleFrom(backgroundColor: r.koyuMu ? r.vurgu : AppTema.ana),
                   onPressed: _kontrolEt,
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text("Tekrar dene"),
+                  label: Text(cev("Tekrar dene", "Try again")),
                 ),
               ],
             ),

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import 'bugun_burada.dart';
 import 'metin.dart';
+import '../dil.dart';
 
 /// Halkanın ortasındaki kısaltma: ayırıcılar atılır, en çok 3 karakter.
 /// "7-A" → "7A", "8/B" → "8B", "Hazırlık B" → "HB", "Futbol" → "FUT".
@@ -30,7 +31,7 @@ String sinifKisaltmasi(String ad) {
   } else {
     sonuc = birlesik;
   }
-  return trBuyut(String.fromCharCodes(sonuc.runes.take(3)));
+  return buyut(String.fromCharCodes(sonuc.runes.take(3)));
 }
 
 /// Bir sınıfın son yoklamasının özeti.
@@ -70,8 +71,8 @@ String yoklamaGunEtiketi(DateTime tarih, DateTime simdi) {
   final g = DateTime.utc(tarih.year, tarih.month, tarih.day);
   final b = DateTime.utc(simdi.year, simdi.month, simdi.day);
   final fark = b.difference(g).inDays;
-  if (fark == 0) return 'bugün';
-  if (fark == 1) return 'dün';
-  final bicim = tarih.year == simdi.year ? 'd MMMM' : 'd MMMM yyyy';
-  return DateFormat(bicim, 'tr').format(tarih);
+  if (fark == 0) return cev('bugün', 'today');
+  if (fark == 1) return cev('dün', 'yesterday');
+  final bicim = tarih.year == simdi.year ? cev('d MMMM', 'MMMM d') : cev('d MMMM yyyy', 'MMMM d, yyyy');
+  return DateFormat(bicim, dilKodu).format(tarih);
 }

@@ -27,6 +27,8 @@ struct CemberMacAttributes: ActivityAttributes {
 
   struct ContentState: Codable, Hashable {
     var takimlar: [Takim]
+    /// Uygulama dili İngilizce mi; eski kartta alan yoksa Türkçe.
+    var en: Bool?
     /// Maçta süre tutuluyor mu (hiç süre seçilmediyse yalnız skor).
     var sureVar: Bool
     /// Süre çalışıyorsa bitiş anı; duruyorsa nil.

@@ -5,6 +5,7 @@ import 'deneme_sinifi.dart';
 import '../models/kontrol_kalemi.dart';
 import '../utils/egitim_yili.dart';
 import '../utils/bugun_burada.dart';
+import '../dil.dart';
 
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -219,15 +220,15 @@ class FirestoreService {
   static String kartKaydiHataMesaji(Object e) {
     final m = e.toString();
     if (m.contains('permission-denied')) {
-      return 'Kaydedilemedi: sunucu kaydı kabul etmedi. Bir öğrencide en fazla '
+      return cev('Kaydedilemedi: sunucu kaydı kabul etmedi. Bir öğrencide en fazla '
           '${Ogrenci.saglikNotuMaxAdet} sağlık notu ve ${Ogrenci.rozetMaxAdet} rozet tutulur; '
-          'fazlasını silip tekrar dene.';
+          'fazlasını silip tekrar dene.', "Couldn't save: the server rejected the record. A student can have up to ${Ogrenci.saglikNotuMaxAdet} health notes and ${Ogrenci.rozetMaxAdet} badges; delete some and try again.");
     }
-    if (m.contains('not-found')) return 'Kaydedilemedi: öğrenci silinmiş olabilir.';
+    if (m.contains('not-found')) return cev('Kaydedilemedi: öğrenci silinmiş olabilir.', "Couldn't save: the student may have been deleted.");
     if (m.contains('unavailable') || m.contains('network')) {
-      return 'Kaydedilemedi: bağlantı yok. İnternetini kontrol edip tekrar dene.';
+      return cev('Kaydedilemedi: bağlantı yok. İnternetini kontrol edip tekrar dene.', "Couldn't save: no connection. Check your internet and try again.");
     }
-    return 'Kaydedilemedi. Tekrar dene.';
+    return cev('Kaydedilemedi. Tekrar dene.', "Couldn't save. Try again.");
   }
 
   /// Sayaç değişikliklerinin güncelleme alanları. [tamHarita] verilirse
@@ -258,11 +259,11 @@ class FirestoreService {
   /// (denetim #4 Y10).
   static String hataMesaji(Object e) {
     final m = e.toString();
-    if (m.contains('permission-denied')) return 'Bu veriye erişim yetkin yok. Çıkıp tekrar girmeyi dene.';
-    if (m.contains('resource-exhausted')) return 'Günlük kullanım sınırı doldu. Yarın tekrar dene.';
-    if (m.contains('unavailable') || m.contains('network')) return 'Bağlantı yok. İnternetini kontrol edip tekrar dene.';
-    if (m.contains('not-found')) return 'Kayıt bulunamadı; silinmiş olabilir.';
-    return 'Bir şeyler ters gitti. Tekrar dene.';
+    if (m.contains('permission-denied')) return cev('Bu veriye erişim yetkin yok. Çıkıp tekrar girmeyi dene.', "You don't have access to this data. Try signing out and in again.");
+    if (m.contains('resource-exhausted')) return cev('Günlük kullanım sınırı doldu. Yarın tekrar dene.', 'Daily usage limit reached. Try again tomorrow.');
+    if (m.contains('unavailable') || m.contains('network')) return cev('Bağlantı yok. İnternetini kontrol edip tekrar dene.', 'No connection. Check your internet and try again.');
+    if (m.contains('not-found')) return cev('Kayıt bulunamadı; silinmiş olabilir.', 'Record not found; it may have been deleted.');
+    return cev('Bir şeyler ters gitti. Tekrar dene.', 'Something went wrong. Try again.');
   }
 
   /// Bir günün yoklamasını kaydeder. [kayitlar]: { ogrenciId: {geldi, kalemler} }.

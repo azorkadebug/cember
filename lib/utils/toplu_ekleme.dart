@@ -5,7 +5,7 @@ import 'metin.dart';
 
 /// Ad karşılaştırma anahtarı: Türkçe büyük/küçük harfe duyarsız, baştaki/
 /// sondaki ve ardışık boşluklar yok sayılır ("Ali  VELİ" = "ali veli").
-String adAnahtari(String ad) => trKucult(ad.trim().replaceAll(RegExp(r'\s+'), ' '));
+String adAnahtari(String ad) => kucult(ad.trim().replaceAll(RegExp(r'\s+'), ' '));
 
 /// Adı dolu olup cinsiyeti seçilmemiş satırların sırası. Boş (adsız) satırlar
 /// sayılmaz. Seçilmemiş satır sessizce erkek kaydediliyordu; takım kurma

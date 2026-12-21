@@ -9,6 +9,7 @@ import 'ogrenci_listesi_ekrani.dart';
 import '../utils/metin.dart';
 import '../utils/egitim_yili.dart';
 import '../widgets/simgeler.dart';
+import '../dil.dart';
 
 /// Sınıflarım'daki büyüteçten açılan, tüm sınıflarda öğrenci arayan sayfa.
 /// Sabri'nin isteği (2026-09-05): öğretmen öğrenciyi biliyor ama o an
@@ -121,7 +122,7 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
     // Demo modunda kullanıcı ekranda gördüğü (maskeli) ada göre arar.
     // Görünen ada göre sırala: gerçek ada göre sıralama demo modunda
     // sahte adların sırasından gerçek kişiyi ele veriyordu (denetim #3).
-    return _tumu.where((k) => trKucult(k.ogrenci.gorunenAd).contains(_metin)).toList()
+    return _tumu.where((k) => kucult(k.ogrenci.gorunenAd).contains(_metin)).toList()
       ..sort((a, b) => trKarsilastir(a.ogrenci.gorunenAd, b.ogrenci.gorunenAd));
   }
 
@@ -142,23 +143,23 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
         // Arama kutusu ekranın üst kenarına yapışıktı (denetim #4).
         toolbarHeight: 72,
         title: Semantics(
-          label: 'Öğrenci ara',
+          label: cev('Öğrenci ara', 'Search students'),
           child: TextField(
             controller: _ctrl,
             autofocus: true,
             textInputAction: TextInputAction.search,
             style: TextStyle(color: r.metin, fontSize: 16),
             cursorColor: r.metin,
-            onChanged: (v) => setState(() => _metin = trKucult(v.trim())),
+            onChanged: (v) => setState(() => _metin = kucult(v.trim())),
             decoration: InputDecoration(
-              hintText: 'Öğrenci ara…',
+              hintText: cev('Öğrenci ara…', 'Search students…'),
               hintStyle: TextStyle(color: r.metinUcuncul),
               border: InputBorder.none,
               suffixIcon: _metin.isEmpty
                   ? null
                   : IconButton(
                       icon: Icon(Icons.close_rounded, color: r.metin),
-                      tooltip: 'Aramayı temizle',
+                      tooltip: cev('Aramayı temizle', 'Clear search'),
                       onPressed: () {
                         _ctrl.clear();
                         setState(() => _metin = '');
@@ -175,9 +176,9 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.cloud_off_rounded, size: 56, color: r.bosDurumIkonu),
                     const SizedBox(height: 12),
-                    Text('Öğrenciler yüklenemedi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: r.metinIkincil)),
+                    Text(cev('Öğrenciler yüklenemedi', "Couldn't load students"), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: r.metinIkincil)),
                     const SizedBox(height: 12),
-                    FilledButton.icon(onPressed: _yukle, icon: const Icon(Icons.refresh_rounded), label: const Text('Tekrar dene')),
+                    FilledButton.icon(onPressed: _yukle, icon: const Icon(Icons.refresh_rounded), label: Text(cev('Tekrar dene', 'Try again'))),
                   ]),
                 )
               : Align(
@@ -185,14 +186,14 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: AppTema.icerikMaxGenislik),
                 child: _tumu.isEmpty
-                    ? _bilgi(Icons.school_outlined, 'Henüz öğrenci yok',
-                        'Önce bir sınıf oluşturup öğrenci ekle.')
+                    ? _bilgi(Icons.school_outlined, cev('Henüz öğrenci yok', 'No students yet'),
+                        cev('Önce bir sınıf oluşturup öğrenci ekle.', 'Create a class and add students first.'))
                     : sonuclar.isEmpty
                         ? (bosArama
-                            ? _bilgi(Icons.search_rounded, 'İsim yazmaya başla',
-                                '${_tumu.length} öğrenci arasında arar. Son baktıkların burada listelenir.')
-                            : _bilgi(Icons.person_search_rounded, 'Sonuç yok',
-                                '"${_ctrl.text.trim()}" ile eşleşen öğrenci bulunamadı.'))
+                            ? _bilgi(Icons.search_rounded, cev('İsim yazmaya başla', 'Start typing a name'),
+                                cev('${_tumu.length} öğrenci arasında arar. Son baktıkların burada listelenir.', 'Searches ${adet(_tumu.length, 'student')}. Recently viewed students appear here.'))
+                            : _bilgi(Icons.person_search_rounded, cev('Sonuç yok', 'No results'),
+                                cev('"${_ctrl.text.trim()}" ile eşleşen öğrenci bulunamadı.', 'No student matches "${_ctrl.text.trim()}".')))
                         : ListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                             itemCount: sonuclar.length + (bosArama ? 1 : 0),
@@ -200,7 +201,7 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
                               if (bosArama && i == 0) {
                                 return Padding(
                                   padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-                                  child: Text('SON BAKILANLAR',
+                                  child: Text(cev('SON BAKILANLAR', 'RECENT'),
                                       style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
@@ -236,7 +237,7 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(children: [
               Semantics(
-                label: o.isMale ? 'Erkek öğrenci' : 'Kız öğrenci',
+                label: o.isMale ? cev('Erkek öğrenci', 'Boy') : cev('Kız öğrenci', 'Girl'),
                 excludeSemantics: true,
                 child: Container(
                   width: 40, height: 40,

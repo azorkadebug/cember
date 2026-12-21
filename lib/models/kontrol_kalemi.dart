@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../dil.dart';
 
 /// Bir kontrol/yoklama kaleminin türü.
 /// - [gunluk]: her ders "getirdi mi?" → ✓/✗ (kitap, boya, forma...)
@@ -94,56 +95,56 @@ class Brans {
 
 /// Hazır branş şablonları. Sınıf oluşturulurken kalemler buradan tohumlanır,
 /// sonra sınıf bazında düzenlenebilir.
-const List<Brans> bransSablonlari = [
+List<Brans> get bransSablonlari => [
   Brans(
     id: 'beden_egitimi',
-    ad: 'Beden Eğitimi',
+    ad: cev('Beden Eğitimi', 'Physical Education'),
     ikon: Icons.sports_soccer_rounded,
     varsayilanKalemler: [
-      KontrolKalemi(id: 'kiyafet', ad: 'Kıyafet', ikon: 'shirt', sira: 0),
-      KontrolKalemi(id: 'ayakkabi', ad: 'Ayakkabı', ikon: 'shoe', sira: 1),
-      KontrolKalemi(id: 'sari_kart', ad: 'Sarı Kart', ikon: 'card', tip: KalemTipi.sayac, sira: 2),
+      KontrolKalemi(id: 'kiyafet', ad: cev('Kıyafet', 'PE Kit'), ikon: 'shirt', sira: 0),
+      KontrolKalemi(id: 'ayakkabi', ad: cev('Ayakkabı', 'Sports Shoes'), ikon: 'shoe', sira: 1),
+      KontrolKalemi(id: 'sari_kart', ad: cev('Sarı Kart', 'Yellow Card'), ikon: 'card', tip: KalemTipi.sayac, sira: 2),
     ],
   ),
   Brans(
     id: 'resim',
-    ad: 'Resim',
+    ad: cev('Resim', 'Art'),
     ikon: Icons.palette_rounded,
     varsayilanKalemler: [
-      KontrolKalemi(id: 'boya', ad: 'Boya', ikon: 'palette', sira: 0),
-      KontrolKalemi(id: 'firca', ad: 'Fırça', ikon: 'brush', sira: 1),
-      KontrolKalemi(id: 'resim_defteri', ad: 'Resim Defteri', ikon: 'notebook', sira: 2),
+      KontrolKalemi(id: 'boya', ad: cev('Boya', 'Paint'), ikon: 'palette', sira: 0),
+      KontrolKalemi(id: 'firca', ad: cev('Fırça', 'Brush'), ikon: 'brush', sira: 1),
+      KontrolKalemi(id: 'resim_defteri', ad: cev('Resim Defteri', 'Sketchbook'), ikon: 'notebook', sira: 2),
     ],
   ),
   Brans(
     id: 'turkce',
-    ad: 'Türkçe',
+    ad: cev('Türkçe', 'Language Arts'),
     ikon: Icons.menu_book_rounded,
     varsayilanKalemler: [
-      KontrolKalemi(id: 'kitap', ad: 'Kitap', ikon: 'book', sira: 0),
-      KontrolKalemi(id: 'defter', ad: 'Defter', ikon: 'notebook', sira: 1),
+      KontrolKalemi(id: 'kitap', ad: cev('Kitap', 'Book'), ikon: 'book', sira: 0),
+      KontrolKalemi(id: 'defter', ad: cev('Defter', 'Notebook'), ikon: 'notebook', sira: 1),
     ],
   ),
   Brans(
     id: 'muzik',
-    ad: 'Müzik',
+    ad: cev('Müzik', 'Music'),
     ikon: Icons.music_note_rounded,
     varsayilanKalemler: [
-      KontrolKalemi(id: 'enstruman', ad: 'Enstrüman/Flüt', ikon: 'music', sira: 0),
+      KontrolKalemi(id: 'enstruman', ad: cev('Enstrüman/Flüt', 'Instrument'), ikon: 'music', sira: 0),
     ],
   ),
   Brans(
     id: 'matematik',
-    ad: 'Matematik',
+    ad: cev('Matematik', 'Math'),
     ikon: Icons.calculate_rounded,
     varsayilanKalemler: [
-      KontrolKalemi(id: 'defter', ad: 'Defter', ikon: 'notebook', sira: 0),
-      KontrolKalemi(id: 'odev', ad: 'Ödev', ikon: 'homework', sira: 1),
+      KontrolKalemi(id: 'defter', ad: cev('Defter', 'Notebook'), ikon: 'notebook', sira: 0),
+      KontrolKalemi(id: 'odev', ad: cev('Ödev', 'Homework'), ikon: 'homework', sira: 1),
     ],
   ),
   Brans(
     id: 'ozel',
-    ad: 'Özel (boş)',
+    ad: cev('Özel (boş)', 'Custom (empty)'),
     ikon: Icons.tune_rounded,
     varsayilanKalemler: [],
   ),

@@ -12,6 +12,7 @@ import '../services/mac_durumu.dart';
 import '../services/demo_modu.dart';
 import '../widgets/sus_daireleri.dart';
 import '../widgets/yardim_diyalogu.dart';
+import '../dil.dart';
 
 class TakimBilgi {
   final String isim;
@@ -171,11 +172,11 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     final evet = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Süre çalışıyor'),
-        content: const Text('Kalan süre silinip yeni süre kurulacak. Emin misin?'),
+        title: Text(cev('Süre çalışıyor', 'Timer is running')),
+        content: Text(cev('Kalan süre silinip yeni süre kurulacak. Emin misin?', 'The remaining time will be cleared and a new timer set. Are you sure?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Evet')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cev('Vazgeç', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(cev('Evet', 'Yes'))),
         ],
       ),
     );
@@ -245,7 +246,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
         title: Row(children: [
           OzelSimgeWidget(OzelSimge.mola, color: ctx.renk.tehlike, size: 22),
           const SizedBox(width: 8),
-          Expanded(child: Text("2 dk Mola — ${t.renkAdi}")),
+          Expanded(child: Text(cev("2 dk Mola — ${renkGoster(t.renkAdi)}", "2 min Break — ${renkGoster(t.renkAdi)}"))),
         ]),
         content: SizedBox(
           width: double.maxFinite,
@@ -263,7 +264,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                     color: zatenCezali ? ctx.renk.metinUcuncul : ctx.renk.metin,
                     fontWeight: FontWeight.w700)),
                 trailing: zatenCezali
-                    ? Text("Molada", style: TextStyle(color: ctx.renk.tehlike, fontSize: 13, fontWeight: FontWeight.w700))
+                    ? Text(cev("Molada", "On break"), style: TextStyle(color: ctx.renk.tehlike, fontSize: 13, fontWeight: FontWeight.w700))
                     : null,
                 enabled: !zatenCezali,
                 onTap: () {
@@ -277,7 +278,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("İptal"),
+            child: Text(cev("İptal", "Cancel")),
           ),
         ],
       ),
@@ -353,7 +354,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               height: 14,
               decoration: BoxDecoration(color: t.renk, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5))),
           const SizedBox(width: 10),
-          Expanded(child: Text('Mola bitti: ${oyuncu.gorunenAd} oyuna dönebilir!')),
+          Expanded(child: Text(cev('Mola bitti: ${oyuncu.gorunenAd} oyuna dönebilir!', 'Break over: ${oyuncu.gorunenAd} can return to the game!'))),
         ]),
       ));
       return;
@@ -364,7 +365,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
         title: Row(children: [
           Icon(Icons.check_circle_rounded, color: ctx.renk.basari, size: 28),
           const SizedBox(width: 10),
-          const Expanded(child: Text("Mola bitti")),
+          Expanded(child: Text(cev("Mola bitti", "Break over"))),
         ]),
         content: Row(children: [
           Container(width: 10, height: 10, decoration: BoxDecoration(color: t.renk, shape: BoxShape.circle)),
@@ -373,7 +374,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
             child: Text.rich(TextSpan(children: [
               // gorunenAd: demo modunda gerçek ad ekranda görünmemeli
               TextSpan(text: oyuncu.gorunenAd, style: TextStyle(color: ctx.renk.metin, fontWeight: FontWeight.w800)),
-              TextSpan(text: " oyuna dönebilir!", style: TextStyle(color: ctx.renk.metinGovde)),
+              TextSpan(text: cev(" oyuna dönebilir!", " can return to the game!"), style: TextStyle(color: ctx.renk.metinGovde)),
             ])),
           ),
         ]),
@@ -385,7 +386,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               onPressed: () => Navigator.pop(ctx),
-              child: const Text("Tamam", style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(cev("Tamam", "OK"), style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
         ],
@@ -398,7 +399,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   /// bitirmenin tek yolu Sınıflarım şeridindeki ⏹ idi.
   void _bitirOnay() {
     final t = widget.takimlar;
-    String ad(TakimBilgi k) => k.isim.isNotEmpty ? k.isim : k.renkAdi;
+    String ad(TakimBilgi k) => k.isim.isNotEmpty ? k.isim : renkGoster(k.renkAdi);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -409,17 +410,17 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
             child: Icon(Icons.stop_rounded, color: ctx.renk.tehlike),
           ),
           const SizedBox(width: 12),
-          const Expanded(child: Text("Etkinliği Bitir", style: TextStyle(fontWeight: FontWeight.w700))),
+          Expanded(child: Text(cev("Etkinliği Bitir", "End Activity"), style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         content: Text(
-          "${t.map((k) => '${ad(k)} ${k.skor}').join(' – ')}\n\n"
-          "Etkinlik bitecek, skor ve süre sıfırlanacak.",
+          cev("${t.map((k) => '${ad(k)} ${k.skor}').join(' – ')}\n\n"
+          "Etkinlik bitecek, skor ve süre sıfırlanacak.", "${t.map((k) => '${ad(k)} ${k.skor}').join(' – ')}\n\nThe activity will end, and the score and timer will be reset."),
           style: TextStyle(color: ctx.renk.metinGovde, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text("İptal", style: TextStyle(color: ctx.renk.metinIkincil)),
+            child: Text(cev("İptal", "Cancel"), style: TextStyle(color: ctx.renk.metinIkincil)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -429,7 +430,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               Navigator.pop(ctx);
               Navigator.pop(context, 'bitir');
             },
-            child: const Text("Evet, Bitir", style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(cev("Evet, Bitir", "Yes, End"), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -469,62 +470,62 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Sınıfa dön',
+          tooltip: cev('Sınıfa dön', 'Back to class'),
           onPressed: () => Navigator.pop(context, 'geridon'),
         ),
-        title: Text("Skor Tablosu", style: TextStyle(color: context.renk.metin)),
+        title: Text(cev("Skor Tablosu", "Scoreboard"), style: TextStyle(color: context.renk.metin)),
         actions: [
           IconButton(
             icon: const Icon(Icons.stop_circle_outlined),
-            tooltip: 'Etkinliği bitir',
+            tooltip: cev('Etkinliği bitir', 'End activity'),
             onPressed: _bitirOnay,
           ),
           IconButton(
             icon: const Icon(Icons.fullscreen_rounded),
-            tooltip: 'Sunum modu',
+            tooltip: cev('Sunum modu', 'Presentation mode'),
             onPressed: _sunumuAcKapa,
           ),
           IconButton(
             icon: const Icon(Icons.help_outline_rounded),
-            tooltip: 'Yardım',
+            tooltip: cev('Yardım', 'Help'),
             onPressed: () => YardimDiyalogu.goster(
               context,
-              baslik: 'Skor Tablosu — Yardım',
-              bolumler: const [
+              baslik: cev('Skor Tablosu — Yardım', 'Scoreboard — Help'),
+              bolumler: [
                 YardimBolumu(
                   ikon: Icons.add_circle_rounded,
-                  baslik: 'Skor +/-',
-                  aciklama: 'Her takımın altındaki "+" ve "−" düğmeleri ile skoru artır/azalt. Yanlış basarsan "−" ile geri al.',
+                  baslik: cev('Skor +/-', 'Score +/-'),
+                  aciklama: cev('Her takımın altındaki "+" ve "−" düğmeleri ile skoru artır/azalt. Yanlış basarsan "−" ile geri al.', 'Use the "+" and "−" buttons under each team to change the score. Tapped by mistake? Undo it with "−".'),
                   renk: Color(0xFF43A047),
                 ),
                 YardimBolumu(
                   ikon: Icons.fullscreen_rounded,
-                  baslik: 'Sunum modu',
-                  aciklama: 'Sağ üstteki tam ekran simgesi tabloyu salondan okunur hâle getirir: takım adı ve skor devasa, süre altta. Takımın alanına dokununca +1, basılı tutunca −1. Ekran uyanık kalır. Süre bitince tam ekran kırmızı uyarı, titreşim ve düdük.',
+                  baslik: cev('Sunum modu', 'Presentation mode'),
+                  aciklama: cev('Sağ üstteki tam ekran simgesi tabloyu salondan okunur hâle getirir: takım adı ve skor devasa, süre altta. Takımın alanına dokununca +1, basılı tutunca −1. Ekran uyanık kalır. Süre bitince tam ekran kırmızı uyarı, titreşim ve düdük.', 'The full-screen icon at the top right makes the board readable across the gym: huge team names and scores, with the timer below. Tap a team\'s area for +1, press and hold for −1. The screen stays awake. When time runs out you get a full-screen red alert, vibration and a whistle.'),
                   renk: Color(0xFF00897B),
                 ),
                 YardimBolumu(
                   ikon: Icons.timer_rounded,
-                  baslik: 'Süre sayacı',
-                  aciklama: 'Geri sayım: hazır süreyi seç (0:30 … 10:00) ya da "Özel" ile istediğin süreyi (ör. 6:00, 15:00) ayarla; Başlat/Durdur ile yönet. Sıfırla, seçili süreye geri döndürür. Süre bitince tam ekran uyarı, titreşim ve düdük.',
+                  baslik: cev('Süre sayacı', 'Timer'),
+                  aciklama: cev('Geri sayım: hazır süreyi seç (0:30 … 10:00) ya da "Özel" ile istediğin süreyi (ör. 6:00, 15:00) ayarla; Başlat/Durdur ile yönet. Sıfırla, seçili süreye geri döndürür. Süre bitince tam ekran uyarı, titreşim ve düdük.', 'Countdown: choose a preset (0:30 … 10:00) or set your own with "Custom" (e.g. 6:00, 15:00), then use Start/Stop. Reset goes back to the selected time. When time runs out you get a full-screen alert, vibration and a whistle.'),
                   renk: Color(0xFF1976D2),
                 ),
                 YardimBolumu(
                   ikon: Icons.report_rounded,
-                  baslik: '2 dakika mola',
-                  aciklama: 'Takım kartındaki "Mola" düğmesi → oyuncuyu seç. Oyuncu 2 dakika oyundan çıkar (üstte kırmızı şerit), süre dolunca kendiliğinden döner. Buz hokeyi/futsal mantığı: dışlama yerine soğuma molası. Perdede "molada" görünür, "ceza" değil.',
+                  baslik: cev('2 dakika mola', '2-minute break'),
+                  aciklama: cev('Takım kartındaki "Mola" düğmesi → oyuncuyu seç. Oyuncu 2 dakika oyundan çıkar (üstte kırmızı şerit), süre dolunca kendiliğinden döner. Buz hokeyi/futsal mantığı: dışlama yerine soğuma molası. Perdede "molada" görünür, "ceza" değil.', 'Tap "Break" on a team card → choose a player. They sit out for 2 minutes (red strip at the top) and return automatically when time is up. Like in ice hockey or futsal, but as a cool-down instead of a punishment: the board says "on break", not "penalty".'),
                   renk: Color(0xFFE53935),
                 ),
                 YardimBolumu(
                   ikon: Icons.flag_circle_rounded,
-                  baslik: 'Sınıfa dön / etkinliği bitir',
-                  aciklama: 'Sol üstteki ok ile sınıf ekranına dönebilirsin: skor ve süre saklanır, uygulama açık kaldığı sürece süre işlemeye devam eder. Sınıflarım ekranındaki "Etkinlik devam ediyor" şeridine dokununca skor tablosu açılır. Etkinliği bitirmek için sağ üstteki ⏹ simgesine (ya da şeritteki ⏹ düğmesine) bas.',
+                  baslik: cev('Sınıfa dön / etkinliği bitir', 'Back to class / end the activity'),
+                  aciklama: cev('Sol üstteki ok ile sınıf ekranına dönebilirsin: skor ve süre saklanır, uygulama açık kaldığı sürece süre işlemeye devam eder. Sınıflarım ekranındaki "Etkinlik devam ediyor" şeridine dokununca skor tablosu açılır. Etkinliği bitirmek için sağ üstteki ⏹ simgesine (ya da şeritteki ⏹ düğmesine) bas.', 'Use the arrow at the top left to go back to the class: the score and time are kept, and the timer keeps running while the app is open. Tap the activity strip in Your Classes to reopen the scoreboard. To end the activity, tap ⏹ at the top right (or on the strip).'),
                   renk: Color(0xFF8E24AA),
                 ),
                 YardimBolumu(
                   ikon: Icons.tips_and_updates_rounded,
-                  baslik: 'Önerilen kullanım',
-                  aciklama: 'Basketbol için 10 dk timer + 0\'a sayma. Voleybol için süre yok, sadece skor (25 puan vb.). Futbol/futsal için 5-10 dk yarı + ceza sistemi. Bilgi yarışması/münazara için sadece skor da yeter.',
+                  baslik: cev('Önerilen kullanım', 'Suggested use'),
+                  aciklama: cev('Basketbol için 10 dk timer + 0\'a sayma. Voleybol için süre yok, sadece skor (25 puan vb.). Futbol/futsal için 5-10 dk yarı + ceza sistemi. Bilgi yarışması/münazara için sadece skor da yeter.', 'Basketball: 10 min timer counting down to 0. Volleyball: no timer, just the score (to 25, for example). Football/futsal: 5–10 min halves plus breaks. Quizzes and debates: just the score.'),
                   renk: Color(0xFFFB8C00),
                 ),
               ],
@@ -605,7 +606,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
         );
       });
 
-  String _takimAdi(TakimBilgi t) => t.isim.isNotEmpty ? t.isim : t.renkAdi;
+  String _takimAdi(TakimBilgi t) => t.isim.isNotEmpty ? t.isim : renkGoster(t.renkAdi);
 
   Widget _skorPaneli() {
     final n = widget.takimlar.length;
@@ -635,7 +636,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     // kartın dışına itiliyordu (denetim #3, 320 px).
     final skor = Semantics(
       liveRegion: true,
-      label: '$ad skoru ${t.skor}',
+      label: cev('$ad skoru ${t.skor}', '$ad score ${t.skor}'),
       excludeSemantics: true,
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -651,10 +652,10 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     );
     // Dar kartta (3+ takım) 44/52 px; 320 px'te 48/64 sığmıyordu.
     final dugmeler = Row(mainAxisSize: MainAxisSize.min, children: [
-      _yuvarlakDugme(Icons.remove_rounded, '$ad skorunu azalt',
+      _yuvarlakDugme(Icons.remove_rounded, cev('$ad skorunu azalt', 'Decrease $ad score'),
           () => setState(() { if (t.skor > 0) { t.skor--; MacDurumu().kaydet(); } }), kucuk: !genis),
       SizedBox(width: genis ? 10 : 6),
-      _yuvarlakDugme(Icons.add_rounded, '$ad skorunu artır',
+      _yuvarlakDugme(Icons.add_rounded, cev('$ad skorunu artır', 'Increase $ad score'),
           () => setState(() { t.skor++; MacDurumu().kaydet(); }), ana: true, kucuk: !genis),
     ]);
     final baslik = Column(
@@ -681,7 +682,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               style: stil);
         }),
         const SizedBox(height: 2),
-        Text('${t.renkAdi} · ${t.oyuncular.length} kişi',
+        Text(cev('${renkGoster(t.renkAdi)} · ${t.oyuncular.length} kişi', '${renkGoster(t.renkAdi)} · ${adet(t.oyuncular.length, 'player')}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: metin, fontSize: 13, fontWeight: FontWeight.w700)),
@@ -771,7 +772,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               OzelSimgeWidget(OzelSimge.mola, color: yazi, size: 18),
               const SizedBox(width: 6),
               Flexible(
-                child: Text(aktif ? 'Mola ($cezaSayisi)' : 'Mola',
+                child: Text(aktif ? cev('Mola ($cezaSayisi)', 'Break ($cezaSayisi)') : cev('Mola', 'Break'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: yazi, fontSize: 15, fontWeight: FontWeight.w800)),
@@ -839,7 +840,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                       },
                       customBorder: const CircleBorder(),
                       child: Semantics(
-                        label: '${c.oyuncu.gorunenAd} molasını iptal et',
+                        label: cev('${c.oyuncu.gorunenAd} molasını iptal et', "Cancel ${c.oyuncu.gorunenAd}'s break"),
                         button: true,
                         child: SizedBox(width: 44, height: 44, child: Icon(Icons.close_rounded, color: r.metin, size: 20)),
                       ),
@@ -910,7 +911,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               spacing: 14,
               runSpacing: 10,
               children: [
-                Tooltip(message: 'Süreyi sıfırla', child: _yuvarlakDugme(Icons.replay_rounded, 'Süreyi sıfırla', _sifirla)),
+                Tooltip(message: cev('Süreyi sıfırla', 'Reset timer'), child: _yuvarlakDugme(Icons.replay_rounded, cev('Süreyi sıfırla', 'Reset timer'), _sifirla)),
                 _baslatDugmesi(),
               ],
             ),
@@ -925,7 +926,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     final zemin = _timerBitti ? r.tehlike : _timerCalisiyor ? r.murekkepDolgu : r.vurgu;
     // Koyu temada tehlike açık kırmızı: beyaz yazı 2,28:1 kalıyordu (denetim #6 görsel #1).
     final yazi = _timerBitti ? AppTema.ustMetin(zemin) : _timerCalisiyor ? r.murekkepUstu : r.vurguMetin;
-    final etiket = _timerBitti ? (kisa ? "BİTTİ" : "SÜRE BİTTİ") : _timerCalisiyor ? "DURDUR" : "BAŞLAT";
+    final etiket = _timerBitti ? (kisa ? cev("BİTTİ", "DONE") : cev("SÜRE BİTTİ", "TIME'S UP")) : _timerCalisiyor ? cev("DURDUR", 'STOP') : cev("BAŞLAT", "START");
     final sekil = StadiumBorder(side: BorderSide(color: r.kenar, width: 2.5));
     return SertGolgeli(
       kayma: 3,
@@ -962,7 +963,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     final ozelSecili = _toplamSaniye > 0 && !_hazirSureler.contains(_toplamSaniye);
     return [
       for (final s in _hazirSureler) _presetBtn(_sureEtiketi(s), s),
-      _presetBtn(ozelSecili ? _sureEtiketi(_toplamSaniye) : 'Özel', _toplamSaniye,
+      _presetBtn(ozelSecili ? _sureEtiketi(_toplamSaniye) : cev('Özel', 'Custom'), _toplamSaniye,
           secili: ozelSecili, onTap: _ozelSureSec, simge: Icons.edit_rounded),
     ];
   }
@@ -988,7 +989,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               Text(baslik, style: TextStyle(color: r.metinIkincil, fontWeight: FontWeight.w700, fontSize: 13)),
               const SizedBox(height: 4),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                adim('$baslik azalt', Icons.remove_rounded, eksiEtkin, eksi),
+                adim(cev('$baslik azalt', 'Decrease $baslik'), Icons.remove_rounded, eksiEtkin, eksi),
                 SizedBox(
                   width: 64,
                   child: Text(deger,
@@ -996,36 +997,36 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                       style: TextStyle(
                           fontFamily: AppTema.baslikFontu, fontSize: 34, fontWeight: FontWeight.w700, fontFeatures: _tabular)),
                 ),
-                adim('$baslik artır', Icons.add_rounded, artiEtkin, arti),
+                adim(cev('$baslik artır', 'Increase $baslik'), Icons.add_rounded, artiEtkin, arti),
               ]),
             ]);
         return AlertDialog(
-          title: const Text('Süre seç'),
+          title: Text(cev('Süre seç', 'Set time')),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
                 for (final d in const [4, 6, 8, 12, 15, 20, 25, 30, 40, 45])
                   ChoiceChip(
-                    label: Text('$d dk', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    label: Text(cev('$d dk', '$d min'), style: const TextStyle(fontWeight: FontWeight.w700)),
                     selected: dk == d && sn == 0,
                     onSelected: (_) => setD(() { dk = d; sn = 0; }),
                   ),
               ]),
               const SizedBox(height: 18),
               Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 12, children: [
-                sutun('Dakika', '$dk',
+                sutun(cev('Dakika', 'Minutes'), '$dk',
                     // Üst sınır 90:00 (90:45 seçilebiliyordu).
                     eksi: () => dk--, arti: () { dk++; if (dk >= 90) sn = 0; }, eksiEtkin: dk > 0, artiEtkin: dk < 90),
-                sutun('Saniye', sn.toString().padLeft(2, '0'),
+                sutun(cev('Saniye', 'Seconds'), sn.toString().padLeft(2, '0'),
                     eksi: () => sn -= 15, arti: () => sn += 15, eksiEtkin: sn > 0, artiEtkin: sn < 45 && dk < 90),
               ]),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(cev('İptal', 'Cancel'))),
             FilledButton(
               onPressed: dk * 60 + sn > 0 ? () => Navigator.pop(ctx, dk * 60 + sn) : null,
-              child: Text('${_sureEtiketi(dk * 60 + sn)} ayarla'),
+              child: Text(cev('${_sureEtiketi(dk * 60 + sn)} ayarla', 'Set ${_sureEtiketi(dk * 60 + sn)}')),
             ),
           ],
         );
@@ -1070,14 +1071,14 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     // Demo modunda pencere gerçek adı gösteriyordu (denetim #3).
     if (DemoModu.aktif) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Demo modunda ad düzenlenemez.')));
+          SnackBar(content: Text(cev('Demo modunda ad düzenlenemez.', "Names can't be edited in demo mode."))));
       return;
     }
     final c = TextEditingController(text: o.ad);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("İsim Düzenle"),
+        title: Text(cev("İsim Düzenle", "Edit Name")),
         content: TextField(
           controller: c,
           autofocus: true,
@@ -1090,7 +1091,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text("İptal", style: TextStyle(color: ctx.renk.metinIkincil)),
+            child: Text(cev("İptal", "Cancel"), style: TextStyle(color: ctx.renk.metinIkincil)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1103,7 +1104,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               }
               Navigator.pop(ctx);
             },
-            child: const Text("Kaydet", style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(cev("Kaydet", "Save"), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1115,16 +1116,16 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     final elementAdi = o.element != null ? ElementSistemi.etiketler[o.element] : null;
     final etiket = [
       o.gorunenAd,
-      if (isKaptan) 'kaptan',
-      if (isCezali) 'molada',
-      if (o.eslesenIdler.isNotEmpty) 'eşli',
+      if (isKaptan) cev('kaptan', 'captain'),
+      if (isCezali) cev('molada', 'on break'),
+      if (o.eslesenIdler.isNotEmpty) cev('eşli', 'paired'),
       ?elementAdi,
-      o.isMale ? 'erkek' : 'kız',
+      o.isMale ? 'erkek' : cev('kız', 'girl'),
     ].join(', ');
     // 32 px'ti, satırlar bitişikti (denetim #3): 44 px.
     return Semantics(
       button: true,
-      label: '$etiket. İsmi düzenlemek için dokun, taşımak için basılı tut',
+      label: cev('$etiket. İsmi düzenlemek için dokun, taşımak için basılı tut', '$etiket. Tap to edit the name, press and hold to move'),
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
@@ -1215,7 +1216,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     );
     return Semantics(
       button: true,
-      label: '${_takimAdi(t)} skoru ${t.skor}. Artırmak için dokun, azaltmak için basılı tut',
+      label: cev('${_takimAdi(t)} skoru ${t.skor}. Artırmak için dokun, azaltmak için basılı tut', '${_takimAdi(t)} score ${t.skor}. Tap to add, press and hold to subtract'),
       // VoiceOver'da yukarı/aşağı kaydırma ile de +1/−1 (alt "−" düğmesi
       // semantikten gizliydi, denetim #6 görsel #5).
       value: '${t.skor}',
@@ -1271,7 +1272,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                             style: TextStyle(fontFamily: AppTema.baslikFontu, color: metin, fontWeight: FontWeight.w600, fontSize: 26, height: 1.15)),
                       ),
                     ),
-                  if (!kompakt) Text(t.renkAdi, style: TextStyle(color: metin, fontSize: 15, fontWeight: FontWeight.w700)),
+                  if (!kompakt) Text(renkGoster(t.renkAdi), style: TextStyle(color: metin, fontSize: 15, fontWeight: FontWeight.w700)),
                   Expanded(
                     child: Center(
                       child: FittedBox(
@@ -1294,7 +1295,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                     onTap: () {},
                     onLongPress: () {},
                     child: Row(children: [
-                    _yuvarlakDugme(Icons.remove_rounded, '${_takimAdi(t)} skorunu azalt',
+                    _yuvarlakDugme(Icons.remove_rounded, cev('${_takimAdi(t)} skorunu azalt', 'Decrease ${_takimAdi(t)} score'),
                         () => setState(() { if (t.skor > 0) { t.skor--; MacDurumu().kaydet(); } })),
                     const SizedBox(width: 8),
                     Expanded(
@@ -1312,13 +1313,13 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                           // Sunumda en yakın molanın kalan süresi (denetim #6 skor #6).
                           Text(
                               cezaSayisi > 1
-                                  ? 'Mola ($cezaSayisi) ${_sureFmt(_enYakinMola(i))}'
-                                  : 'Mola ${_sureFmt(_enYakinMola(i))}',
+                                  ? cev('Mola ($cezaSayisi) ${_sureFmt(_enYakinMola(i))}', 'Break ($cezaSayisi) ${_sureFmt(_enYakinMola(i))}')
+                                  : cev('Mola ${_sureFmt(_enYakinMola(i))}', 'Break ${_sureFmt(_enYakinMola(i))}'),
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
                         ]),
                       )
                     // alpha 110 ile neredeyse görünmüyordu (denetim #3).
-                    : Text('dokun +1', style: TextStyle(color: metin, fontSize: 14, fontWeight: FontWeight.w800)),
+                    : Text(cev('dokun +1', 'tap +1'), style: TextStyle(color: metin, fontSize: 14, fontWeight: FontWeight.w800)),
                         ),
                       ),
                     ),
@@ -1356,9 +1357,9 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                         height: 1)),
               );
         // Takım adının üstüne biniyordu (denetim #3); şeritte.
-        final cik = _yuvarlakDugme(Icons.fullscreen_exit_rounded, 'Sunum modundan çık', _sunumuAcKapa);
+        final cik = _yuvarlakDugme(Icons.fullscreen_exit_rounded, cev('Sunum modundan çık', 'Exit presentation mode'), _sunumuAcKapa);
         final kontroller = [
-          _yuvarlakDugme(Icons.replay_rounded, 'Süreyi sıfırla', _sifirla),
+          _yuvarlakDugme(Icons.replay_rounded, cev('Süreyi sıfırla', 'Reset timer'), _sifirla),
           const SizedBox(width: 6),
           _baslatDugmesi(kisa: true),
         ];
@@ -1401,7 +1402,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     return Positioned.fill(
       child: Semantics(
         liveRegion: true,
-        label: 'Süre bitti. ${MacDurumu.sonucBasligi(widget.takimlar) ?? ''}',
+        label: cev('Süre bitti. ${MacDurumu.sonucBasligi(widget.takimlar) ?? ''}', "Time's up. ${MacDurumu.sonucBasligi(widget.takimlar) ?? ''}"),
         child: AnimatedBuilder(
           animation: _pulseCtrl,
           builder: (context, _) => Material(
@@ -1416,7 +1417,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                 const Icon(Icons.alarm_rounded, color: Colors.white, size: 96),
                 const SizedBox(height: 16),
                 FittedBox(
-                  child: Text('SÜRE BİTTİ',
+                  child: Text(cev('SÜRE BİTTİ', "TIME'S UP"),
                       style: TextStyle(fontFamily: AppTema.baslikFontu, color: Colors.white, fontSize: 72, fontWeight: FontWeight.w700, letterSpacing: 2)),
                 ),
                 // Renk noktası kaldırıldı: kırmızı takımda kırmızı zeminde
@@ -1446,7 +1447,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                 ),
                 const SizedBox(height: 40),
                 // %70 beyaz 3,7:1'di (denetim #3).
-                const Text('Kapatmak için dokun', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                Text(cev('Kapatmak için dokun', 'Tap to close'), style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
               ]),
                 ),
               )),

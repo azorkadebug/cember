@@ -12,6 +12,7 @@ import '../tema_renkleri.dart';
 import '../utils/metin.dart';
 import '../widgets/cikartma.dart';
 import '../widgets/sus_daireleri.dart';
+import '../dil.dart';
 
 /// Sınıftan rastgele öğrenci seçer (Sabri, 2026-10-05).
 ///
@@ -157,7 +158,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         foregroundColor: r.metin,
-        title: Text(widget.sinifAd == null ? 'Kura' : 'Kura · ${widget.sinifAd}', maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(widget.sinifAd == null ? cev('Kura', 'Random Pick') : cev('Kura · ${widget.sinifAd}', 'Random Pick · ${widget.sinifAd}'), maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: Stack(children: [
         const Positioned.fill(
@@ -185,7 +186,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Center(
                       child: gelenler.isEmpty
-                          ? Text('Kuraya girecek öğrenci yok.\nYoklamada herkes "yok" görünüyor ya da sınıf boş.',
+                          ? Text(cev('Kuraya girecek öğrenci yok.\nYoklamada herkes "yok" görünüyor ya da sınıf boş.', 'No students to pick from.\nEveryone is marked absent, or the class is empty.'),
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: r.metinIkincil))
                           : _sahne(o, renk),
@@ -198,7 +199,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
                       child: FilledButton.icon(
                         onPressed: gelenler.isEmpty || _donuyor ? null : _cek,
                         icon: const Icon(Icons.casino_rounded, size: 26),
-                        label: Text(o == null ? 'Kura Çek' : 'Tekrar Çek'),
+                        label: Text(o == null ? cev('Kura Çek', 'Pick a Student') : cev('Tekrar Çek', 'Pick Again')),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(60),
                           // Dönerken düğme devre dışı; temanın gri-siyah
@@ -215,18 +216,18 @@ class _KuraEkraniState extends State<KuraEkrani> {
                     Expanded(
                       child: Text(
                         _tekrarYok
-                            ? '$cekilenSayisi / ${gelenler.length} çekildi'
-                            : '${gelenler.length} öğrenci kurada',
+                            ? cev('$cekilenSayisi / ${gelenler.length} çekildi', '$cekilenSayisi / ${gelenler.length} picked')
+                            : cev('${gelenler.length} öğrenci kurada', '${adet(gelenler.length, 'student')} in the draw'),
                         style: TextStyle(fontWeight: FontWeight.w700, color: r.metinIkincil),
                       ),
                     ),
                     if (_tekrarYok && cekilenSayisi > 0)
-                      TextButton(onPressed: _donuyor ? null : _sifirla, child: const Text('Sıfırla')),
+                      TextButton(onPressed: _donuyor ? null : _sifirla, child: Text(cev('Sıfırla', 'Reset'))),
                   ]),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Çıkan öğrenci tekrar çıkmasın', style: TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: const Text('Herkes bir kez çıkınca baştan başlar'),
+                    title: Text(cev('Çıkan öğrenci tekrar çıkmasın', "Don't repeat students"), style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(cev('Herkes bir kez çıkınca baştan başlar', 'Starts over once everyone has been picked')),
                     value: _tekrarYok,
                     onChanged: _donuyor ? null : (v) { setState(() => _tekrarYok = v); unawaited(_kaydet()); },
                   ),
@@ -255,13 +256,13 @@ class _KuraEkraniState extends State<KuraEkrani> {
           child: const Text('?', style: TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 64, fontWeight: FontWeight.w700, color: AppTema.ana)),
         ),
         const SizedBox(height: 20),
-        Text('Kim çıkacak?',
+        Text(cev('Kim çıkacak?', "Who's next?"),
             style: TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 30, fontWeight: FontWeight.w600, color: r.metin)),
       ]);
     }
     return Semantics(
       liveRegion: true,
-      label: _donuyor ? 'Kura çekiliyor' : 'Çıkan: ${o.gorunenAd}',
+      label: _donuyor ? cev('Kura çekiliyor', 'Picking a student') : cev('Çıkan: ${o.gorunenAd}', 'Picked: ${o.gorunenAd}'),
       excludeSemantics: true,
       child: AnimatedScale(
         scale: _bitti ? 1.08 : 1,

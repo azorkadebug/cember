@@ -11,6 +11,7 @@ import '../utils/toplu_ekleme.dart';
 import '../widgets/simgeler.dart';
 import '../widgets/kalem_simgeleri.dart';
 import '../utils/bekleyen_yazma.dart';
+import '../dil.dart';
 
 /// Geçmiş yılların sınıflarından öğrenci seçip bu sınıfa aktarır.
 ///
@@ -118,14 +119,14 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
       final devam = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text("Aynı İsim İki Kez Seçili"),
-          content: Text("Şu isimler iki eski sınıftan da seçili, hedef sınıfta ikişer kayıt olur: "
+          title: Text(cev("Aynı İsim İki Kez Seçili", "Same Name Selected Twice")),
+          content: Text(cev("Şu isimler iki eski sınıftan da seçili, hedef sınıfta ikişer kayıt olur: "
               // Demo modunda gerçek ad görünmesin (denetim #6 kod #12).
               "${tekrar.map((ad) => kopyalar.firstWhere((o) => o.ad == ad).gorunenAd).join(', ')}.\n\nAynı öğrenciyse birini seçimden çıkar; "
-              "gerçekten iki ayrı öğrenciyse yine de ekle."),
+              "gerçekten iki ayrı öğrenciyse yine de ekle.", "These names are selected from two old classes and would be added twice: ${tekrar.map((ad) => kopyalar.firstWhere((o) => o.ad == ad).gorunenAd).join(', ')}.\n\nIf it's the same student, deselect one. If they really are two different students, add them anyway.")),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text("Vazgeç")),
-            ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text("Yine de Ekle")),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cev("Vazgeç", "Cancel"))),
+            ElevatedButton(onPressed: () => Navigator.pop(c, true), child: Text(cev("Yine de Ekle", "Add Anyway"))),
           ],
         ),
       );
@@ -135,14 +136,14 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
     try {
       final gitti = await kuyrukluYaz(_db.ogrencilerTopluEkle(widget.hedefSinifId, kopyalar));
       if (!gitti && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kuyrukMesaji)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(kuyrukMesaji)));
       }
       if (mounted) Navigator.pop(context, kopyalar.length);
     } catch (e) {
       if (!mounted) return;
       setState(() => _kaydediyor = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("Öğrenciler eklenemedi. ${FirestoreService.hataMesaji(e)}"),
+        content: Text(cev("Öğrenciler eklenemedi. ${FirestoreService.hataMesaji(e)}", "Couldn't add students. ${FirestoreService.hataMesaji(e)}")),
         backgroundColor: AppTema.tehlike,
       ));
     }
@@ -160,8 +161,8 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
         foregroundColor: r.metin,
         elevation: 0,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text("Geçen Yıldan Ekle", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          Text("Hedef: ${widget.hedefSinifAd}", style: const TextStyle(fontFamily: AppTema.govdeFontu, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(cev("Geçen Yıldan Ekle", "Add from Last Year"), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(cev("Hedef: ${widget.hedefSinifAd}", "To: ${widget.hedefSinifAd}"), style: const TextStyle(fontFamily: AppTema.govdeFontu, fontSize: 12, fontWeight: FontWeight.w600)),
         ]),
       ),
       body: Align(
@@ -181,9 +182,9 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
     if (_hata) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text("Geçmiş sınıflar okunamadı.", style: TextStyle(color: r.tehlike)),
+          Text(cev("Geçmiş sınıflar okunamadı.", "Couldn't load past classes."), style: TextStyle(color: r.tehlike)),
           const SizedBox(height: 8),
-          TextButton(onPressed: _yukle, child: const Text("Tekrar Dene")),
+          TextButton(onPressed: _yukle, child: Text(cev("Tekrar Dene", "Try Again"))),
         ]),
       );
     }
@@ -194,21 +195,21 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.history_rounded, size: 64, color: r.bosDurumIkonu),
             const SizedBox(height: 12),
-            Text("Geçmiş yıllarda öğrencili sınıf yok",
+            Text(cev("Geçmiş yıllarda öğrencili sınıf yok", "No past classes with students"),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: r.metinIkincil)),
             const SizedBox(height: 6),
-            Text("Geçen yılın sınıfları burada görünür. Bir sınıfı geçmiş yıla taşımak için Sınıflarım'da kartın ⋯ menüsünden 'Geçmiş Yıla Taşı'nı seç.",
+            Text(cev("Geçen yılın sınıfları burada görünür. Bir sınıfı geçmiş yıla taşımak için Sınıflarım'da kartın ⋯ menüsünden 'Geçmiş Yıla Taşı'nı seç.", "Last year's classes appear here. To move a class to a past year, open the ⋯ menu on its card in Your Classes and choose 'Move to Past Year'."),
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: r.metinUcuncul)),
           ]),
         ),
       );
     }
-    final q = trKucult(_aramaC.text.trim());
+    final q = kucult(_aramaC.text.trim());
     final bolumler = <Widget>[];
     for (final s in _siniflar) {
       // Görünen ada göre ara ve sırala: gerçek ada göre arama/sıralama demo
       // modunda sahte adı gerçek kişiye bağlıyordu (denetim #3).
-      final liste = (q.isEmpty ? [...s.ogrenciler] : s.ogrenciler.where((o) => trKucult(o.gorunenAd).contains(q)).toList())
+      final liste = (q.isEmpty ? [...s.ogrenciler] : s.ogrenciler.where((o) => kucult(o.gorunenAd).contains(q)).toList())
         ..sort((a, b) => trKarsilastir(a.gorunenAd, b.gorunenAd));
       if (liste.isEmpty) continue;
       final secilebilir = liste.where((o) => !_sinifta(o)).toList();
@@ -217,7 +218,7 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
         padding: const EdgeInsets.fromLTRB(4, 16, 0, 4),
         child: Row(children: [
           Expanded(
-            child: Text("${trBuyut(s.ad)}  ·  ${s.yil}",
+            child: Text("${buyut(s.ad)}  ·  ${s.yil}",
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: r.metinUcuncul)),
           ),
           if (secilebilir.isNotEmpty)
@@ -234,7 +235,7 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
                   }
                 }
               }),
-              child: Text(hepsiSecili ? "Seçimi Kaldır" : "Tümünü Seç"),
+              child: Text(hepsiSecili ? cev("Seçimi Kaldır", "Deselect All") : cev("Tümünü Seç", "Select All")),
             ),
         ]),
       ));
@@ -254,17 +255,17 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
           controller: _aramaC,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: "Öğrenci ara...",
+            hintText: cev("Öğrenci ara...", "Search students..."),
             prefixIcon: const Icon(Icons.search_rounded),
           ),
         ),
         const SizedBox(height: 8),
-        Text("Ad, cinsiyet, beceri puanı, element ve sağlık notları taşınır. Yoklama, sayaçlar, notlar ve rozetler yeni yılda sıfırdan başlar.",
+        Text(cev("Ad, cinsiyet, beceri puanı, element ve sağlık notları taşınır. Yoklama, sayaçlar, notlar ve rozetler yeni yılda sıfırdan başlar.", "Name, gender, skill score, element and health notes are copied. Attendance, counters, notes and badges start fresh in the new year."),
             style: TextStyle(fontSize: 12, color: r.metinIkincil)),
         if (bolumler.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 32),
-            child: Center(child: Text("Aramaya uyan öğrenci yok.", style: TextStyle(color: r.metinUcuncul))),
+            child: Center(child: Text(cev("Aramaya uyan öğrenci yok.", "No students match your search."), style: TextStyle(color: r.metinUcuncul))),
           ),
         ...bolumler,
       ],
@@ -293,9 +294,9 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
         ],
       ]),
       subtitle: sinifta
-          ? Text("Zaten bu sınıfta", style: TextStyle(fontSize: 12, color: r.metinUcuncul))
+          ? Text(cev("Zaten bu sınıfta", "Already in this class"), style: TextStyle(fontSize: 12, color: r.metinUcuncul))
           : (_secili.contains(k) && _baskaAyniAdSecili(s, o)
-              ? Text("Aynı adla başka sınıftan da seçili", style: TextStyle(fontSize: 12, color: r.uyari))
+              ? Text(cev("Aynı adla başka sınıftan da seçili", "Same name also selected from another class"), style: TextStyle(fontSize: 12, color: r.uyari))
               : null),
     );
   }
@@ -312,7 +313,7 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
         ),
         child: Row(children: [
           Expanded(
-            child: Text(n == 0 ? "Öğrenci seç" : "$n öğrenci seçildi",
+            child: Text(n == 0 ? cev("Öğrenci seç", "Select students") : cev("$n öğrenci seçildi", "${adet(n, 'student')} selected"),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: r.metin)),
           ),
           ElevatedButton.icon(
@@ -326,7 +327,7 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
             icon: _kaydediyor
                 ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: r.vurguMetin))
                 : const Icon(Icons.group_add_rounded),
-            label: Text(n == 0 ? "Ekle" : "$n Öğrenci Ekle", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            label: Text(n == 0 ? cev("Ekle", "Add") : cev("$n Öğrenci Ekle", "Add ${adet(n, 'Student')}"), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           ),
         ]),
       ),

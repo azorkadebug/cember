@@ -69,7 +69,7 @@ private struct Sayac: View {
   let durum: CemberMacAttributes.ContentState
   var body: some View {
     if durum.bitti {
-      Text("Bitti!")
+      Text(durum.en == true ? "Done!" : "Bitti!")
     } else if let bitis = durum.bitis {
       Text(timerInterval: Date.now...max(bitis, Date.now), countsDown: true, showsHours: false)
     } else {
@@ -137,6 +137,7 @@ private struct TakimCikartmasi: View {
 
 private struct MolaCipleri: View {
   let molalar: [CemberMacAttributes.Mola]
+  var en = false
   var koyu = false
   var body: some View {
     HStack(spacing: 8) {
@@ -145,7 +146,7 @@ private struct MolaCipleri: View {
           Circle().fill(Color(rgb: m.renk))
             .overlay(Circle().strokeBorder(koyu ? Teneffus.kremKenar : Teneffus.murekkep, lineWidth: 1.5))
             .frame(width: 10, height: 10)
-          Text(m.ad.isEmpty ? "Mola" : m.ad).font(Teneffus.fredoka(12, kalin: false)).lineLimit(1)
+          Text(m.ad.isEmpty ? (en ? "Break" : "Mola") : m.ad).font(Teneffus.fredoka(12, kalin: false)).lineLimit(1)
           GeriSayim(bitis: m.bitis).font(Teneffus.sayacYazisi(12))
             .foregroundStyle(koyu ? Teneffus.molaKoyu : Teneffus.molaAcik)
         }
@@ -219,7 +220,7 @@ private struct KilitEkrani: View {
         .font(Teneffus.fredoka(15)).foregroundStyle(Teneffus.murekkep)
         .frame(maxWidth: .infinity)
       } else if !d.molalar.isEmpty {
-        MolaCipleri(molalar: d.molalar).frame(maxWidth: .infinity)
+        MolaCipleri(molalar: d.molalar, en: d.en == true).frame(maxWidth: .infinity)
       }
     }
     .padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 13)
@@ -347,7 +348,7 @@ struct CemberMacEtkinligi: Widget {
               HStack(spacing: 5) { Image(systemName: "trophy.fill"); Text(sonuc) }
                 .font(Teneffus.fredoka(14)).foregroundStyle(Teneffus.limon)
             } else if !d.molalar.isEmpty {
-              MolaCipleri(molalar: d.molalar, koyu: true)
+              MolaCipleri(molalar: d.molalar, en: d.en == true, koyu: true)
             }
           }
           .padding(.horizontal, 4)

@@ -7,6 +7,7 @@ import '../models/kontrol_kalemi.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
 import '../utils/bekleyen_yazma.dart';
+import '../dil.dart';
 
 /// Sınıfın kontrol/yoklama kalemlerini düzenleme ekranı.
 /// Öğretmen kalem ekler/siler/adlandırır, türünü (günlük/sayaç) ve ikonunu seçer.
@@ -27,10 +28,10 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
   /// değişiklik uyarısı vermek için — eskiden geri ok her şeyi sessizce atıyordu.
   bool _kirli = false;
 
-  static const _ikonAdlari = {
-    'check': 'Onay', 'shirt': 'Forma', 'shoe': 'Ayakkabı', 'card': 'Kart',
-    'brush': 'Fırça', 'palette': 'Boya paleti', 'book': 'Kitap', 'notebook': 'Defter',
-    'music': 'Müzik', 'homework': 'Ödev', 'pencil': 'Kalem', 'ruler': 'Cetvel',
+  static Map<String, String> get _ikonAdlari => {
+    'check': cev('Onay', 'Check'), 'shirt': cev('Forma', 'Jersey'), 'shoe': cev('Ayakkabı', 'Sports Shoes'), 'card': cev('Kart', 'Card'),
+    'brush': cev('Fırça', 'Brush'), 'palette': cev('Boya paleti', 'Paint palette'), 'book': cev('Kitap', 'Book'), 'notebook': cev('Defter', 'Notebook'),
+    'music': cev('Müzik', 'Music'), 'homework': cev('Ödev', 'Homework'), 'pencil': cev('Kalem', 'Pencil'), 'ruler': cev('Cetvel', 'Ruler'),
   };
   static const _ikonSecenekleri = [
     'check', 'shirt', 'shoe', 'card', 'brush', 'palette',
@@ -53,14 +54,14 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
     try {
       final gitti = await kuyrukluYaz(_db.kontrolKalemleriGuncelle(widget.sinifId, sirali));
       if (!gitti && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kuyrukMesaji)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(kuyrukMesaji)));
       }
       if (mounted) Navigator.pop(context, sirali);
     } catch (e) {
       if (mounted) {
         setState(() => _kaydediyor = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Kaydedilemedi, tekrar dene.'),
+          content: Text(cev('Kaydedilemedi, tekrar dene.', "Couldn't save. Try again.")),
           backgroundColor: AppTema.tehlike,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -80,7 +81,7 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
         builder: (context, setLocal) {
           final r = context.renk;
           return AlertDialog(
-          title: Text(mevcut == null ? 'Kalem Ekle' : 'Kalemi Düzenle',
+          title: Text(mevcut == null ? cev('Kalem Ekle', 'Add Item') : cev('Kalemi Düzenle', 'Edit Item'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -91,26 +92,26 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                 maxLength: GirdiSiniri.kalemAdi,
                 buildCounter: gizliSayac,
                 decoration: InputDecoration(
-                  hintText: 'Örn: Kitap, Boya, Sarı Kart...',
+                  hintText: cev('Örn: Kitap, Boya, Sarı Kart...', 'E.g. Book, Paint, Yellow Card...'),
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Tür', style: TextStyle(fontWeight: FontWeight.w600, color: r.metinGovde, fontSize: 13)),
+              Text(cev('Tür', 'Type'), style: TextStyle(fontWeight: FontWeight.w600, color: r.metinGovde, fontSize: 13)),
               const SizedBox(height: 6),
               Row(children: [
-                _tipChip('Günlük ✓/✗', tip == KalemTipi.gunluk, () => setLocal(() => tip = KalemTipi.gunluk)),
+                _tipChip(cev('Günlük ✓/✗', 'Daily ✓/✗'), tip == KalemTipi.gunluk, () => setLocal(() => tip = KalemTipi.gunluk)),
                 const SizedBox(width: 8),
-                _tipChip('Sayaç', tip == KalemTipi.sayac, () => setLocal(() => tip = KalemTipi.sayac)),
+                _tipChip(cev('Sayaç', 'Counter'), tip == KalemTipi.sayac, () => setLocal(() => tip = KalemTipi.sayac)),
               ]),
               const SizedBox(height: 6),
               Text(
                 tip == KalemTipi.gunluk
-                    ? 'Her ders "getirdi mi?" olarak işaretlenir (kitap, boya...).'
-                    : 'Sezon boyu birikir (sarı kart, olumsuz davranış...).',
+                    ? cev('Her ders "getirdi mi?" olarak işaretlenir (kitap, boya...).', 'Marked every lesson as brought or not (book, paint...).')
+                    : cev('Sezon boyu birikir (sarı kart, olumsuz davranış...).', 'Adds up over the season (yellow card, misbehavior...).'),
                 style: TextStyle(color: r.metinIkincil, fontSize: 12),
               ),
               const SizedBox(height: 16),
-              Text('İkon', style: TextStyle(fontWeight: FontWeight.w600, color: r.metinGovde, fontSize: 13)),
+              Text(cev('İkon', 'Icon'), style: TextStyle(fontWeight: FontWeight.w600, color: r.metinGovde, fontSize: 13)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8, runSpacing: 8,
@@ -141,7 +142,7 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text('İptal', style: TextStyle(color: r.metinIkincil)),
+              child: Text(cev('İptal', 'Cancel'), style: TextStyle(color: r.metinIkincil)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -163,7 +164,7 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                 });
                 Navigator.pop(context);
               },
-              child: const Text('Tamam', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(cev('Tamam', 'OK'), style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         );
@@ -198,16 +199,16 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
     final cikilsin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Kaydedilmemiş değişiklikler'),
-        content: const Text('Kalemlerde yaptığın değişiklikler kaydedilmedi. Çıkarsan kaybolacak.'),
+        title: Text(cev('Kaydedilmemiş değişiklikler', 'Unsaved changes')),
+        content: Text(cev('Kalemlerde yaptığın değişiklikler kaydedilmedi. Çıkarsan kaybolacak.', "Your changes to the items aren't saved. They'll be lost if you leave.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Vazgeç'),
+            child: Text(cev('Vazgeç', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Kaydetmeden çık', style: TextStyle(color: ctx.renk.tehlike, fontWeight: FontWeight.w700)),
+            child: Text(cev('Kaydetmeden çık', 'Leave without saving'), style: TextStyle(color: ctx.renk.tehlike, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -238,13 +239,13 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         foregroundColor: r.metin,
-        title: const Text('Kontrol Kalemleri'),
+        title: Text(cev('Kontrol Kalemleri', 'Checklist Items')),
         actions: [
           TextButton(
             onPressed: _kaydediyor ? null : _kaydet,
             child: _kaydediyor
                 ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: r.metin))
-                : Text('Kaydet', style: TextStyle(color: r.metin, fontWeight: FontWeight.w700)),
+                : Text(cev('Kaydet', 'Save'), style: TextStyle(color: r.metin, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -255,9 +256,9 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.checklist_rounded, size: 64, color: r.bosDurumIkonu),
                   const SizedBox(height: 16),
-                  Text('Henüz kalem yok', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: r.metinIkincil)),
+                  Text(cev('Henüz kalem yok', 'No items yet'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: r.metinIkincil)),
                   const SizedBox(height: 6),
-                  Text('Aşağıdaki "Kalem Ekle" ile branşına uygun kalemler ekle\n(kitap, boya, forma, sarı kart...).',
+                  Text(cev('Aşağıdaki "Kalem Ekle" ile branşına uygun kalemler ekle\n(kitap, boya, forma, sarı kart...).', 'Use "Add Item" below to add items for your subject\n(book, paint, PE kit, yellow card...).'),
                       textAlign: TextAlign.center, style: TextStyle(color: r.metinUcuncul)),
                 ]),
               ),
@@ -297,12 +298,12 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                       child: KalemSimgesi(k.ikon, color: r.ikonAna, size: 22),
                     ),
                     title: Text(k.ad, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(k.tip == KalemTipi.sayac ? 'Sayaç' : 'Günlük ✓/✗',
+                    subtitle: Text(k.tip == KalemTipi.sayac ? cev('Sayaç', 'Counter') : cev('Günlük ✓/✗', 'Daily ✓/✗'),
                         style: TextStyle(color: r.metinIkincil, fontSize: 12)),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(
                         icon: Icon(Icons.delete_outline_rounded, color: r.tehlike),
-                        tooltip: 'Kalemi sil',
+                        tooltip: cev('Kalemi sil', 'Delete item'),
                         onPressed: () => setState(() {
                           _kirli = true;
                           _kalemler.removeAt(i);
@@ -310,7 +311,7 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                       ),
                       // Tek ve gerçekten sürükleyen tutamak.
                       Semantics(
-                        label: '${k.ad} sırasını değiştirmek için basılı tutup sürükle',
+                        label: cev('${k.ad} sırasını değiştirmek için basılı tutup sürükle', 'Press and hold, then drag to reorder ${k.ad}'),
                         excludeSemantics: true,
                         child: ReorderableDragStartListener(
                           index: i,
@@ -332,7 +333,7 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
         foregroundColor: r.vurguMetin,
         onPressed: () => _kalemDuzenle(),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Kalem Ekle'),
+        label: Text(cev('Kalem Ekle', 'Add Item')),
       ),
     );
   }
