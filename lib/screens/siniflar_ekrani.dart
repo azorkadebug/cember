@@ -7,6 +7,7 @@ import '../utils/metin.dart';
 import '../utils/egitim_yili.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../widgets/cikartma.dart';
 import '../widgets/girdi.dart';
@@ -99,7 +100,20 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
     // burada "N öğrenci verisi şifrelendi" diye bir bildirim gösteriliyordu:
     // artık şifreleme yapılmadığı için yanlış olmasının yanında, öğretmenin
     // hakkında bir şey yapabileceği bir olay da değil. Sessiz çalışıyor.
-    await _db.tumSiniflariMigrate();
+    // Bir kez tamamlanınca bu cihazda tekrar taranmaz: her açılışta tüm
+    // öğrenciler yeniden okunuyordu (denetim #6 kod #4). Eski şifreli kayıt
+    // sonradan gelse de okurken çözülüyor (SifrelemeService.alanCoz).
+    // Hata deneme sınıfı kurulumunu engellemesin.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final anahtar = 'sifre_gocu_tamam_${AuthService().uid}';
+      if (prefs.getBool(anahtar) != true) {
+        await _db.tumSiniflariMigrate();
+        await prefs.setBool(anahtar, true);
+      }
+    } catch (_) {
+      // Sunucuya ulaşılamadı: sonraki açılışta yeniden denenir.
+    }
     // Yeni öğretmen bomboş sayfa görmesin: ilk girişte Deneme Sınıfı.
     try {
       await _db.denemeSinifiGerekirseKur();

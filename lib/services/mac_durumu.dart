@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding, WidgetsBindingObserver, AppLifecycleState;
@@ -240,10 +241,16 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     });
     // iOS arka planda Timer'ı donduruyor; öne gelince hemen kontrol et ki
     // arka planda biten süre dönüşte bir kez alarm çalsın (denetim #4 Y4).
-    if (!_gozlemciEklendi) {
-      WidgetsBinding.instance.addObserver(this);
-      _gozlemciEklendi = true;
-    }
+    _gozlemciyiKur();
+  }
+
+  /// Molada da gerekir: süresiz maçta gözlemci hiç eklenmiyor, çalmış mola
+  /// bildirimleri maç bitene kadar kilit ekranında kalıyordu (denetim #6
+  /// skor #3).
+  void _gozlemciyiKur() {
+    if (_gozlemciEklendi) return;
+    WidgetsBinding.instance.addObserver(this);
+    _gozlemciEklendi = true;
   }
 
   void _zamanlayiciIptal() {
@@ -297,6 +304,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _molaZamanlayicisiKur(MacMolasi m) {
+    _gozlemciyiKur();
     _molaZamanlayicilari.remove(m)?.cancel();
     final kalan = m.bitis.difference(saat());
     _molaZamanlayicilari[m] = Timer(kalan.isNegative ? Duration.zero : kalan, () => _molaBitti(m));
@@ -751,8 +759,16 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
       await kaydet();
       notifyListeners();
       return true;
+    } on FirebaseException catch (_) {
+      // Ağ/sunucu hatası: kayıt sağlam, yalnız öğrenci adları okunamadı.
+      // Eskiden maç kalıcı siliniyordu (denetim #6 skor #11); sonraki
+      // açılışta yeniden denenir.
+      _bellegiSifirla();
+      _alarmlariEsitle();
+      return false;
     } catch (_) {
       _bellegiSifirla();
+      _alarmlariEsitle();
       await _temizle();
       return false;
     }
