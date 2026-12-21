@@ -30,6 +30,7 @@ import 'skor_ekrani.dart';
 import '../services/demo_modu.dart';
 import '../services/ders_onerisi.dart';
 import '../widgets/ders_seridi.dart';
+import '../dil.dart';
 
 class SiniflarEkrani extends StatefulWidget {
   const SiniflarEkrani({super.key});
@@ -200,10 +201,10 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(kalici
-            ? '${DateFormat('EEEE', 'tr').format(an)} bu saatte $ad artık önerilmeyecek.'
-            : '$ad önerisi bugün için gizlendi.'),
+            ? cev('${DateFormat('EEEE', dilKodu).format(an)} bu saatte $ad artık önerilmeyecek.', "$ad won't be suggested at this time on ${DateFormat('EEEE', dilKodu).format(an)}s anymore.")
+            : cev('$ad önerisi bugün için gizlendi.', '$ad suggestion hidden for today.')),
         action: SnackBarAction(
-          label: 'Geri Al',
+          label: cev('Geri Al', 'Undo'),
           onPressed: () {
             DersOnerisi.gizlemeyiGeriAl(id, an);
             if (mounted) setState(() {});
@@ -286,10 +287,10 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
         scrolledUnderElevation: 0,
         elevation: 0,
         actions: [
-          _yuvarlakEylem(Icons.search_rounded, 'Öğrenci ara',
+          _yuvarlakEylem(Icons.search_rounded, cev('Öğrenci ara', 'Search students'),
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OgrenciAramaEkrani()))),
           const SizedBox(width: 8),
-          _yuvarlakEylem(Icons.person_outline_rounded, 'Profilim',
+          _yuvarlakEylem(Icons.person_outline_rounded, cev('Profilim', 'Profile'),
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfilEkrani()))
                   .then((_) { if (mounted) setState(() {}); })),
           const SizedBox(width: 12),
@@ -377,13 +378,13 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Sınıfların',
+                Text(cev('Sınıfların', 'Your Classes'),
                     style: TextStyle(
                         fontFamily: AppTema.baslikFontu, fontSize: 36, fontWeight: FontWeight.w700, color: r.metin, height: 1.1)),
                 const SizedBox(height: 2),
                 Text(
                   [
-                    DateFormat('d MMMM EEEE', 'tr').format(DateTime.now()),
+                    DateFormat(cev('d MMMM EEEE', 'EEEE, MMMM d'), dilKodu).format(DateTime.now()),
                     // Demo (sunum/ekran görüntüsü) modunda e-posta görünmesin.
                     if (!DemoModu.aktif && (AuthService().currentUser?.email ?? '').isNotEmpty)
                       AuthService().currentUser!.email!,
@@ -446,10 +447,10 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                         children: [
                           Icon(Icons.class_outlined, size: 72, color: r.bosDurumIkonu),
                           const SizedBox(height: 16),
-                          Text("Hoş geldin! 👋",
+                          Text(cev("Hoş geldin! 👋", "Welcome! 👋"),
                               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: r.metinIkincil)),
                           const SizedBox(height: 6),
-                          Text("Üç adımda hazırsın:",
+                          Text(cev("Üç adımda hazırsın:", "Get started in three steps:"),
                               style: TextStyle(color: r.metinIkincil)),
                           const SizedBox(height: 20),
                           Container(
@@ -460,14 +461,14 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                               boxShadow: [BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 10, offset: const Offset(0, 2))],
                             ),
                             child: Column(children: [
-                              _bosAdim(1, Icons.add_circle_outline_rounded, "Sınıfını ekle",
-                                  "Sağ alttaki + düğmesi → ad + branş seç"),
+                              _bosAdim(1, Icons.add_circle_outline_rounded, cev("Sınıfını ekle", "Add your class"),
+                                  cev("Sağ alttaki + düğmesi → ad + branş seç", "+ button at the bottom right → name and subject")),
                               const SizedBox(height: 14),
-                              _bosAdim(2, Icons.person_add_alt_rounded, "Öğrencileri ekle",
-                                  "Tek tek veya toplu liste olarak"),
+                              _bosAdim(2, Icons.person_add_alt_rounded, cev("Öğrencileri ekle", "Add your students"),
+                                  cev("Tek tek veya toplu liste olarak", "One by one or as a list")),
                               const SizedBox(height: 14),
-                              _bosAdim(3, Icons.fact_check_rounded, "Yoklamanı al",
-                                  "Kontrol kalemleri branşına göre hazır"),
+                              _bosAdim(3, Icons.fact_check_rounded, cev("Yoklamanı al", "Take attendance"),
+                                  cev("Kontrol kalemleri branşına göre hazır", "Checklist items are ready for your subject")),
                             ]),
                           ),
                         ],
@@ -530,7 +531,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               heroTag: 'ekle',
               onPressed: () => _sinifEkle(context),
               icon: const Icon(Icons.add_rounded, size: 26),
-              label: const Text("Sınıf Ekle"),
+              label: Text(cev("Sınıf Ekle", "Add Class")),
             ),
           ),
         ],
@@ -545,10 +546,10 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.touch_app_outlined, size: 64, color: r.bosDurumIkonu),
           const SizedBox(height: 14),
-          Text('Soldan bir sınıf seç',
+          Text(cev('Soldan bir sınıf seç', 'Choose a class on the left'),
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: r.metinIkincil)),
           const SizedBox(height: 6),
-          Text('Öğrenciler, yoklama ve takım kurma burada açılır.',
+          Text(cev('Öğrenciler, yoklama ve takım kurma burada açılır.', 'Students, attendance and teams open here.'),
               style: TextStyle(color: r.metinUcuncul)),
         ]),
       ),
@@ -640,7 +641,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
     final r = context.renk;
     return Semantics(
       button: true,
-      label: 'Sınıflar Arası Yarışma',
+      label: cev('Sınıflar Arası Yarışma', 'Class vs Class'),
       excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
@@ -665,7 +666,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                     child: const Icon(Icons.emoji_events_rounded, size: 30, color: AppTema.ana),
                   ),
                   const SizedBox(height: 12),
-                  Text('Sınıflar Arası\nYarışma',
+                  Text(cev('Sınıflar Arası\nYarışma', 'Class\nvs Class'),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -681,7 +682,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
 
   Future<void> _sinifIslemleri(BuildContext context, String docId, String ad) async {
     final result = await showModalBottomSheet<String>(
-      barrierLabel: 'Kapat',
+      barrierLabel: cev('Kapat', 'Close'),
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
@@ -697,18 +698,18 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
             ),
             ListTile(
               leading: Icon(Icons.edit_rounded, color: ctx.renk.ikonAna),
-              title: const Text("İsmi Düzenle"),
+              title: Text(cev("İsmi Düzenle", "Rename")),
               onTap: () => Navigator.pop(ctx, 'duzenle'),
             ),
             ListTile(
               leading: Icon(Icons.inventory_2_rounded, color: ctx.renk.ikonAna),
-              title: Text("Geçmiş Yıla Taşı (${EgitimYili.onceki(EgitimYili.simdiki)})"),
-              subtitle: const Text("Ana listeden kalkar, öğrencileri silinmez"),
+              title: Text(cev("Geçmiş Yıla Taşı (${EgitimYili.onceki(EgitimYili.simdiki)})", "Move to Previous Year (${EgitimYili.onceki(EgitimYili.simdiki)})")),
+              subtitle: Text(cev("Ana listeden kalkar, öğrencileri silinmez", "Removed from the main list; students aren't deleted")),
               onTap: () => Navigator.pop(ctx, 'arsiv'),
             ),
             ListTile(
               leading: Icon(Icons.delete_rounded, color: ctx.renk.tehlike),
-              title: Text("Sınıfı Sil", style: TextStyle(fontWeight: FontWeight.w600, color: ctx.renk.tehlike)),
+              title: Text(cev("Sınıfı Sil", "Delete Class"), style: TextStyle(fontWeight: FontWeight.w600, color: ctx.renk.tehlike)),
               onTap: () => Navigator.pop(ctx, 'sil'),
             ),
             const SizedBox(height: 8),
@@ -733,7 +734,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
     // ("7-A"), geri kalanı başlık; değilse kısaltma ("4. SINIF FUTBOL" → 4SF).
     // "5A" gibi adlarda başlık tekrar yazılmaz.
     final temizAd = ad.trim();
-    final kodEslesme = RegExp(r'^(\d{1,2})\s*([-/.]?)\s*([A-ZÇĞİÖŞÜ])(?=\s|$)').firstMatch(trBuyut(temizAd));
+    final kodEslesme = RegExp(r'^(\d{1,2})\s*([-/.]?)\s*([A-ZÇĞİÖŞÜ])(?=\s|$)').firstMatch(buyut(temizAd));
     final String kod;
     final String? baslik;
     if (kodEslesme != null) {
@@ -742,7 +743,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
       baslik = kalan.isEmpty ? null : kalan;
     } else {
       kod = sinifKisaltmasi(temizAd);
-      baslik = trBuyut(temizAd).replaceAll(RegExp(r'[\s\-/._]+'), '') == kod ? null : temizAd;
+      baslik = buyut(temizAd).replaceAll(RegExp(r'[\s\-/._]+'), '') == kod ? null : temizAd;
     }
     // Gece yarısını geçen açık oturumda "bugün 9/12" "dün"e dönsün
     // (denetim #5 Y1).
@@ -779,15 +780,15 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
             final String alt = !ogrSnap.hasData
                 ? "…"
                 : bos
-                    ? "öğrenci ekle"
+                    ? cev("öğrenci ekle", "add students")
                     : ozet == null
                         // "yoklama bekliyor" iki sütunda "yoklama bekli…" diye
                         // kesiliyordu (denetim #4).
-                        ? "$count öğrenci · yoklama yok"
+                        ? cev("$count öğrenci · yoklama yok", "${adet(count, 'student')} · no attendance")
                         // Sayı ile "geldi" bölünmez boşlukla bağlı: satır
                         // sığmazsa "geldi" tek başına alta düşmesin, gün
                         // etiketi ayrılsın (Sabri, 2026-10-05).
-                        : "$gunEtiketi ${ozet.gelen}/${ozet.toplam}\u00A0geldi";
+                        : cev("$gunEtiketi ${ozet.gelen}/${ozet.toplam}\u00A0geldi", "$gunEtiketi ${ozet.gelen}/${ozet.toplam}\u00A0present");
             final semantik = "$ad, $alt";
             const yazi = AppTema.ana;
             // Kart tek etiketle okunur; ⋯ düğmesi ayrıca ulaşılabilir kalır.
@@ -851,7 +852,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                     ),
                     IconButton(
                       // Ekran okuyucuda hepsi aynı "Sınıf işlemleri"ydi.
-                      tooltip: '$ad işlemleri',
+                      tooltip: cev('$ad işlemleri', '$ad options'),
                       onPressed: () => _sinifIslemleri(context, docId, ad),
                       icon: const Icon(Icons.more_horiz_rounded, color: yazi, size: 24),
                       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
@@ -871,8 +872,8 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
     // Süre ekran dışında dolduysa bant da söylesin; eskiden "sürüyor"
     // demeye devam ediyordu (denetim #5 O3).
     final durum = mac.timerBitti
-        ? "Süre bitti"
-        : mac.duraklatildi ? "Etkinlik duraklatıldı" : "Etkinlik sürüyor";
+        ? cev("Süre bitti", "Time's up")
+        : mac.duraklatildi ? cev("Etkinlik duraklatıldı", "Activity paused") : cev("Etkinlik sürüyor", "Activity in progress");
     // "Teneffüs": limon sarısı bilet.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -889,7 +890,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
           Expanded(
             child: Semantics(
               button: true,
-              label: '$durum, etkinliğe dönmek için dokun',
+              label: cev('$durum, etkinliğe dönmek için dokun', '$durum, tap to go back to the activity'),
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -910,10 +911,10 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                   child: Builder(builder: (_) {
                     // Maketteki gibi skor da görünsün: 2 takımda "A 5 – 3 B".
                     final t = mac.takimlar ?? const [];
-                    String ad(int i) => t[i].isim.isNotEmpty ? t[i].isim : t[i].renkAdi;
+                    String ad(int i) => t[i].isim.isNotEmpty ? t[i].isim : renkGoster(t[i].renkAdi);
                     final skor = t.length == 2
                         ? "${ad(0)} ${t[0].skor} – ${t[1].skor} ${ad(1)}"
-                        : t.isEmpty ? null : "${t.length} takım";
+                        : t.isEmpty ? null : cev("${t.length} takım", adet(t.length, 'team'));
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -940,7 +941,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
           // Duraklat / Devam Et ve Durdur: GestureDetector'dı, semantik
           // ağaçta hiç yoktu ve ~38×30 px'ti (denetim Y6).
           IconButton(
-            tooltip: mac.duraklatildi ? 'Etkinliğe devam et' : 'Etkinliği duraklat',
+            tooltip: mac.duraklatildi ? cev('Etkinliğe devam et', 'Resume activity') : cev('Etkinliği duraklat', 'Pause activity'),
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             style: IconButton.styleFrom(
               backgroundColor: Colors.white,
@@ -956,7 +957,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
           const SizedBox(width: 8),
           // Durdur
           IconButton(
-            tooltip: 'Etkinliği bitir',
+            tooltip: cev('Etkinliği bitir', 'End activity'),
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             style: IconButton.styleFrom(
               backgroundColor: AppTema.ana,
@@ -982,16 +983,16 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
             child: Icon(Icons.stop_rounded, color: ctx.renk.tehlike),
           ),
           const SizedBox(width: 12),
-          Flexible(child: Text("Etkinliği Bitir", style: TextStyle(fontWeight: FontWeight.w700))),
+          Flexible(child: Text(cev("Etkinliği Bitir", "End Activity"), style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         content: Text(
-          "Etkinliği tamamen bitirmek istediğine emin misin? Skorlar sıfırlanacak.",
+          cev("Etkinliği tamamen bitirmek istediğine emin misin? Skorlar sıfırlanacak.", "End the activity completely? Scores will be reset."),
           style: TextStyle(color: ctx.renk.metinGovde, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text("İptal", style: TextStyle(color: ctx.renk.metinIkincil)),
+            child: Text(cev("İptal", "Cancel"), style: TextStyle(color: ctx.renk.metinIkincil)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1001,7 +1002,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               MacDurumu().macBitir();
               Navigator.pop(ctx);
             },
-            child: const Text("Evet, Bitir", style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(cev("Evet, Bitir", "Yes, End"), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1024,7 +1025,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               child: Icon(Icons.edit_rounded, color: ctx.renk.ikonAna),
             ),
             const SizedBox(width: 12),
-            Flexible(child: Text('Sınıf Adını Düzenle', style: TextStyle(fontWeight: FontWeight.w700))),
+            Flexible(child: Text(cev('Sınıf Adını Düzenle', 'Rename Class'), style: TextStyle(fontWeight: FontWeight.w700))),
           ],
         ),
         content: TextField(
@@ -1034,13 +1035,13 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
           maxLength: GirdiSiniri.sinifAdi,
           buildCounter: gizliSayac,
           decoration: InputDecoration(
-            hintText: 'Örn: 8/B',
+            hintText: cev('Örn: 8/B', 'E.g. 8/B'),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('İptal', style: TextStyle(color: ctx.renk.metinIkincil)),
+            child: Text(cev('İptal', 'Cancel'), style: TextStyle(color: ctx.renk.metinIkincil)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1058,7 +1059,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               }
               Navigator.pop(ctx);
             },
-            child: const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(cev('Kaydet', 'Save'), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1084,7 +1085,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               child: Icon(Icons.add_rounded, color: context.renk.ikonAna),
             ),
             const SizedBox(width: 12),
-            Flexible(child: Text('Yeni Sınıf', style: TextStyle(fontWeight: FontWeight.w700))),
+            Flexible(child: Text(cev('Yeni Sınıf', 'New Class'), style: TextStyle(fontWeight: FontWeight.w700))),
           ],
         ),
         content: SingleChildScrollView(
@@ -1099,11 +1100,11 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                 maxLength: GirdiSiniri.sinifAdi,
                 buildCounter: gizliSayac,
                 decoration: InputDecoration(
-                  hintText: 'Örn: 8/B',
+                  hintText: cev('Örn: 8/B', 'E.g. 8/B'),
                 ),
               ),
               const SizedBox(height: 18),
-              Text('Branş',
+              Text(cev('Branş', 'Subject'),
                   style: TextStyle(fontWeight: FontWeight.w600, color: context.renk.metinGovde, fontSize: 13)),
               const SizedBox(height: 6),
               Container(
@@ -1134,7 +1135,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               Builder(builder: (_) {
                 final kalemler = bransSablonu(secilenBrans).varsayilanKalemler;
                 if (kalemler.isEmpty) {
-                  return Text('Kalem yok — sınıfı oluşturduktan sonra ekleyebilirsin.',
+                  return Text(cev('Kalem yok — sınıfı oluşturduktan sonra ekleyebilirsin.', 'No items. You can add them after creating the class.'),
                       style: TextStyle(color: context.renk.metinIkincil, fontSize: 12));
                 }
                 return Wrap(
@@ -1147,7 +1148,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                             side: BorderSide.none,
                             avatar: KalemSimgesi(k.ikon, size: 16, color: context.renk.ikonAna),
                             label: Text(
-                              k.tip == KalemTipi.sayac ? '${k.ad} (sayaç)' : k.ad,
+                              k.tip == KalemTipi.sayac ? cev('${k.ad} (sayaç)', '${k.ad} (counter)') : k.ad,
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                           ))
@@ -1155,7 +1156,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                 );
               }),
               const SizedBox(height: 4),
-              Text('Bu kalemleri sonra değiştirebilirsin.',
+              Text(cev('Bu kalemleri sonra değiştirebilirsin.', 'You can change these items later.'),
                   style: TextStyle(color: context.renk.metinIkincil, fontSize: 12)),
             ],
           ),
@@ -1163,7 +1164,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('İptal', style: TextStyle(color: context.renk.metinIkincil)),
+            child: Text(cev('İptal', 'Cancel'), style: TextStyle(color: context.renk.metinIkincil)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1173,16 +1174,16 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
             ),
             onPressed: () async {
               if (c.text.trim().isEmpty) return;
-              final ad = trBuyut(c.text).trim();
+              final ad = buyut(c.text).trim();
               // Aynı adla ikinci sınıf uyarısız oluşuyordu (denetim #4 O8).
               // Yalnız bu yıl: geçen yılın 7E'si varken bu yıl yeni bir 7E
               // açılabilmeli.
               final mevcut = _sonSiniflar?.docs.any((d) => _buYilin(d) &&
-                      trKucult(((d.data() as Map?)?['ad'] ?? '').toString()) == trKucult(ad)) ??
+                      kucult(((d.data() as Map?)?['ad'] ?? '').toString()) == kucult(ad)) ??
                   false;
               if (mevcut) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text('"$ad" adında bir sınıfın zaten var. Farklı bir ad seç.'),
+                  content: Text(cev('"$ad" adında bir sınıfın zaten var. Farklı bir ad seç.', 'You already have a class called "$ad". Choose another name.')),
                   backgroundColor: AppTema.uyari,
                 ));
                 return;
@@ -1194,7 +1195,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text("Sınıf eklenemedi. ${FirestoreService.hataMesaji(e)}"),
+                    content: Text(cev("Sınıf eklenemedi. ${FirestoreService.hataMesaji(e)}", "Couldn't add the class. ${FirestoreService.hataMesaji(e)}")),
                     backgroundColor: AppTema.tehlike,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1202,7 +1203,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                 }
               }
             },
-            child: const Text('Ekle', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(cev('Ekle', 'Add'), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1222,7 +1223,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
     if (buYil.length < 2) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text("En az 2 sınıf gerekli."),
+          content: Text(cev("En az 2 sınıf gerekli.", "You need at least 2 classes.")),
           backgroundColor: AppTema.tehlike, behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ));
@@ -1253,22 +1254,22 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               child: Icon(Icons.sports_rounded, color: ctx.renk.ikonAna),
             ),
             const SizedBox(width: 12),
-            const Flexible(child: Text("Sınıflar Arası Yarışma", style: TextStyle(fontWeight: FontWeight.w700))),
+            Flexible(child: Text(cev("Sınıflar Arası Yarışma", "Class vs Class"), style: TextStyle(fontWeight: FontWeight.w700))),
           ]),
           // Yatay telefonda iki seçici sığmıyordu (Gemini orta #2).
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             // Sınıf 1
-            _macSinifSecici("Ev Sahibi", siniflar, sinif1Id!, renk1, (id) => setDialogState(() => sinif1Id = id), (r) => setDialogState(() => renk1 = r)),
+            _macSinifSecici(cev("Ev Sahibi", "Home"), siniflar, sinif1Id!, renk1, (id) => setDialogState(() => sinif1Id = id), (r) => setDialogState(() => renk1 = r)),
             const SizedBox(height: 8),
             Text("VS", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: ctx.renk.metinIkincil)),
             const SizedBox(height: 8),
             // Sınıf 2
-            _macSinifSecici("Deplasman", siniflar, sinif2Id!, renk2, (id) => setDialogState(() => sinif2Id = id), (r) => setDialogState(() => renk2 = r)),
+            _macSinifSecici(cev("Deplasman", "Away"), siniflar, sinif2Id!, renk2, (id) => setDialogState(() => sinif2Id = id), (r) => setDialogState(() => renk2 = r)),
           ])),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text("İptal", style: TextStyle(color: ctx.renk.metinIkincil)),
+              child: Text(cev("İptal", "Cancel"), style: TextStyle(color: ctx.renk.metinIkincil)),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
@@ -1278,7 +1279,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               onPressed: () async {
                 if (sinif1Id == sinif2Id) {
                   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-                    content: const Text("Aynı sınıfı iki kez seçemezsin."),
+                    content: Text(cev("Aynı sınıfı iki kez seçemezsin.", "You can't choose the same class twice.")),
                     backgroundColor: AppTema.tehlike, behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ));
@@ -1289,14 +1290,14 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                   final onay = await showDialog<bool>(
                     context: ctx,
                     builder: (c) => AlertDialog(
-                      title: const Text('Süren etkinlik silinsin mi?'),
-                      content: const Text('Devam eden etkinliğin skoru ve süresi silinip yarışma başlatılacak.'),
+                      title: Text(cev('Süren etkinlik silinsin mi?', 'Discard the current activity?')),
+                      content: Text(cev('Devam eden etkinliğin skoru ve süresi silinip yarışma başlatılacak.', 'The score and timer of the current activity will be cleared and the contest will start.')),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cev('Vazgeç', 'Cancel'))),
                         TextButton(
                           onPressed: () => Navigator.pop(c, true),
                           style: TextButton.styleFrom(foregroundColor: c.renk.tehlike),
-                          child: const Text('Yarışmayı başlat'),
+                          child: Text(cev('Yarışmayı başlat', 'Start contest')),
                         ),
                       ],
                     ),
@@ -1322,7 +1323,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                   }));
                 }
               },
-              label: const Text("Yarışmayı Başlat", style: TextStyle(fontWeight: FontWeight.w700)),
+              label: Text(cev("Yarışmayı Başlat", "Start Contest"), style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -1401,7 +1402,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
     if (gelenler1.isEmpty || gelenler2.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text("${gelenler1.isEmpty ? ad1 : ad2} sınıfında hazır öğrenci yok."),
+          content: Text(cev("${gelenler1.isEmpty ? ad1 : ad2} sınıfında hazır öğrenci yok.", "No students present in ${gelenler1.isEmpty ? ad1 : ad2}.")),
           backgroundColor: AppTema.tehlike, behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ));
@@ -1453,16 +1454,16 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
       }
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("$sinifAdi, $yil arşivine taşındı."),
+        content: Text(cev("$sinifAdi, $yil arşivine taşındı.", "$sinifAdi moved to the $yil archive.")),
         action: SnackBarAction(
-          label: 'Geri Al',
+          label: cev('Geri Al', 'Undo'),
           onPressed: () => _db.sinifEgitimYiliniGuncelle(sinifId, EgitimYili.simdiki),
         ),
       ));
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("Taşınamadı. ${FirestoreService.hataMesaji(e)}"),
+        content: Text(cev("Taşınamadı. ${FirestoreService.hataMesaji(e)}", "Couldn't move the class. ${FirestoreService.hataMesaji(e)}")),
         backgroundColor: AppTema.tehlike,
       ));
     }
@@ -1481,11 +1482,11 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text("${EgitimYili.simdiki} eğitim yılı",
+            Text(cev("${EgitimYili.simdiki} eğitim yılı", "${EgitimYili.simdiki} school year"),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: r.vurguKoyu)),
             const SizedBox(height: 4),
             Text(
-                "Bu yılın sınıflarını + ile ekle. Geçen yılın öğrencilerini her sınıfta ⋮ menüsünden \"Geçen Yıldan Ekle\" ile seçerek aktarabilirsin.",
+                cev("Bu yılın sınıflarını + ile ekle. Geçen yılın öğrencilerini her sınıfta ⋮ menüsünden \"Geçen Yıldan Ekle\" ile seçerek aktarabilirsin.", "Add this year's classes with +. To bring over last year's students, open a class and choose \"Add from Last Year\" in the ⋮ menu."),
                 style: TextStyle(fontSize: 13, color: r.metin, height: 1.4)),
           ]),
         ),
@@ -1509,8 +1510,8 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
             leading: Icon(Icons.inventory_2_rounded, color: r.ikonAna),
-            title: Text("Geçmiş Yıllar", style: TextStyle(fontWeight: FontWeight.w700, color: r.metin)),
-            subtitle: Text("${gecmis.length} sınıf · salt okunur",
+            title: Text(cev("Geçmiş Yıllar", "Past Years"), style: TextStyle(fontWeight: FontWeight.w700, color: r.metin)),
+            subtitle: Text(cev("${gecmis.length} sınıf · salt okunur", "${adet(gecmis.length, 'class', 'classes')} · read-only"),
                 style: TextStyle(fontSize: 12, color: r.metinIkincil)),
             childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             children: [
@@ -1526,7 +1527,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                       style: TextButton.styleFrom(foregroundColor: r.tehlike),
                       onPressed: () => _yilArsiviniSilOnay(context, yil, yillar[yil]!),
                       icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                      label: const Text("Yılı Sil"),
+                      label: Text(cev("Yılı Sil", "Delete Year")),
                     ),
                   ]),
                 ),
@@ -1567,16 +1568,16 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               child: Icon(Icons.delete_forever_rounded, color: dctx.renk.koyuMu ? dctx.renk.tehlike : Colors.red.shade700),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Text("$yil silinsin mi?", style: const TextStyle(fontWeight: FontWeight.w700))),
+            Expanded(child: Text(cev("$yil silinsin mi?", "Delete $yil?"), style: const TextStyle(fontWeight: FontWeight.w700))),
           ]),
           content: Text(
-              "$yil arşivindeki ${siniflar.length} sınıf, öğrencileri ve yoklama geçmişiyle birlikte kalıcı olarak silinecek. "
-              "Bu yıla aktardığın öğrenciler etkilenmez.\n\nBu işlem geri alınamaz.",
+              cev("$yil arşivindeki ${siniflar.length} sınıf, öğrencileri ve yoklama geçmişiyle birlikte kalıcı olarak silinecek. "
+              "Bu yıla aktardığın öğrenciler etkilenmez.\n\nBu işlem geri alınamaz.", "${adet(siniflar.length, 'class', 'classes')} in the $yil archive will be permanently deleted along with their students and attendance history. Students you already copied to this year aren't affected.\n\nThis can't be undone."),
               style: TextStyle(color: dctx.renk.koyuMu ? dctx.renk.metinGovde : Colors.grey.shade700, height: 1.5)),
           actions: [
             TextButton(
               onPressed: siliniyor ? null : () => Navigator.pop(dctx),
-              child: Text("İptal", style: TextStyle(color: dctx.renk.koyuMu ? dctx.renk.metinIkincil : Colors.grey.shade600)),
+              child: Text(cev("İptal", "Cancel"), style: TextStyle(color: dctx.renk.koyuMu ? dctx.renk.metinIkincil : Colors.grey.shade600)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -1601,14 +1602,14 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                         content: Text(silinen == siniflar.length
-                            ? "$yil arşivi silindi."
-                            : "$silinen / ${siniflar.length} sınıf silindi. Bağlantı gerekiyor; kalanlar için tekrar dene."),
+                            ? cev("$yil arşivi silindi.", "$yil archive deleted.")
+                            : cev("$silinen / ${siniflar.length} sınıf silindi. Bağlantı gerekiyor; kalanlar için tekrar dene.", "$silinen of ${adet(siniflar.length, 'class', 'classes')} deleted. You need an internet connection; try again for the rest.")),
                         backgroundColor: silinen == siniflar.length ? null : AppTema.tehlike,
                       ));
                     },
               child: siliniyor
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text("Evet, Sil", style: TextStyle(fontWeight: FontWeight.w700)),
+                  : Text(cev("Evet, Sil", "Yes, Delete"), style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -1633,17 +1634,17 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
               child: Icon(Icons.warning_amber_rounded, color: context.renk.tehlike),
             ),
             const SizedBox(width: 12),
-            Flexible(child: Text("Sınıfı Sil", style: TextStyle(fontWeight: FontWeight.w700))),
+            Flexible(child: Text(cev("Sınıfı Sil", "Delete Class"), style: TextStyle(fontWeight: FontWeight.w700))),
           ],
         ),
         content: Text(
-          "$sinifAdi sınıfını ve tüm öğrencilerini silmek istediğine emin misin?\n\nBu işlem geri alınamaz.",
+          cev("$sinifAdi sınıfını ve tüm öğrencilerini silmek istediğine emin misin?\n\nBu işlem geri alınamaz.", "Delete $sinifAdi and all its students?\n\nThis can't be undone."),
           style: TextStyle(color: context.renk.metinGovde, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("İptal", style: TextStyle(color: context.renk.metinIkincil)),
+            child: Text(cev("İptal", "Cancel"), style: TextStyle(color: context.renk.metinIkincil)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1668,14 +1669,14 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                 // için silme hiç başlamıyor (denetim #3 Y4).
                 if (context.mounted) {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Sınıf silinemedi. Bağlantı gerekiyor; tekrar dene.'),
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(cev('Sınıf silinemedi. Bağlantı gerekiyor; tekrar dene.', "Couldn't delete the class. You need an internet connection; try again.")),
                     backgroundColor: AppTema.tehlike,
                   ));
                 }
               }
             },
-            child: const Text("Evet, Sil", style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(cev("Evet, Sil", "Yes, Delete"), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       )),

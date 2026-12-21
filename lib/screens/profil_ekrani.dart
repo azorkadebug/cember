@@ -18,6 +18,7 @@ import '../widgets/cikartma.dart';
 import '../services/demo_modu.dart';
 import '../services/ders_onerisi.dart';
 import 'admin_ekrani.dart';
+import '../dil.dart';
 
 class ProfilEkrani extends StatefulWidget {
   /// true ise ilk kayıt akışı (geri tuşu yok, zorunlu doldurma)
@@ -105,7 +106,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
     // Apple Guideline 4: Sign in with Apple sonrası ad/email REQUIRED
     // yapamayız. Boş bırakırsa varsayılan değer atıyoruz, kullanıcı sonra
     // Profilim ekranından düzenleyebilir.
-    final ad = _adCtrl.text.trim().isEmpty ? "Öğretmen" : _adCtrl.text.trim();
+    final ad = _adCtrl.text.trim().isEmpty ? cev("Öğretmen", "Teacher") : _adCtrl.text.trim();
 
     setState(() => _kaydediliyor = true);
     try {
@@ -117,13 +118,13 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
         'email': AuthService().currentUser?.email ?? '',
       }));
       if (!gitti && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kuyrukMesaji)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(kuyrukMesaji)));
       }
     } catch (e) {
       if (mounted) {
         setState(() => _kaydediliyor = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Kaydedilemedi. ${FirestoreService.hataMesaji(e)}'),
+          content: Text(cev('Kaydedilemedi. ${FirestoreService.hataMesaji(e)}', "Couldn't save. ${FirestoreService.hataMesaji(e)}")),
           backgroundColor: AppTema.tehlike,
         ));
       }
@@ -146,7 +147,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
         }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text("Profil kaydedildi."),
+          content: Text(cev("Profil kaydedildi.", "Profile saved.")),
           backgroundColor: AppTema.basari,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -174,14 +175,14 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
     final cik = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Gönderilmemiş kayıtlar var'),
-        content: const Text('Gönderilmemiş kayıtlar var; şimdi çıkarsan silinecek. '
-            'İnternet gelince tekrar dene.'),
+        title: Text(cev('Gönderilmemiş kayıtlar var', 'You have unsynced changes')),
+        content: Text(cev('Gönderilmemiş kayıtlar var; şimdi çıkarsan silinecek. '
+            'İnternet gelince tekrar dene.', "Some changes haven't synced yet and will be deleted if you sign out now. Try again when you're online.")),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cev('Vazgeç', 'Cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Çık',
+            child: Text(cev('Çık', 'Sign Out'),
                 style: TextStyle(color: ctx.renk.tehlike, fontWeight: FontWeight.w700)),
           ),
         ],
@@ -190,18 +191,24 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
     return cik ?? false;
   }
 
+  /// Dil değişince uygulama baştan kurulur, yazılmış form alanları gider.
+  Future<void> _dilDegistir(DilSecimi yeni) async {
+    if (_kirli && !await _cikisOnayi()) return;
+    await DilTercihi.ayarla(yeni);
+  }
+
   /// Kaydedilmemiş değişiklikle çıkmadan önce sorar.
   Future<bool> _cikisOnayi() async {
     final cikilsin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Kaydedilmemiş değişiklikler'),
-        content: const Text('Profilinde yaptığın değişiklikler kaydedilmedi. Çıkarsan kaybolacak.'),
+        title: Text(cev('Kaydedilmemiş değişiklikler', 'Unsaved changes')),
+        content: Text(cev('Profilinde yaptığın değişiklikler kaydedilmedi. Çıkarsan kaybolacak.', "Your profile changes aren't saved. They'll be lost if you leave.")),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cev('Vazgeç', 'Cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Kaydetmeden çık',
+            child: Text(cev('Kaydetmeden çık', 'Leave without saving'),
                 style: TextStyle(color: ctx.renk.tehlike, fontWeight: FontWeight.w700)),
           ),
         ],
@@ -238,40 +245,40 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
           foregroundColor: r.metin,
-          title: Text(widget.ilkKayit ? "Profilini Tamamla" : "Profilim",
+          title: Text(widget.ilkKayit ? cev("Profilini Tamamla", "Complete Your Profile") : cev("Profilim", "Profile"),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           centerTitle: true,
           automaticallyImplyLeading: !widget.ilkKayit,
           actions: widget.ilkKayit ? null : [
             IconButton(
               icon: const Icon(Icons.help_outline_rounded),
-              tooltip: 'Yardım',
+              tooltip: cev('Yardım', 'Help'),
               onPressed: () => YardimDiyalogu.goster(
                 context,
-                baslik: 'Profilim — Yardım',
-                bolumler: const [
+                baslik: cev('Profilim — Yardım', 'Profile — Help'),
+                bolumler: [
                   YardimBolumu(
                     ikon: Icons.person_rounded,
-                    baslik: 'Profil bilgileri',
-                    aciklama: 'Ad, okul, şehir ve branş bilgileri. Apple/Google ile giriş yaptıysan Ad Soyad otomatik dolar — istersen değiştirebilirsin. Branş listede yoksa "Diğer" seç.',
+                    baslik: cev('Profil bilgileri', 'Profile details'),
+                    aciklama: cev('Ad, okul, şehir ve branş bilgileri. Apple/Google ile giriş yaptıysan Ad Soyad otomatik dolar — istersen değiştirebilirsin. Branş listede yoksa "Diğer" seç.', 'Your name, school, city and subject. If you signed in with Apple or Google, your name is filled in for you, and you can change it. If your subject isn\'t listed, choose "Other".'),
                     renk: Color(0xFF1976D2),
                   ),
                   YardimBolumu(
                     ikon: Icons.email_outlined,
-                    baslik: 'E-posta',
-                    aciklama: 'Hangi hesapla giriş yaptığını gösterir. Değiştirilemez — yeni e-posta için yeni hesap açman lazım.',
+                    baslik: cev('E-posta', 'Email'),
+                    aciklama: cev('Hangi hesapla giriş yaptığını gösterir. Değiştirilemez — yeni e-posta için yeni hesap açman lazım.', "Shows which account you're signed in with. It can't be changed; to use a new email, create a new account."),
                     renk: Color(0xFF43A047),
                   ),
                   YardimBolumu(
                     ikon: Icons.delete_forever_rounded,
-                    baslik: 'Hesabımı sil (Tehlikeli Bölge)',
-                    aciklama: 'Tüm sınıfların, öğrencilerin, kayıtların ve profilin kalıcı olarak silinir. İki aşamalı onay var (SIL yazman gerek). İşlem geri ALINAMAZ — silinince Çember\'i yeniden indirip yeni hesap açman gerekir.',
+                    baslik: cev('Hesabımı sil (Tehlikeli Bölge)', 'Delete my account (Danger Zone)'),
+                    aciklama: cev('Tüm sınıfların, öğrencilerin, kayıtların ve profilin kalıcı olarak silinir. İki aşamalı onay var (SIL yazman gerek). İşlem geri ALINAMAZ — silinince Çember\'i yeniden indirip yeni hesap açman gerekir.', "Permanently deletes all your classes, students, records and your profile. You confirm in two steps (you need to type DELETE). This CAN'T be undone; to use Çember again you'd need to create a new account."),
                     renk: Color(0xFFE53935),
                   ),
                   YardimBolumu(
                     ikon: Icons.privacy_tip_rounded,
-                    baslik: 'Gizlilik politikası',
-                    aciklama: 'KVKK uyumlu. Verilerin Google Firebase altyapısında, şifreli bağlantı üzerinden saklanır; güvenlik kuralları sayesinde sınıflarını yalnızca sen görebilirsin. Detay: cemberapp-2a101.web.app/privacy.html',
+                    baslik: cev('Gizlilik politikası', 'Privacy policy'),
+                    aciklama: cev('KVKK uyumlu. Verilerin Google Firebase altyapısında, şifreli bağlantı üzerinden saklanır; güvenlik kuralları sayesinde sınıflarını yalnızca sen görebilirsin. Detay: cemberapp-2a101.web.app/privacy.html', 'Compliant with Turkey\'s data protection law (KVKK). Your data is stored on Google Firebase over an encrypted connection, and security rules mean only you can see your classes. Details: cemberapp-2a101.web.app/privacy-en.html'),
                     renk: Color(0xFF8E24AA),
                   ),
                 ],
@@ -297,20 +304,20 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (widget.ilkKayit) ...[
-                          const Text("Hoş geldin!",
+                          Text(cev("Hoş geldin!", "Welcome!"),
                               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
-                          Text("Seni daha iyi tanıyalım.",
+                          Text(cev("Seni daha iyi tanıyalım.", "Tell us a little about yourself."),
                               style: TextStyle(color: r.metinIkincil, fontSize: 14)),
                           const SizedBox(height: 28),
                         ],
-                        _buildField("Ad Soyad", _adCtrl, Icons.person_rounded),
+                        _buildField(cev("Ad Soyad", "Full Name"), _adCtrl, Icons.person_rounded),
                         const SizedBox(height: 16),
-                        _buildField("Okul", _okulCtrl, Icons.school_rounded),
+                        _buildField(cev("Okul", "School"), _okulCtrl, Icons.school_rounded),
                         const SizedBox(height: 16),
-                        _buildField("Şehir", _sehirCtrl, Icons.location_city_rounded, maxLength: GirdiSiniri.sehir),
+                        _buildField(cev("Şehir", "City"), _sehirCtrl, Icons.location_city_rounded, maxLength: GirdiSiniri.sehir),
                         const SizedBox(height: 16),
-                        Text("Branş", style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w600, fontSize: 13)),
+                        Text(cev("Branş", "Subject"), style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w600, fontSize: 13)),
                         const SizedBox(height: 8),
                         // Çıplak DropdownButton, diğer alanların prefixIcon +
                         // OutlineInputBorder desenine uymuyordu; odak durumu
@@ -323,7 +330,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                             prefixIcon: Icon(Icons.school_rounded, color: r.ikonAna, size: 20),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                           ),
-                          items: _branslar.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
+                          items: _branslar.map((b) => DropdownMenuItem(value: b, child: Text(bransGoster(b)))).toList(),
                           onChanged: (val) => setState(() {
                             _brans = val!;
                             _kirli = true;
@@ -342,34 +349,34 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                             onPressed: _kaydediliyor ? null : _kaydet,
                             child: _kaydediliyor
                                 ? SizedBox(height: 22, width: 22, child: CircularProgressIndicator(color: r.vurguMetin, strokeWidth: 2.5))
-                                : const Text("Kaydet", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                                : Text(cev("Kaydet", "Save"), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                           ),
                         ),
                         // Görünüm cihaz ayarı: hemen uygulanır, form verisi
                         // değil — "kaydedilmemiş değişiklik" sayılmaz.
                         const SizedBox(height: 28),
-                        Text("Görünüm", style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w600, fontSize: 13)),
+                        Text(cev("Görünüm", "Appearance"), style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w600, fontSize: 13)),
                         const SizedBox(height: 8),
                         ValueListenableBuilder<ThemeMode>(
                           valueListenable: TemaTercihi.mod,
                           builder: (context, mod, _) => SizedBox(
                             width: double.infinity,
                             child: SegmentedButton<ThemeMode>(
-                              segments: const [
+                              segments: [
                                 ButtonSegment(
                                   value: ThemeMode.system,
                                   icon: Icon(Icons.brightness_auto_rounded),
-                                  label: Text("Sistem"),
+                                  label: Text(cev("Sistem", "System")),
                                 ),
                                 ButtonSegment(
                                   value: ThemeMode.light,
                                   icon: Icon(Icons.light_mode_rounded),
-                                  label: Text("Açık"),
+                                  label: Text(cev("Açık", "Light")),
                                 ),
                                 ButtonSegment(
                                   value: ThemeMode.dark,
                                   icon: Icon(Icons.dark_mode_rounded),
-                                  label: Text("Koyu"),
+                                  label: Text(cev("Koyu", "Dark")),
                                 ),
                               ],
                               selected: {mod},
@@ -379,14 +386,33 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text("Sistem: telefonunun açık/koyu ayarına uyar. Bu cihazda saklanır.",
+                        Text(cev("Sistem: telefonunun açık/koyu ayarına uyar. Bu cihazda saklanır.", "System follows your phone's light/dark setting. Saved on this device."),
                             style: TextStyle(color: r.metinUcuncul, fontSize: 12)),
+                        const SizedBox(height: 28),
+                        Text(cev('Dil', 'Language'), style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w600, fontSize: 13)),
+                        const SizedBox(height: 8),
+                        ValueListenableBuilder<DilSecimi>(
+                          valueListenable: DilTercihi.secim,
+                          builder: (context, secim, _) => SizedBox(
+                            width: double.infinity,
+                            child: SegmentedButton<DilSecimi>(
+                              segments: [
+                                ButtonSegment(value: DilSecimi.sistem, label: Text(cev('Sistem', 'System'))),
+                                const ButtonSegment(value: DilSecimi.tr, label: Text('Türkçe')),
+                                const ButtonSegment(value: DilSecimi.en, label: Text('English')),
+                              ],
+                              selected: {secim},
+                              showSelectedIcon: false,
+                              onSelectionChanged: (s) => _dilDegistir(s.first),
+                            ),
+                          ),
+                        ),
                         if (!widget.ilkKayit) ...[
                           // Sınıflarım'ın üst çubuğundaki demo, yardım, admin ve
                           // çıkış buraya taşındı (Sabri, 2026-10-04): ana ekranda
                           // yalnız arama ve profil kalsın.
                           const SizedBox(height: 28),
-                          Text("Uygulama", style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w600, fontSize: 13)),
+                          Text(cev("Uygulama", "App"), style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w600, fontSize: 13)),
                           const SizedBox(height: 8),
                           Cikartma(
                             kayma: 3,
@@ -396,8 +422,8 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                 valueListenable: DemoModu.durum,
                                 builder: (context, aktif, _) => SwitchListTile(
                                   secondary: Icon(aktif ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: r.ikonAna),
-                                  title: const Text('Demo modu', style: TextStyle(fontWeight: FontWeight.w800)),
-                                  subtitle: Text('Öğrenci adları sahte isimlerle görünür (sunum, ekran görüntüsü)',
+                                  title: Text(cev('Demo modu', 'Demo mode'), style: TextStyle(fontWeight: FontWeight.w800)),
+                                  subtitle: Text(cev('Öğrenci adları sahte isimlerle görünür (sunum, ekran görüntüsü)', 'Shows made-up student names (for presentations and screenshots)'),
                                       style: TextStyle(color: r.metinIkincil, fontSize: 13)),
                                   value: aktif,
                                   onChanged: (v) => DemoModu.aktif = v,
@@ -408,9 +434,9 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                 valueListenable: DersOnerisi.acik,
                                 builder: (context, acik, _) => SwitchListTile(
                                   secondary: Icon(Icons.schedule_rounded, color: r.ikonAna),
-                                  title: const Text('Ders saati önerisi', style: TextStyle(fontWeight: FontWeight.w800)),
+                                  title: Text(cev('Ders saati önerisi', 'Class suggestion by schedule'), style: TextStyle(fontWeight: FontWeight.w800)),
                                   subtitle: Text(
-                                      'Bu gün ve saatte sık açtığın sınıfı en üstte gösterir. Yalnız bu cihazda saklanır; kapatınca silinir.',
+                                      cev('Bu gün ve saatte sık açtığın sınıfı en üstte gösterir. Yalnız bu cihazda saklanır; kapatınca silinir.', 'Shows the class you usually open on this day at this time at the top. This history is stored only on this device and deleted when you turn this off.'),
                                       style: TextStyle(color: r.metinIkincil, fontSize: 13)),
                                   value: acik,
                                   onChanged: DersOnerisi.ayarla,
@@ -423,12 +449,12 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                   valueListenable: BildirimTercihi.adGoster,
                                   builder: (context, acik, _) => SwitchListTile(
                                     secondary: Icon(Icons.notifications_active_rounded, color: r.ikonAna),
-                                    title: const Text('Mola bildiriminde öğrenci adı',
+                                    title: Text(cev('Mola bildiriminde öğrenci adı', 'Student name in break notifications'),
                                         style: TextStyle(fontWeight: FontWeight.w800)),
                                     subtitle: Text(
                                         acik
-                                            ? 'Kilit ekranında “Ali Y. (Kırmızı) oyuna dönebilir” yazar. Tam ad hiç yazılmaz.'
-                                            : 'Kilit ekranında yalnız takım rengi yazar: “Kırmızı takımındaki oyuncu oyuna dönebilir”.',
+                                            ? cev('Kilit ekranında “Ali Y. (Kırmızı) oyuna dönebilir” yazar. Tam ad hiç yazılmaz.', 'The lock screen shows “Ali Y. (Red) can return to the game”. Full names are never shown.')
+                                            : cev('Kilit ekranında yalnız takım rengi yazar: “Kırmızı takımındaki oyuncu oyuna dönebilir”.', 'The lock screen shows only the team color: “The Red team player can return to the game”.'),
                                         style: TextStyle(color: r.metinIkincil, fontSize: 13)),
                                     value: acik,
                                     onChanged: BildirimTercihi.ayarla,
@@ -438,7 +464,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                               Divider(height: 1, color: r.cizgi),
                               ListTile(
                                 leading: Icon(Icons.help_outline_rounded, color: r.ikonAna),
-                                title: const Text('Nasıl kullanılır?', style: TextStyle(fontWeight: FontWeight.w800)),
+                                title: Text(cev('Nasıl kullanılır?', 'How does it work?'), style: TextStyle(fontWeight: FontWeight.w800)),
                                 trailing: Icon(Icons.chevron_right_rounded, color: r.ikonPasif),
                                 onTap: () => YardimDiyalogu.siniflarim(context),
                               ),
@@ -446,7 +472,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                 Divider(height: 1, color: r.cizgi),
                                 ListTile(
                                   leading: Icon(Icons.admin_panel_settings_rounded, color: r.ikonAna),
-                                  title: const Text('Admin paneli', style: TextStyle(fontWeight: FontWeight.w800)),
+                                  title: Text(cev('Admin paneli', 'Admin panel'), style: TextStyle(fontWeight: FontWeight.w800)),
                                   trailing: Icon(Icons.chevron_right_rounded, color: r.ikonPasif),
                                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminEkrani())),
                                 ),
@@ -454,7 +480,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                               Divider(height: 1, color: r.cizgi),
                               ListTile(
                                 leading: Icon(Icons.logout_rounded, color: r.ikonAna),
-                                title: const Text('Çıkış Yap', style: TextStyle(fontWeight: FontWeight.w800)),
+                                title: Text(cev('Çıkış Yap', 'Sign Out'), style: TextStyle(fontWeight: FontWeight.w800)),
                                 // Profil üstte açıkken çıkış yapılınca yığında kalıp
                                 // giriş ekranının üstünde duruyordu; önce köke dön.
                                 onTap: () async {
@@ -481,14 +507,14 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                             child: TextButton.icon(
                               onPressed: () => launchUrl(Uri.parse(gizlilikPolitikasiUrl), mode: LaunchMode.externalApplication),
                               icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-                              label: const Text('Gizlilik Politikası ve Aydınlatma Metni'),
+                              label: Text(cev('Gizlilik Politikası ve Aydınlatma Metni', 'Privacy Policy and Data Notice')),
                             ),
                           ),
                           const SizedBox(height: 48),
                           Divider(color: r.cizgi, height: 1),
                           const SizedBox(height: 20),
                           Text(
-                            "Tehlikeli Bölge",
+                            cev("Tehlikeli Bölge", "Danger Zone"),
                             style: TextStyle(
                               color: r.yokMetin,
                               fontWeight: FontWeight.w800,
@@ -498,7 +524,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            "Hesabını silmek tüm sınıflarını, öğrenci kayıtlarını, profil bilgilerini ve giriş hesabını kalıcı olarak siler. Bu işlem geri alınamaz.",
+                            cev("Hesabını silmek tüm sınıflarını, öğrenci kayıtlarını, profil bilgilerini ve giriş hesabını kalıcı olarak siler. Bu işlem geri alınamaz.", "Deleting your account permanently deletes all your classes, student records, profile details and sign-in account. This can't be undone."),
                             style: TextStyle(color: r.metinIkincil, fontSize: 13, height: 1.5),
                           ),
                           const SizedBox(height: 14),
@@ -511,7 +537,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                 side: BorderSide(color: r.yokSerit),
                               ),
                               icon: const Icon(Icons.delete_forever_rounded, size: 20),
-                              label: const Text("Hesabımı Sil", style: TextStyle(fontWeight: FontWeight.w700)),
+                              label: Text(cev("Hesabımı Sil", "Delete My Account"), style: TextStyle(fontWeight: FontWeight.w700)),
                               onPressed: _hesapSilmeBaslat,
                             ),
                           ),
@@ -548,21 +574,21 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
         title: Row(children: [
           Icon(Icons.warning_amber_rounded, color: ctx.renk.yokMetin, size: 28),
           const SizedBox(width: 10),
-          const Expanded(child: Text("Hesabını silmek üzeresin")),
+          Expanded(child: Text(cev("Hesabını silmek üzeresin", "You're about to delete your account"))),
         ]),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Şunlar kalıcı olarak silinecek:"),
+            Text(cev("Şunlar kalıcı olarak silinecek:", "The following will be permanently deleted:")),
             const SizedBox(height: 10),
-            _silinecekItem("Tüm sınıfların"),
-            _silinecekItem("Tüm öğrenci kayıtların"),
-            _silinecekItem("Profil bilgilerin"),
-            _silinecekItem("Giriş hesabın (Google/Apple/e-posta)"),
+            _silinecekItem(cev("Tüm sınıfların", "All your classes")),
+            _silinecekItem(cev("Tüm öğrenci kayıtların", "All your student records")),
+            _silinecekItem(cev("Profil bilgilerin", "Your profile details")),
+            _silinecekItem(cev("Giriş hesabın (Google/Apple/e-posta)", "Your sign-in account (Google/Apple/email)")),
             const SizedBox(height: 14),
             Text(
-              "Bu işlem geri alınamaz.",
+              cev("Bu işlem geri alınamaz.", "This can't be undone."),
               style: TextStyle(fontWeight: FontWeight.w800, color: ctx.renk.yokMetin),
             ),
           ],
@@ -570,12 +596,12 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("Vazgeç"),
+            child: Text(cev("Vazgeç", "Cancel")),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: ctx.renk.yokMetin),
-            child: const Text("Devam"),
+            child: Text(cev("Devam", "Continue")),
           ),
         ],
       ),
@@ -599,16 +625,16 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocalState) {
           // Türkçe klavye "sil"i "SİL" yapar; Türkçe dışı klavyede "SIL" de kabul.
-          final yazilan = trBuyut(ctrl.text.trim());
-          final canConfirm = yazilan == 'SİL' || yazilan == 'SIL';
+          final yazilan = buyut(ctrl.text.trim());
+          final canConfirm = yazilan == cev('SİL', 'DELETE') || (!DilTercihi.ingilizce && yazilan == 'SIL');
           return AlertDialog(
-            title: const Text("Son onay"),
+            title: Text(cev("Son onay", "Final confirmation")),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "Onaylamak için aşağıdaki kutuya SİL yaz:",
+                Text(
+                  cev("Onaylamak için aşağıdaki kutuya SİL yaz:", "To confirm, type DELETE in the box below:"),
                   style: TextStyle(fontSize: 14),
                 ),
                 const SizedBox(height: 14),
@@ -620,7 +646,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                   buildCounter: gizliSayac,
                   onChanged: (_) => setLocalState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'SİL',
+                    hintText: cev('SİL', 'DELETE'),
                   ),
                 ),
               ],
@@ -628,7 +654,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text("Vazgeç"),
+                child: Text(cev("Vazgeç", "Cancel")),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -638,7 +664,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                   foregroundColor: Colors.white,
                 ),
                 onPressed: canConfirm ? () => Navigator.pop(ctx, true) : null,
-                child: const Text("Hesabımı Sil"),
+                child: Text(cev("Hesabımı Sil", "Delete My Account")),
               ),
             ],
           );
@@ -689,13 +715,13 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text("Şifreni doğrula"),
+        title: Text(cev("Şifreni doğrula", "Confirm your password")),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "Güvenlik için hesabını silmeden önce şifreni bir kez daha girmen gerekiyor.",
+            Text(
+              cev("Güvenlik için hesabını silmeden önce şifreni bir kez daha girmen gerekiyor.", "For your security, enter your password again before deleting your account."),
               style: TextStyle(fontSize: 14, height: 1.4),
             ),
             const SizedBox(height: 14),
@@ -706,7 +732,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
               maxLength: 128,
               buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
               decoration: InputDecoration(
-                hintText: 'Şifren',
+                hintText: cev('Şifren', 'Your password'),
               ),
             ),
           ],
@@ -714,7 +740,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Vazgeç"),
+            child: Text(cev("Vazgeç", "Cancel")),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -724,7 +750,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                   borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: const Text("Doğrula"),
+            child: Text(cev("Doğrula", "Confirm")),
           ),
         ],
       ),
@@ -756,7 +782,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                 children: [
                   CircularProgressIndicator(color: ctx.renk.vurgu),
                   const SizedBox(height: 16),
-                  const Text("Verilerin siliniyor...",
+                  Text(cev("Verilerin siliniyor...", "Deleting your data..."),
                       style: TextStyle(fontWeight: FontWeight.w600)),
                 ],
               ),
@@ -805,15 +831,15 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Yeniden giriş yap"),
-        content: const Text(
-          "Güvenlik nedeniyle hesabını silmek için yakın zamanda giriş yapmış olman gerekiyor. Çıkış yapıp tekrar giriş yaptıktan sonra silme işlemini yeniden dene.",
+        title: Text(cev("Yeniden giriş yap", "Sign in again")),
+        content: Text(
+          cev("Güvenlik nedeniyle hesabını silmek için yakın zamanda giriş yapmış olman gerekiyor. Çıkış yapıp tekrar giriş yaptıktan sonra silme işlemini yeniden dene.", "For your security, you need to have signed in recently to delete your account. Sign out, sign in again and retry."),
           style: TextStyle(height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Tamam"),
+            child: Text(cev("Tamam", "OK")),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -824,7 +850,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
               backgroundColor: ctx.renk.vurgu,
               foregroundColor: ctx.renk.vurguMetin,
             ),
-            child: const Text("Çıkış Yap"),
+            child: Text(cev("Çıkış Yap", "Sign Out")),
           ),
         ],
       ),

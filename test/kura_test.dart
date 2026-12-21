@@ -1,3 +1,4 @@
+import 'package:cember/dil.dart';
 import 'package:cember/models/ogrenci.dart';
 import 'package:cember/screens/kura_ekrani.dart';
 import 'package:cember/tema_renkleri.dart';
@@ -28,7 +29,7 @@ void main() {
     }
     expect(cikanlar.length, 4, reason: 'tekrar yok: 4 gelen 4 farklı');
     expect(cikanlar.contains('Öğrenci 4'), isFalse, reason: 'gelmeyen kuraya girmez');
-    expect(find.text('4 / 4 çekildi'), findsOneWidget);
+    expect(find.text(cev('4 / 4 çekildi', '4 / 4 picked')), findsOneWidget);
   });
 
   testWidgets('kura: dünden kalan buradaMi:false kurayı daraltmaz (denetim #5 Y1)', (tester) async {
@@ -45,7 +46,7 @@ void main() {
       ),
     ));
     await tester.pump();
-    expect(find.text('0 / 5 çekildi'), findsOneWidget);
+    expect(find.text(cev('0 / 5 çekildi', '0 / 5 picked')), findsOneWidget);
   });
 
   // Denetim #6 görsel #3: yatay telefonda sabit Column taşıyordu.

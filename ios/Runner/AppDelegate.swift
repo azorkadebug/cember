@@ -216,6 +216,7 @@ enum CemberAda {
     }
     return CemberMacAttributes.ContentState(
       takimlar: takimlar,
+      en: m["en"] as? Bool,
       sureVar: (m["sureVar"] as? Bool) ?? false,
       bitis: tarih(m["bitis"]),
       durKalan: (m["durKalan"] as? NSNumber)?.intValue ?? 0,

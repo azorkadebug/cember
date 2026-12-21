@@ -223,7 +223,7 @@ class _AdminEkraniState extends State<AdminEkrani> {
                   backgroundColor: r.vurgu.withAlpha(30),
                   radius: 18,
                   child: Text(
-                    trBuyut('${(k['ad'] ?? '').toString().trim()}?'.substring(0, 1)),
+                    buyut('${(k['ad'] ?? '').toString().trim()}?'.substring(0, 1)),
                     style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w800),
                   ),
                 ),

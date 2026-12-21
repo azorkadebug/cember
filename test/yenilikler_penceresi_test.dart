@@ -1,5 +1,6 @@
 // "Yenilikler" penceresi: sürüm başına bir kez açılır, tanıtımı yeni
 // bitiren kullanıcıya hiç çıkmaz, dar ekranda ve büyük yazıda taşmaz.
+import 'package:cember/dil.dart';
 import 'package:cember/tema_renkleri.dart';
 import 'package:cember/widgets/yenilikler_penceresi.dart';
 import 'package:flutter/material.dart';
@@ -56,26 +57,26 @@ void main() {
     SharedPreferences.setMockInitialValues({'tanitim_goruldu_v1_1': true});
     await tester.pumpWidget(_uygulama());
     await tester.pumpAndSettle();
-    expect(find.text("Çember'deki yenilikler"), findsOneWidget);
+    expect(find.text(cev("Çember'deki yenilikler", "What's new in Çember")), findsOneWidget);
 
-    await tester.tap(find.text('Devam et'));
+    await tester.tap(find.text(cev('Devam et', 'Continue')));
     await tester.pumpAndSettle();
-    expect(find.text("Çember'deki yenilikler"), findsNothing);
+    expect(find.text(cev("Çember'deki yenilikler", "What's new in Çember")), findsNothing);
 
     // Uygulama yeniden açılınca çıkmaz.
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_uygulama());
     await tester.pumpAndSettle();
-    expect(find.text("Çember'deki yenilikler"), findsNothing);
+    expect(find.text(cev("Çember'deki yenilikler", "What's new in Çember")), findsNothing);
   });
 
   testWidgets('X ile kapanır', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(_uygulama());
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Kapat'));
+    await tester.tap(find.byTooltip(cev('Kapat', 'Close')));
     await tester.pumpAndSettle();
-    expect(find.text("Çember'deki yenilikler"), findsNothing);
+    expect(find.text(cev("Çember'deki yenilikler", "What's new in Çember")), findsNothing);
   });
 
   testWidgets('tanıtımı yeni bitiren kullanıcıya çıkmaz', (tester) async {
@@ -83,14 +84,14 @@ void main() {
     await YeniliklerPenceresi.goruldueIsaretle(); // tanitim_ekrani _bitir()
     await tester.pumpWidget(_uygulama());
     await tester.pumpAndSettle();
-    expect(find.text("Çember'deki yenilikler"), findsNothing);
+    expect(find.text(cev("Çember'deki yenilikler", "What's new in Çember")), findsNothing);
   });
 
   testWidgets('eski sürümün kaydı varsa yeni sürümde yine açılır', (tester) async {
     SharedPreferences.setMockInitialValues({'yenilikler_gorulen_surum': '1.1.0'});
     await tester.pumpWidget(_uygulama());
     await tester.pumpAndSettle();
-    expect(find.text("Çember'deki yenilikler"), findsOneWidget);
+    expect(find.text(cev("Çember'deki yenilikler", "What's new in Çember")), findsOneWidget);
   });
 
   const boyutlar = {
@@ -110,12 +111,12 @@ void main() {
           await tester.pumpWidget(_uygulama(parlaklik: p, olcek: olcek));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.text('Devam et'), findsOneWidget);
+          expect(find.text(cev('Devam et', 'Continue')), findsOneWidget);
           // Düğmeye kaydırarak ulaşılabiliyor ve basılabiliyor.
-          await tester.ensureVisible(find.text('Devam et'));
-          await tester.tap(find.text('Devam et'));
+          await tester.ensureVisible(find.text(cev('Devam et', 'Continue')));
+          await tester.tap(find.text(cev('Devam et', 'Continue')));
           await tester.pumpAndSettle();
-          expect(find.text("Çember'deki yenilikler"), findsNothing);
+          expect(find.text(cev("Çember'deki yenilikler", "What's new in Çember")), findsNothing);
         });
       }
     }

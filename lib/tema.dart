@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'dil.dart';
+
 import 'utils/metin.dart';
 
 /// Gizlilik politikası ve KVKK aydınlatma metni (web'de yayında).
-const String gizlilikPolitikasiUrl = 'https://cemberapp-2a101.web.app/privacy.html';
+String get gizlilikPolitikasiUrl => cev('https://cemberapp-2a101.web.app/privacy.html', 'https://cemberapp-2a101.web.app/privacy-en.html');
 
 class AppTema {
   // "Teneffüs" görünümü (Sabri'nin seçimi, 2026-10-04): charcoal yerine
@@ -145,6 +147,9 @@ class AppTema {
       case 'pembe': return const Color(0xFFEC407A);
       case 'lacivert': return const Color(0xFF283593);
       case 'gri': return const Color(0xFF757575);
+      case 'kahverengi': return const Color(0xFF6D4C41);
+      case 'turkuaz': return const Color(0xFF26C6DA);
+      case 'bordo': return const Color(0xFF7B1C2E);
       default: return ana;
     }
   }

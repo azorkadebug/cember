@@ -4,6 +4,7 @@ import '../widgets/yenilikler_penceresi.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../tema.dart';
 import '../tema_renkleri.dart';
+import '../dil.dart';
 
 /// İlk açılışta gösterilen tanıtım carousel'i (v1.1).
 /// Bir kez gösterilir; [goruldueMu] / [goruldueIsaretle] ile takip edilir.
@@ -39,33 +40,33 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
   final _controller = PageController();
   int _sayfa = 0;
 
-  static const _sayfalar = [
+  static List<_TanitimSayfasi> get _sayfalar => [
     _TanitimSayfasi(
       Icons.school_rounded,
-      'Sınıfını Kur',
-      'Sınıflarını ekle, branşını seç. Derste ne takip ediyorsan '
-          '— forma, kitap, boya, enstrüman — branşına göre hazır gelir.',
+      cev('Sınıfını Kur', 'Set Up Your Class'),
+      cev('Sınıflarını ekle, branşını seç. Derste ne takip ediyorsan '
+          '— forma, kitap, boya, enstrüman — branşına göre hazır gelir.', 'Add your classes and choose your subject. Whatever you track in class — PE uniforms, books, paint, instruments — is already set up.'),
       Color(0xFF63C77A),
     ),
     _TanitimSayfasi(
       Icons.fact_check_rounded,
-      'Yoklamanı Tek Dokunuşla Al',
-      'Kim geldi, kim gelmedi? Dokun, işaretle. Kitabını ya da formasını '
-          'unutanı da aynı ekranda not et. Hepsi tarihiyle kaydedilir.',
+      cev('Yoklamanı Tek Dokunuşla Al', 'Attendance in One Tap'),
+      cev('Kim geldi, kim gelmedi? Dokun, işaretle. Kitabını ya da formasını '
+          'unutanı da aynı ekranda not et. Hepsi tarihiyle kaydedilir.', "Who's here, who isn't? Just tap. Note who forgot their book or PE uniform on the same screen. Everything is saved with its date."),
       Color(0xFF4FA3F7),
     ),
     _TanitimSayfasi(
       Icons.emoji_events_rounded,
-      'Adil Takımlar Kur',
-      'Bir dokunuşla dengeli takımlar oluştur. Uygulama, anlaşamayan '
-          'öğrencileri ayrı takımlara koyar. Skor tablosu ve süre sayacı da hazır.',
+      cev('Adil Takımlar Kur', 'Make Fair Teams'),
+      cev('Bir dokunuşla dengeli takımlar oluştur. Uygulama, anlaşamayan '
+          'öğrencileri ayrı takımlara koyar. Skor tablosu ve süre sayacı da hazır.', 'Create balanced teams in one tap. The app keeps students who clash on different teams. A scoreboard and timer are ready too.'),
       Color(0xFFFFD84D),
     ),
     _TanitimSayfasi(
       Icons.visibility_off_rounded,
-      'Öğrenci Bilgileri Güvende',
-      'Sunum yaparken ya da ekran görüntüsü paylaşırken demo modunu aç: '
-          'gerçek isimler gizlenir, yerlerine rastgele isimler görünür.',
+      cev('Öğrenci Bilgileri Güvende', 'Student Data Stays Safe'),
+      cev('Sunum yaparken ya da ekran görüntüsü paylaşırken demo modunu aç: '
+          'gerçek isimler gizlenir, yerlerine rastgele isimler görünür.', 'Turn on demo mode when presenting or sharing a screenshot: real names are hidden and made-up names appear instead.'),
       Color(0xFFB794F6),
     ),
   ];
@@ -104,7 +105,7 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
                     minimumSize: const Size(64, 44),
                   ),
                   // grey.shade500 beyaz üzerinde 2,8:1 veriyordu.
-                  child: Text('Atla',
+                  child: Text(cev('Atla', 'Skip'),
                       style: TextStyle(color: r.metin, fontWeight: FontWeight.w600, fontSize: 17)),
                 ),
               ),
@@ -166,7 +167,7 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
             ),
             // Sayfa noktaları
             Semantics(
-              label: 'Sayfa ${_sayfa + 1} / ${_sayfalar.length}',
+              label: cev('Sayfa ${_sayfa + 1} / ${_sayfalar.length}', 'Page ${_sayfa + 1} of ${_sayfalar.length}'),
               excludeSemantics: true,
               child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -202,7 +203,7 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
                       _controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
                     }
                   },
-                  child: Text(_sonSayfa ? 'Hadi Başlayalım!' : 'İleri',
+                  child: Text(_sonSayfa ? cev('Hadi Başlayalım!', "Let's Go!") : cev('İleri', 'Next'),
                       style: const TextStyle(fontSize: 20)),
                 ),
               ),

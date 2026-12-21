@@ -14,6 +14,7 @@ import 'ada_servisi.dart';
 import 'alarm_servisi.dart';
 import 'demo_modu.dart';
 import 'firestore_service.dart';
+import '../dil.dart';
 
 /// Skor ekranındaki 2 dakikalık molanın kaydı: hangi takımdan hangi oyuncu,
 /// ne zaman bitiyor. Skor ekranından çıkınca molalar siliniyordu (denetim
@@ -52,6 +53,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     // değişsin: demo açılınca kilit ekranında gerçek ad kalıyordu.
     DemoModu.durum.addListener(_alarmlariEsitle);
     BildirimTercihi.adGoster.addListener(_alarmlariEsitle);
+    DilTercihi.kod.addListener(_alarmlariEsitle);
   }
 
   static const String _anahtarOnEki = 'aktif_mac';
@@ -341,7 +343,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     return [
       if (_bitis != null)
         PlanliAlarm(
-            id: 'sure', zaman: _bitis!, baslik: 'Süre bitti', govde: sonucMetni(takimlar), ses: 'sure_bitti.wav'),
+            id: 'sure', zaman: _bitis!, baslik: cev('Süre bitti', "Time's up"), govde: sonucMetni(takimlar), ses: 'sure_bitti.wav'),
       for (final m in _molalar) _molaAlarmi(m, takimlar),
     ];
   }
@@ -366,16 +368,16 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     final bulunan = _oyuncuBul(takimlar, m);
     final takim = bulunan?.$1 ?? (m.takimIndex < takimlar.length ? takimlar[m.takimIndex] : null);
     final oyuncu = BildirimTercihi.adGoster.value ? bulunan?.$2 : null;
-    final renk = takim != null && takim.renkAdi.isNotEmpty ? takim.renkAdi : null;
+    final renk = takim != null && takim.renkAdi.isNotEmpty ? renkGoster(takim.renkAdi) : null;
     final String govde;
     if (oyuncu != null) {
-      govde = '${kisaAd(oyuncu.gorunenAd)}${renk != null ? ' ($renk)' : ''} oyuna dönebilir.';
+      govde = cev('${kisaAd(oyuncu.gorunenAd)}${renk != null ? ' ($renk)' : ''} oyuna dönebilir.', '${kisaAd(oyuncu.gorunenAd)}${renk != null ? ' ($renk)' : ''} can return to the game.');
     } else if (renk != null) {
-      govde = '$renk takımındaki oyuncu oyuna dönebilir.';
+      govde = cev('$renk takımındaki oyuncu oyuna dönebilir.', 'The $renk team player can return to the game.');
     } else {
-      govde = 'Moladaki oyuncu oyuna dönebilir.';
+      govde = cev('Moladaki oyuncu oyuna dönebilir.', 'The player on break can return to the game.');
     }
-    return PlanliAlarm(id: 'mola_${m.oyuncuId}', zaman: m.bitis, baslik: 'Mola bitti', ses: 'mola_bitti.wav', govde: govde);
+    return PlanliAlarm(id: 'mola_${m.oyuncuId}', zaman: m.bitis, baslik: cev('Mola bitti', 'Break over'), ses: 'mola_bitti.wav', govde: govde);
   }
 
   /// Kilit ekranı için: "Ayşe Nur Kaya" → "Ayşe Nur K.". Harf içermeyen
@@ -408,23 +410,23 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     String ad(TakimBilgi t) => t.isim.isNotEmpty
         ? t.isim
         : t.renkAdi.isNotEmpty
-            ? t.renkAdi
-            : 'Takım ${takimlar.indexOf(t) + 1}';
+            ? renkGoster(t.renkAdi)
+            : cev('Takım ${takimlar.indexOf(t) + 1}', 'Team ${takimlar.indexOf(t) + 1}');
     final onde = ondekiler(takimlar);
-    if (onde.isEmpty) return 'Berabere!';
-    if (onde.length == 1) return '${ad(onde.single)} kazandı!';
+    if (onde.isEmpty) return cev('Berabere!', "It's a tie!");
+    if (onde.length == 1) return cev('${ad(onde.single)} kazandı!', '${ad(onde.single)} won!');
     final adlar = onde.map(ad).toList();
-    return '${adlar.sublist(0, adlar.length - 1).join(', ')} ve ${adlar.last} berabere!';
+    return cev('${adlar.sublist(0, adlar.length - 1).join(', ')} ve ${adlar.last} berabere!', '${adlar.sublist(0, adlar.length - 1).join(', ')} and ${adlar.last} tied!');
   }
 
   /// Süre bitti bildiriminin metni: kazanan (ya da berabere) + forma
   /// renkleriyle skor. "Turbo Tavşanlar kazandı! Kırmızı 5 – Mavi 3".
   @visibleForTesting
   static String sonucMetni(List<TakimBilgi> takimlar) {
-    if (takimlar.isEmpty) return 'Maç süresi doldu.';
-    String renk(TakimBilgi t) => t.renkAdi.isNotEmpty ? t.renkAdi : t.isim;
+    if (takimlar.isEmpty) return cev('Maç süresi doldu.', "Time's up.");
+    String renk(TakimBilgi t) => t.renkAdi.isNotEmpty ? renkGoster(t.renkAdi) : t.isim;
     final skorlar = takimlar.map((t) => '${renk(t)} ${t.skor}').join(' – ');
-    return '${sonucBasligi(takimlar) ?? 'Maç süresi doldu.'} $skorlar';
+    return cev('${sonucBasligi(takimlar) ?? 'Maç süresi doldu.'} $skorlar', "${sonucBasligi(takimlar) ?? "Time's up."} $skorlar");
   }
 
   void _alarmlariEsitle() {
@@ -442,8 +444,8 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     String ad(TakimBilgi t, int i) => t.isim.isNotEmpty
         ? t.isim
         : t.renkAdi.isNotEmpty
-            ? t.renkAdi
-            : 'Takım ${i + 1}';
+            ? renkGoster(t.renkAdi)
+            : cev('Takım ${i + 1}', 'Team ${i + 1}');
     return {
       'takimlar': [
         for (var i = 0; i < takimlar.length; i++)
@@ -454,6 +456,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
             'skor': takimlar[i].skor,
           },
       ],
+      'en': DilTercihi.ingilizce,
       'sureVar': _toplamSaniye > 0,
       'bitis': _timerBitti ? null : _bitis?.millisecondsSinceEpoch,
       'durKalan': _bitis == null ? _durKalan : 0,
@@ -609,6 +612,7 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
   static Future<void> tamTemizlik([String? uid]) async {
     _instance._bellegiSifirla();
     _instance._alarmlariEsitle();
+    unawaited(AlarmServisi.teslimEdilenleriTemizle());
     try {
       final prefs = await SharedPreferences.getInstance();
       final silinecek = prefs
@@ -625,12 +629,23 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     _instance.notifyListeners();
   }
 
+  /// Maç bellekte zaten sürüyorsa dokunmaz. Uygulama ağacı dil değişince
+  /// baştan kuruluyor; yeniden yüklemek, Firestore o an okunamazsa süren maçı
+  /// siliyordu (Codex denetimi, 2026-12-21).
+  Future<void> gerekirseYukle(String uid) async {
+    if (_aktifUid == uid && aktif) return;
+    await yukle(uid);
+  }
+
   /// Giriş sonrası yarım kalan maçı geri yükler.
   ///
   /// Öğrenci adları yerelde tutulmadığı için Firestore'dan tazelenir;
   /// silinmiş öğrenciler maç kadrosundan düşer.
   Future<bool> yukle(String uid) async {
     _aktifUid = uid;
+    // Uygulama kapalıyken çalmış bildirimde öğrenci adı kalmasın; yalnız arka
+    // plandan dönüşte siliniyordu (gizlilik denetimi, 2026-12-21).
+    unawaited(AlarmServisi.teslimEdilenleriTemizle());
     final prefs = await SharedPreferences.getInstance();
 
     var json = prefs.getString(_anahtar!);
@@ -672,10 +687,14 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
       // Adları Firestore'dan getir. Yarışmada deplasman sınıfınınkiler de
       // (denetim #5 O2); o sınıf okunamazsa maçı kaybetmektense o kadro
       // boş gelsin.
+      var kadroEksik = false;
       final ogrenciler = [
         ...await ogrenciKaynagi(uid, sinifId),
         for (final ek in ekSinifIdler)
-          ...await ogrenciKaynagi(uid, ek).catchError((_) => <Ogrenci>[]),
+          ...await ogrenciKaynagi(uid, ek).catchError((_) {
+            kadroEksik = true;
+            return <Ogrenci>[];
+          }),
       ];
       final adaGore = {for (final o in ogrenciler) o.id: o};
 
@@ -756,7 +775,12 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
       if (!kontrolEt(alarm: false) && _bitis != null) _zamanlayiciKur();
 
       // Yeni biçimde ve doğru anahtarla tekrar yaz (eski kayıttan geldiyse).
-      await kaydet();
+      // Okunamayan kadro boş hâliyle kaydın üstüne yazılmasın.
+      if (kadroEksik) {
+        _alarmlariEsitle();
+      } else {
+        await kaydet();
+      }
       notifyListeners();
       return true;
     } on FirebaseException catch (_) {

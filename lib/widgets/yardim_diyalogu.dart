@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../tema.dart';
 import '../tema_renkleri.dart';
 import 'cikartma.dart';
+import '../dil.dart';
 
 /// Her ekranın app bar'ına eklenebilen yardım dialogu.
 ///
@@ -39,42 +40,42 @@ class YardimDiyalogu extends StatelessWidget {
   /// Sınıflarım yardımı; ana ekrandaki yardım simgesi Profil'e taşındı.
   static Future<void> siniflarim(BuildContext context) => goster(
         context,
-        baslik: 'Sınıflarım — Yardım',
-        bolumler: const [
+        baslik: cev('Sınıflarım — Yardım', 'Your Classes — Help'),
+        bolumler: [
           YardimBolumu(
             ikon: Icons.add_circle_outline_rounded,
-            baslik: 'Yeni sınıf oluştur',
-            aciklama: 'Sağ alttaki "Sınıf Ekle" düğmesi → sınıf adı yaz (örn. 7-A) ve branşını seç. Kontrol kalemleri (forma, kitap, boya…) branşa göre hazır gelir; takım renkleri de otomatik atanır.',
+            baslik: cev('Yeni sınıf oluştur', 'Create a class'),
+            aciklama: cev('Sağ alttaki "Sınıf Ekle" düğmesi → sınıf adı yaz (örn. 7-A) ve branşını seç. Kontrol kalemleri (forma, kitap, boya…) branşa göre hazır gelir; takım renkleri de otomatik atanır.', 'Tap "Add Class" at the bottom right → enter a name (e.g. 7-A) and choose your subject. Checklist items (PE uniform, book, paint…) are ready for your subject, and team colors are set automatically.'),
             renk: Color(0xFF63C77A),
           ),
           YardimBolumu(
             ikon: Icons.touch_app_rounded,
-            baslik: 'Sınıfa giriş',
-            aciklama: 'Sınıf kartına dokun → o sınıfın öğrenci listesi açılır. Yoklama alabilir, öğrenci ekleyebilir, takım kurup oyun başlatabilirsin. Karttaki yüzde, son yoklamada gelenlerin oranı; "?" bugün yoklama alınmadığını gösterir.',
+            baslik: cev('Sınıfa giriş', 'Open a class'),
+            aciklama: cev('Sınıf kartına dokun → o sınıfın öğrenci listesi açılır. Yoklama alabilir, öğrenci ekleyebilir, takım kurup oyun başlatabilirsin. Karttaki yüzde, son yoklamada gelenlerin oranı; "?" bugün yoklama alınmadığını gösterir.', 'Tap a class card to see its students. You can take attendance, add students, make teams and start a game. The percentage on the card is the attendance rate from last time; "?" means attendance hasn\'t been taken today.'),
             renk: Color(0xFF4FA3F7),
           ),
           YardimBolumu(
             ikon: Icons.sports_kabaddi_rounded,
-            baslik: 'Sınıflar Arası Yarışma',
-            aciklama: 'Sınıf kartlarının sonundaki "Sınıflar Arası Yarışma" kartı: iki sınıfı karşı karşıya getir (örn. 7-A ile 7-B) — maç, bilgi yarışması, münazara… Her sınıf bir takım olur, skor tablosu açılır.',
+            baslik: cev('Sınıflar Arası Yarışma', 'Class vs Class'),
+            aciklama: cev('Sınıf kartlarının sonundaki "Sınıflar Arası Yarışma" kartı: iki sınıfı karşı karşıya getir (örn. 7-A ile 7-B) — maç, bilgi yarışması, münazara… Her sınıf bir takım olur, skor tablosu açılır.', 'The "Class vs Class" card after your classes puts two classes head to head (e.g. 7-A vs 7-B): a match, quiz or debate. Each class becomes a team and the scoreboard opens.'),
             renk: Color(0xFFFFA63D),
           ),
           YardimBolumu(
             ikon: Icons.edit_rounded,
-            baslik: 'Sınıf adı değiştir / taşı / sil',
-            aciklama: 'Kartın sağ altındaki ⋯ düğmesine dokun ya da karta basılı tut → "İsmi Düzenle", "Geçmiş Yıla Taşı" ya da "Sınıfı Sil". Silme geri alınamaz.',
+            baslik: cev('Sınıf adı değiştir / taşı / sil', 'Rename / move / delete a class'),
+            aciklama: cev('Kartın sağ altındaki ⋯ düğmesine dokun ya da karta basılı tut → "İsmi Düzenle", "Geçmiş Yıla Taşı" ya da "Sınıfı Sil". Silme geri alınamaz.', 'Tap ⋯ at the bottom right of the card, or press and hold the card → "Rename", "Move to Past Year" or "Delete Class". Deleting can\'t be undone.'),
             renk: Color(0xFFFF6B57),
           ),
           YardimBolumu(
             ikon: Icons.visibility_off_rounded,
-            baslik: 'Demo modu',
-            aciklama: 'Profil → "Demo modu": öğrenci adları sahte isimlerle gösterilir (sunum ve ekran görüntüsü için). Açıkken her ekranın üstünde turuncu şerit görünür.',
+            baslik: cev('Demo modu', 'Demo mode'),
+            aciklama: cev('Profil → "Demo modu": öğrenci adları sahte isimlerle gösterilir (sunum ve ekran görüntüsü için). Açıkken her ekranın üstünde turuncu şerit görünür.', 'Profile → "Demo mode": students appear under made-up names (for presentations and screenshots). While it is on, an orange strip shows at the top of every screen.'),
             renk: Color(0xFFB794F6),
           ),
           YardimBolumu(
             ikon: Icons.palette_rounded,
-            baslik: 'Takım renkleri',
-            aciklama: 'Takım kurarken formalar sırayla renk alır: kırmızı, mavi, sarı, yeşil, siyah, turuncu, mor, lacivert. Sınıfın forma listesini öğrenci ekranındaki ⋮ menüsünden "Takım Renkleri" ile değiştirebilirsin.',
+            baslik: cev('Takım renkleri', 'Team colors'),
+            aciklama: cev('Takım kurarken formalar sırayla renk alır: kırmızı, mavi, sarı, yeşil, siyah, turuncu, mor, lacivert. Sınıfın forma listesini öğrenci ekranındaki ⋮ menüsünden "Takım Renkleri" ile değiştirebilirsin.', 'Teams get jersey colors in order: red, blue, yellow, green, black, orange, purple, navy. Change the list for a class under "Team Colors" in the ⋮ menu on the class screen.'),
             renk: Color(0xFF8E24AA),
           ),
         ],
@@ -86,7 +87,7 @@ class YardimDiyalogu extends StatelessWidget {
     required List<YardimBolumu> bolumler,
   }) {
     return showModalBottomSheet(
-      barrierLabel: 'Kapat',
+      barrierLabel: cev('Kapat', 'Close'),
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -140,7 +141,7 @@ class YardimDiyalogu extends StatelessWidget {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Kapat',
+                    tooltip: cev('Kapat', 'Close'),
                     color: r.metin,
                     style: IconButton.styleFrom(
                       backgroundColor: r.kart,

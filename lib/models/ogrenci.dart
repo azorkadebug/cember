@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/demo_modu.dart';
 import '../services/sifreleme_service.dart';
+import '../dil.dart';
 
 /// Öğrencilere atanabilecek elementler ve çatışma kuralları.
 /// Aynı takıma düşmemeleri gereken çiftler: ateş↔su, toprak↔hava.
@@ -28,11 +29,11 @@ class ElementSistemi {
     'hava': Color(0xFF78909C),
   };
 
-  static const Map<String, String> etiketler = {
-    'ates': 'Ateş',
-    'su': 'Su',
-    'toprak': 'Toprak',
-    'hava': 'Hava',
+  static Map<String, String> get etiketler => {
+    'ates': cev('Ateş', 'Fire'),
+    'su': cev('Su', 'Water'),
+    'toprak': cev('Toprak', 'Earth'),
+    'hava': cev('Hava', 'Air'),
   };
 
   static const Map<String, String> catismalar = {
@@ -84,15 +85,15 @@ class Ogrenci {
   int kaptanSayisi;
   int? sonKaptanlik;
 
-  static const Map<String, String> rozetTanimlari = {
-    'cevre_dostu': '🌿 Çevre Dostu',
-    'yardimci_antrenor': '🏅 Yardımcı Antrenör',
-    'centilmen': '🤝 Centilmen',
-    'lider': '👑 Lider',
-    'fair_play': '🕊️ Fair Play',
-    'guler_yuz': '😊 Güler Yüz',
-    'takim_ruhu': '💪 Takım Ruhu',
-    'strateji_ustasi': '🧠 Strateji Ustası',
+  static Map<String, String> get rozetTanimlari => {
+    'cevre_dostu': cev('🌿 Çevre Dostu', '🌿 Eco Champion'),
+    'yardimci_antrenor': cev('🏅 Yardımcı Antrenör', '🏅 Assistant Coach'),
+    'centilmen': cev('🤝 Centilmen', '🤝 Good Sport'),
+    'lider': cev('👑 Lider', '👑 Leader'),
+    'fair_play': cev('🕊️ Fair Play', '🕊️ Fair Play'),
+    'guler_yuz': cev('😊 Güler Yüz', '😊 Bright Smile'),
+    'takim_ruhu': cev('💪 Takım Ruhu', '💪 Team Spirit'),
+    'strateji_ustasi': cev('🧠 Strateji Ustası', '🧠 Strategy Master'),
   };
 
   Ogrenci({

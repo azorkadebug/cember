@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../tema.dart';
 import '../tema_renkleri.dart';
 import 'cikartma.dart';
+import '../dil.dart';
 
 /// Güncellemeden sonra bir kez açılan "Yenilikler" penceresi.
 ///
@@ -20,18 +21,18 @@ class YeniliklerPenceresi extends StatelessWidget {
 
   /// Maddelerin anlattığı sürüm (pubspec'teki sürümden bağımsız: yamada
   /// pencere yeniden çıkmasın diye elle artırılır).
-  static const surum = '1.2.0';
+  static const surum = '2.0.4';
   static const _prefsAnahtari = 'yenilikler_gorulen_surum';
 
-  static const _maddeler = [
-    _Madde(Icons.palette_rounded, 0,
-        'Yepyeni Teneffüs görünümü: renkli sınıflar, her öğrenciye ayrı renk.'),
-    _Madde(Icons.dark_mode_rounded, 4,
-        "Koyu tema geldi: Profil'deki Görünüm ayarından seç."),
-    _Madde(Icons.casino_rounded, 3,
-        'Sınıf ekranındaki zar simgesiyle rastgele öğrenci seç; aynı gün kimse iki kez çıkmaz.'),
-    _Madde(Icons.event_repeat_rounded, 2,
-        "Geçen yılın sınıfları Geçmiş Yıllar'da; öğrencileri Geçen Yıldan Ekle ile taşı."),
+  static List<_Madde> get _maddeler => [
+    _Madde(Icons.translate_rounded, 0,
+        cev("Çember artık İngilizce de var: Profil'deki Dil ayarından seç.", 'Çember now speaks English. You can change the language in Profile.')),
+    _Madde(Icons.phone_iphone_rounded, 4,
+        cev("iPhone'da maçın skoru ve süresi kilit ekranında ve Dinamik Ada'da.", 'On iPhone, the score and timer show on the lock screen and in the Dynamic Island.')),
+    _Madde(Icons.schedule_rounded, 3,
+        cev('Bu saatte genelde açtığın sınıf, Sınıflarım ekranının üstünde hazır.', 'The class you usually open at this time is ready at the top of Your Classes.')),
+    _Madde(Icons.privacy_tip_rounded, 2,
+        cev("Gizlilik Politikası yenilendi; Profil'den okuyabilirsin.", 'We updated the Privacy Policy; you can read it in Profile.')),
   ];
 
   static Future<bool> goruldueMu() async {
@@ -94,7 +95,7 @@ class YeniliklerPenceresi extends StatelessWidget {
                     const SizedBox(height: 14),
                     Semantics(
                       header: true,
-                      child: Text("Çember'deki yenilikler",
+                      child: Text(cev("Çember'deki yenilikler", "What's new in Çember"),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               fontFamily: AppTema.baslikFontu,
@@ -114,7 +115,7 @@ class YeniliklerPenceresi extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Devam et', style: TextStyle(fontSize: 18)),
+                          child: Text(cev('Devam et', 'Continue'), style: TextStyle(fontSize: 18)),
                         ),
                       ),
                     ),
@@ -125,7 +126,7 @@ class YeniliklerPenceresi extends StatelessWidget {
                 top: 6,
                 right: 6,
                 child: IconButton(
-                  tooltip: 'Kapat',
+                  tooltip: cev('Kapat', 'Close'),
                   constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   icon: Icon(Icons.close_rounded, color: r.metin, size: 26),
                   onPressed: () => Navigator.pop(context),

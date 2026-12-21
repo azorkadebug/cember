@@ -11,6 +11,7 @@ import '../models/ogrenci.dart';
 import '../models/kontrol_kalemi.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
+import '../dil.dart';
 
 /// Günlük yoklama ızgarası: öğrenci × (geldi/yok + günlük kalemler).
 /// Tarihli kayıt tutar; "Hepsini Geldi Yap" ile sıfırlanır (Kaydet gerekir).
@@ -64,7 +65,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       '${_tarih.year}-${_tarih.month.toString().padLeft(2, '0')}-${_tarih.day.toString().padLeft(2, '0')}';
 
   /// Ekranda gösterilen hâli: "23 Ağustos 2026".
-  String get _tarihEtiketi => DateFormat('d MMMM yyyy', 'tr').format(_tarih);
+  String get _tarihEtiketi => DateFormat(cev('d MMMM yyyy', 'MMMM d, yyyy'), dilKodu).format(_tarih);
 
   @override
   void initState() {
@@ -93,10 +94,10 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       if (sunucudanAlinamadi && mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             duration: Duration(seconds: 6),
             showCloseIcon: true,
-            content: Text('İnternet yok: bu günün önceki kaydı getirilemedi. Yoklamayı alabilirsin, bağlantı gelince gönderilir.'),
+            content: Text(cev('İnternet yok: bu günün önceki kaydı getirilemedi. Yoklamayı alabilirsin, bağlantı gelince gönderilir.', "No internet: the earlier record for this day couldn't be loaded. You can still take attendance; it will sync when you're online.")),
           ));
         });
       }
@@ -157,7 +158,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       if (fark.isNotEmpty) kayitlar[o.id] = fark;
     }
     if (kayitlar.isEmpty && _kayitVar) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Değişiklik yok.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(cev('Değişiklik yok.', 'No changes.'))));
       return true;
     }
     setState(() => _kaydediyor = true);
@@ -180,7 +181,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       if (mounted) {
         setState(() { _kaydediyor = false; _kayitVar = true; _ilkKayitlar = _kopyala(_kayitlar); });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('$_tarihEtiketi yoklaması kaydedildi'),
+          content: Text(cev('$_tarihEtiketi yoklaması kaydedildi', 'Attendance for $_tarihEtiketi saved')),
           backgroundColor: AppTema.basari,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -191,8 +192,8 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       // Yazma kuyrukta: kalıcı önbellek açık, bağlantı gelince gidecek.
       if (mounted) {
         setState(() { _kaydediyor = false; _kayitVar = true; _ilkKayitlar = _kopyala(_kayitlar); });
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Bağlantı yok. Yoklama kaydedildi, internet gelince gönderilecek.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(cev('Bağlantı yok. Yoklama kaydedildi, internet gelince gönderilecek.', "No connection. Attendance saved; it will sync when you're online.")),
           backgroundColor: AppTema.uyari,
         ));
       }
@@ -201,7 +202,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       if (mounted) {
         setState(() => _kaydediyor = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Kaydedilemedi, tekrar dene.'),
+          content: Text(cev('Kaydedilemedi, tekrar dene.', "Couldn't save. Try again.")),
           backgroundColor: AppTema.tehlike,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -225,14 +226,14 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       final onay = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Yoklama sıfırlansın mı?'),
-          content: const Text(
-              'Bu dersteki tüm "Yok" işaretleri ve eksik kalemler silinip herkes "Geldi" olarak işaretlenecek.'),
+          title: Text(cev('Yoklama sıfırlansın mı?', 'Reset attendance?')),
+          content: Text(
+              cev('Bu dersteki tüm "Yok" işaretleri ve eksik kalemler silinip herkes "Geldi" olarak işaretlenecek.', 'All absences and missing items in this lesson will be cleared and everyone will be marked "Present".')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cev('Vazgeç', 'Cancel'))),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text('Sıfırla',
+              child: Text(cev('Sıfırla', 'Reset'),
                   style: TextStyle(color: ctx.renk.tehlike, fontWeight: FontWeight.w700)),
             ),
           ],
@@ -273,11 +274,11 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
   Future<String?> _kirliSor() => showDialog<String>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Kaydedilmemiş değişiklikler'),
-          content: const Text('Yoklamada kaydetmediğin işaretler var.'),
+          title: Text(cev('Kaydedilmemiş değişiklikler', 'Unsaved changes')),
+          content: Text(cev('Yoklamada kaydetmediğin işaretler var.', 'You have unsaved attendance changes.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, 'cik'), child: const Text('Kaydetmeden çık')),
-            FilledButton(onPressed: () => Navigator.pop(c, 'kaydet'), child: const Text('Kaydet')),
+            TextButton(onPressed: () => Navigator.pop(c, 'cik'), child: Text(cev('Kaydetmeden çık', 'Leave without saving'))),
+            FilledButton(onPressed: () => Navigator.pop(c, 'kaydet'), child: Text(cev('Kaydet', 'Save'))),
           ],
         ),
       );
@@ -318,13 +319,13 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Yoklama${widget.sinifAd != null ? ' • ${widget.sinifAd}' : ''}',
+            Text(cev('Yoklama${widget.sinifAd != null ? ' • ${widget.sinifAd}' : ''}', 'Attendance${widget.sinifAd != null ? ' • ${widget.sinifAd}' : ''}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontFamily: AppTema.baslikFontu, fontWeight: FontWeight.w600, fontSize: 20)),
             Semantics(
               button: true,
-              label: 'Tarih: $_tarihEtiketi, değiştirmek için dokun',
+              label: cev('Tarih: $_tarihEtiketi, değiştirmek için dokun', 'Date: $_tarihEtiketi, tap to change'),
               excludeSemantics: true,
               child: GestureDetector(
               onTap: _tarihSec,
@@ -334,7 +335,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Flexible(
-                  child: Text(buGun ? 'Bugün — $_tarihEtiketi' : _tarihEtiketi,
+                  child: Text(buGun ? cev('Bugün — $_tarihEtiketi', 'Today — $_tarihEtiketi') : _tarihEtiketi,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontFamily: AppTema.govdeFontu, fontSize: 13, fontWeight: FontWeight.w700, color: r.metinIkincil)),
@@ -348,7 +349,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
           ],
         ),
         actions: [
-          IconButton(icon: const Icon(Icons.calendar_today_rounded, size: 20), tooltip: 'Tarih seç', onPressed: _tarihSec),
+          IconButton(icon: const Icon(Icons.calendar_today_rounded, size: 20), tooltip: cev('Tarih seç', 'Choose date'), onPressed: _tarihSec),
         ],
       ),
       body: _yukleniyor
@@ -358,15 +359,15 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.cloud_off_rounded, size: 56, color: r.bosDurumIkonu),
                     const SizedBox(height: 12),
-                    Text('Yoklama yüklenemedi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: r.metinIkincil)),
+                    Text(cev('Yoklama yüklenemedi', "Couldn't load attendance"), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: r.metinIkincil)),
                     const SizedBox(height: 4),
-                    Text('Bağlantını kontrol edip tekrar dene.', style: TextStyle(color: r.metinUcuncul)),
+                    Text(cev('Bağlantını kontrol edip tekrar dene.', 'Check your connection and try again.'), style: TextStyle(color: r.metinUcuncul)),
                     const SizedBox(height: 16),
-                    FilledButton.icon(onPressed: _yukle, icon: const Icon(Icons.refresh_rounded), label: const Text('Tekrar dene')),
+                    FilledButton.icon(onPressed: _yukle, icon: const Icon(Icons.refresh_rounded), label: Text(cev('Tekrar dene', 'Try again'))),
                   ]),
                 )
               : _ogrenciler.isEmpty
-              ? Center(child: Text('Bu sınıfta öğrenci yok.', style: TextStyle(color: r.metinIkincil)))
+              ? Center(child: Text(cev('Bu sınıfta öğrenci yok.', 'No students in this class.'), style: TextStyle(color: r.metinIkincil)))
               // 1440 px'te isim solda, "Geldi" 1270 px sağdaydı (denetim O5).
               : Align(
                   alignment: Alignment.topCenter,
@@ -386,12 +387,12 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                       children: [
                         // Kalem yokken açılacak bir şey yok (denetim #5 O5).
                         if (_gunlukKalemler.isNotEmpty)
-                          Text('Karta dokununca kalemler açılır',
+                          Text(cev('Karta dokununca kalemler açılır', 'Tap a card to see checklist items'),
                               style: TextStyle(color: r.metinIkincil, fontSize: 13, fontWeight: FontWeight.w600)),
                         OutlinedButton.icon(
                           onPressed: _tumuGeldi,
                           icon: const Icon(Icons.done_all_rounded, size: 20),
-                          label: const Text('Hepsi Geldi'),
+                          label: Text(cev('Hepsi Geldi', 'All Present')),
                         ),
                       ],
                     ),
@@ -432,7 +433,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                       Expanded(
                         child: Semantics(
                           liveRegion: true,
-                          child: Text('$gelenSayisi / ${_ogrenciler.length} geldi',
+                          child: Text(cev('$gelenSayisi / ${_ogrenciler.length} geldi', '$gelenSayisi / ${_ogrenciler.length} present'),
                               style: const TextStyle(fontFamily: AppTema.baslikFontu, fontWeight: FontWeight.w600, fontSize: 20)),
                         ),
                       ),
@@ -445,7 +446,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                           icon: _kaydediyor
                               ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: r.vurguMetin))
                               : const Icon(Icons.save_rounded),
-                          label: const Text('Kaydet', style: TextStyle(fontSize: 19)),
+                          label: Text(cev('Kaydet', 'Save'), style: TextStyle(fontSize: 19)),
                         ),
                       ),
                     ]),
@@ -512,7 +513,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: r.tehlike, width: 1.5),
                   ),
-                  child: Text('$eksikSayisi eksik',
+                  child: Text(cev('$eksikSayisi eksik', '$eksikSayisi missing'),
                       textScaler: TextScaler.noScaling,
                       style: TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w800, color: r.tehlike)),
@@ -526,7 +527,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                 container: true,
                 button: true,
                 toggled: geldi,
-                label: geldi ? 'Geldi, yok saymak için dokun' : 'Yok, geldi saymak için dokun',
+                label: geldi ? cev('Geldi, yok saymak için dokun', 'Present, tap to mark absent') : cev('Yok, geldi saymak için dokun', 'Absent, tap to mark present'),
                 // excludeSemantics GestureDetector'ın dokunma eylemini de
                 // siliyordu; ekran okuyucuda çipe basılamıyordu (denetim #3 O8).
                 onTap: () => setState(() => kayit.geldi = !kayit.geldi),
@@ -546,7 +547,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                     Icon(geldi ? Icons.check_rounded : Icons.close_rounded,
                         size: 18, color: geldi ? AppTema.ana : r.murekkepUstu),
                     const SizedBox(width: 4),
-                    Text(geldi ? 'Geldi' : 'Yok',
+                    Text(geldi ? cev('Geldi', 'Present') : cev('Yok', 'Absent'),
                         textScaler: TextScaler.noScaling,
                         style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: geldi ? AppTema.ana : r.murekkepUstu)),
                   ]),
@@ -584,7 +585,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                   container: true,
                   button: true,
                   toggled: getirdi,
-                  label: '${k.ad} ${getirdi ? "getirdi" : "getirmedi"}',
+                  label: '${k.ad} ${getirdi ? cev("getirdi", "brought") : cev("getirmedi", "missing")}',
                   onTap: () => setState(() => kayit.kalemler[k.id] = !getirdi),
                   excludeSemantics: true,
                   child: GestureDetector(

@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import '../dil.dart';
 
 /// `bekle` (Firestore `waitForPendingWrites`) [sure] içinde biterse true:
 /// bekleyen kayıt kalmadı, çıkış güvenli. Süre dolarsa false: kayıtlar hâlâ
@@ -36,4 +37,4 @@ Future<bool> kuyrukluYaz(Future<void> yazma, {Duration sure = const Duration(sec
 }
 
 /// [kuyrukluYaz] false döndüğünde gösterilecek ortak metin.
-const kuyrukMesaji = 'İnternet yok: kaydedildi, bağlantı gelince gönderilecek.';
+String get kuyrukMesaji => cev('İnternet yok: kaydedildi, bağlantı gelince gönderilecek.', "No internet. Saved; it will sync when you're online.");

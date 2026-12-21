@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../dil.dart';
+
 class DemoModu {
   /// Ekranlar ve üst şerit dinler. Tercih cihazda saklanır: sunum sırasında
   /// sayfa yenilenince demo kapanıp gerçek adlar görünüyordu (denetim #3).
@@ -22,18 +24,35 @@ class DemoModu {
     } catch (_) {}
   }
 
-  static const _kizIsimleri = [
+  static List<String> get _kizIsimleri => DilTercihi.ingilizce ? _kizEn : _kizTr;
+  static List<String> get _erkekIsimleri => DilTercihi.ingilizce ? _erkekEn : _erkekTr;
+
+  static const _kizTr = [
     'Elif Yıldız', 'Zeynep Kaya', 'Defne Arslan', 'Ecrin Demir', 'Azra Çelik',
     'Mira Şahin', 'Asya Öztürk', 'Lina Aydın', 'Nisa Koç', 'Selin Erdoğan',
     'Duru Polat', 'Ada Özkan', 'Nehir Aksoy', 'Ela Kurt', 'Ceren Yılmaz',
     'İpek Doğan', 'Beren Kılıç', 'Nazlı Çetin', 'Ece Güneş', 'Melis Aktaş',
   ];
 
-  static const _erkekIsimleri = [
+  static const _erkekTr = [
     'Yusuf Akar', 'Kerem Tunç', 'Burak Yıldırım', 'Emir Karaca', 'Arda Korkmaz',
     'Mert Özdemir', 'Baran Şen', 'Kuzey Turan', 'Deniz Bulut', 'Alp Güler',
     'Çınar Başar', 'Atlas Erdem', 'Rüzgar Çoban', 'Toprak Sezer', 'Doruk Ünal',
     'Poyraz Avcı', 'Ayaz Kaplan', 'Ege Sönmez', 'Can Tekin', 'Onur Yalçın',
+  ];
+
+  static const _kizEn = [
+    'Emma Parker', 'Olivia Reed', 'Ava Brooks', 'Mia Foster', 'Lily Carter',
+    'Chloe Bennett', 'Zoe Mitchell', 'Ella Hughes', 'Grace Turner', 'Ruby Collins',
+    'Nora Hayes', 'Hazel Price', 'Lucy Morgan', 'Ivy Cooper', 'Sadie Ward',
+    'Maya Bailey', 'Alice Gray', 'Clara Fox', 'Leah Barnes', 'Stella Wells',
+  ];
+
+  static const _erkekEn = [
+    'Liam Walker', 'Noah Hill', 'Ethan Scott', 'Lucas Green', 'Mason Clark',
+    'Logan Adams', 'Owen Baker', 'Henry Nelson', 'Jack Murphy', 'Leo Rivera',
+    'Theo Cook', 'Max Bell', 'Oscar Kelly', 'Finn Howard', 'Caleb Ross',
+    'Dylan Long', 'Isaac Perry', 'Ryan Powell', 'Adam Hughes', 'Felix Stone',
   ];
 
   static int _kizSayac = 0;

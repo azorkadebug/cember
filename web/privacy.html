@@ -107,9 +107,9 @@
 <div class="container">
 
 <h1>Gizlilik Politikası</h1>
-<p class="meta">Çember uygulaması · Son güncelleme: 29 Kasım 2026 · Yürürlük: 29 Kasım 2026</p>
+<p class="meta">Çember uygulaması · Son güncelleme: 21 Aralık 2026 · Yürürlük: 21 Aralık 2026 · <a href="privacy-en.html">English</a></p>
 
-<p>Bu Gizlilik Politikası, <strong>Çember</strong> uygulamasının (bundan sonra "Uygulama" olarak anılacaktır) kullanıcılarına ait kişisel verilerin nasıl toplandığını, işlendiğini, saklandığını ve korunduğunu açıklar. Uygulamayı kullanarak bu politikayı kabul etmiş sayılırsınız.</p>
+<p>Bu Gizlilik Politikası, <strong>Çember</strong> uygulamasının (bundan sonra "Uygulama" olarak anılacaktır) kullanıcılarına ait kişisel verilerin nasıl toplandığını, işlendiğini, saklandığını ve korunduğunu açıklar. Bu metin aynı zamanda KVKK madde 10 kapsamındaki aydınlatma metnidir. Uygulamayı kullanarak bu politikayı kabul etmiş sayılırsınız.</p>
 
 <h2>1. Veri Sorumlusu</h2>
 <p>Uygulamanın geliştiricisi ve veri sorumlusu, KVKK kapsamında bireysel geliştirici olarak:</p>
@@ -125,23 +125,26 @@
 <ul>
   <li>Ad ve soyad (Google veya Apple hesabınızdan veya manuel girişten)</li>
   <li>E-posta adresi</li>
-  <li>Profil fotoğrafı (Google/Apple hesabınızdan otomatik alınır, isteğe bağlı)</li>
-  <li>Google/Apple tarafından sağlanan benzersiz kullanıcı kimliği (UID)</li>
-  <li>Çalıştığınız okul adı, şehir ve branş bilgisi (profil formunda sizin girdiğiniz, isteğe bağlı alanlar)</li>
+  <li>Profil fotoğrafı (Google ile girişte Google tarafından Firebase Authentication'a iletilebilir; Uygulama bunu göstermez)</li>
+  <li>Firebase Authentication tarafından hesabınıza verilen benzersiz kullanıcı kimliği (UID)</li>
+  <li>Okul adı ve şehir (isteğe bağlı) ile branş (profil formunda; değiştirmezseniz "Beden Eğitimi" kaydedilir)</li>
+  <li>E-posta ile kayıt olursanız şifreniz (Firebase Authentication tarafından işlenir; Uygulama şifrenizi saklamaz)</li>
 </ul>
 
 <h3>2.2 Sınıf ve Öğrenci Verileri</h3>
 <p>Bir öğretmen olarak Uygulamaya kendiniz girdiğiniz veriler:</p>
 <ul>
   <li>Sınıf adları, branşı ve oluşturma tarihleri</li>
-  <li>Öğrenci adları ve sınıf atamaları</li>
+  <li>Öğrenci adları ve hangi sınıfta oldukları</li>
+  <li>Öğrencinin cinsiyeti (takımları dengelemek için) ve öğretmenin aynı takıma düşmesi için eşleştirdiği öğrenciler</li>
   <li>Tarihli yoklama kayıtları (hangi öğrencinin hangi gün derste olduğu)</li>
-  <li>Öğretmenin tanımladığı kontrol kalemleri ve bunların öğrenci bazındaki sayaçları (örneğin sarı kart, kıyafet/malzeme eksiği)</li>
+  <li>Öğretmenin tanımladığı kontrol kalemleri ve bunların öğrenci bazındaki sayaçları ve tarihli günlük kayıtları (örneğin sarı kart, kıyafet/malzeme eksiği)</li>
   <li>Öğrenci başına öğretmenin yazdığı serbest metin notlar</li>
   <li>Öğrenci başına, öğretmenin derste dikkat etmesi gerekenlere dair <strong>sağlık durumu notları</strong></li>
-  <li>Yetenek puanı, element ataması ve kazanılan rozetler</li>
-  <li>Takım dağılımları, maç skorları ve oyun istatistikleri</li>
-  <li>Öğrencinin bu eğitim yılında kaç kez takım kaptanı olduğu ve en son ne zaman kaptan olduğu (kaptanlığın sırayla dağıtılması için; yeni eğitim yılında sıfırlanır, öğretmen dilediğinde sıfırlayabilir)</li>
+  <li>Yetenek puanı, element (öğretmenin bazı öğrencileri ayrı takımlara düşürmek için verdiği etiket) ve tarihleriyle kazanılan rozetler</li>
+  <li>Süren maçın takımları, skoru ve süresi (yalnızca cihazda tutulur; maç bitirilince veya çıkış yapılınca silinir)</li>
+  <li>Öğrencinin bu eğitim yılında kaç kez takım kaptanı olduğu ve en son ne zaman kaptan olduğu ya da kaptanlık sırasının ona geldiği (kaptanlığın sırayla dağıtılması için; öğrenciler yeni eğitim yılına aktarılınca sıfırdan başlar, öğretmen dilediğinde sıfırlayabilir)</li>
+  <li>Öğrenciyi geçen yıldan aktardığınızda önceki sınıfı ve eğitim yılı; öğrencinin adı, cinsiyeti, puanı, elementi ve sağlık notları yeni sınıfa kopyalanır</li>
 </ul>
 <div class="callout">
 <strong>Önemli — Öğrenci verilerinin doğası:</strong> Öğrenci verileri ad bazında tutulur; T.C. kimlik numarası, doğum tarihi, adres veya telefon <strong>toplanmaz ve istenmez</strong>. Yine de "öğrenci adı" başlı başına bir kişisel veridir.
@@ -151,14 +154,21 @@
 </div>
 
 <h3>2.3 Otomatik Olarak Toplanan Veriler</h3>
-<p>Hizmetin işleyişi ve iyileştirilmesi için Firebase Analytics aracılığıyla aşağıdaki anonim/yarı anonim teknik veriler toplanır:</p>
+<p>Hizmetin işleyişi ve iyileştirilmesi için Firebase Analytics aracılığıyla aşağıdaki teknik veriler ve kullanım verileri toplanır:</p>
 <ul>
   <li>Cihaz modeli, işletim sistemi sürümü, dil ve ülke ayarı</li>
   <li>Uygulama sürümü ve oturum bilgileri</li>
-  <li>Hangi ekranların ne sıklıkla görüntülendiği</li>
-  <li>Profil formunda girdiğiniz şehir ve branş bilgisi (hangi branşlarda kullanıldığını anlamak için)</li>
+  <li>Temel kullanım olayları: giriş yöntemi, profilin tamamlanması, sınıf oluşturma, takım kurma ve maç başlatma (yalnızca takım ve oyuncu sayısıyla), ekran görüntülemeleri</li>
+  <li>İlk profil formundaki şehir (girdiyseniz) ve branş bilgisi (hangi branşlarda kullanıldığını anlamak için)</li>
 </ul>
 <p>Bu veriler doğrudan kişiyi tanımlamaya yönelik değildir; ancak Firebase Analytics'te kullanıcı kimliğiniz (UID) ile ilişkilendirilir. <strong>Öğrenci adları, sınıf adları ve öğrenci notları analitik hizmetlere hiçbir şekilde gönderilmez.</strong></p>
+
+<h3>2.4 Yalnızca Cihazınızda Tutulan Veriler</h3>
+<ul>
+  <li>Dil, görünüm ve diğer uygulama tercihleri</li>
+  <li>Son baktığınız ve kurada çıkan öğrencilerin kimlik kodları (adları değil; çıkış yapınca silinir)</li>
+  <li>"Bu saatte genelde" önerisi için hangi sınıfı hangi gün ve saatte açtığınız (en fazla 400 kayıt). Öneri varsayılan olarak açıktır; geçmişi sunucuya gönderilmez, Profil'den kapatınca veya çıkış yapınca silinir.</li>
+</ul>
 
 <h2>3. Verilerin İşlenme Amaçları</h2>
 <ul>
@@ -172,29 +182,31 @@
 <h2>4. Verilerin Saklandığı Yer ve Üçüncü Taraf Hizmetler</h2>
 <p>Uygulama altyapısında aşağıdaki üçüncü taraf hizmetleri kullanır. Bu hizmetlerin kendi gizlilik politikaları da geçerlidir:</p>
 <ul>
-  <li><strong>Google Firebase</strong> (Firestore, Authentication, Analytics, Hosting): Veriler Google Cloud'un <strong>Amerika Birleşik Devletleri'ndeki çoklu bölge (nam5) veri merkezlerinde</strong> saklanır. Bu, KVKK madde 9 anlamında <strong>yurt dışına veri aktarımı</strong>dır; kayıt sırasında verilen onay bu aktarımı da kapsar. Sunucu tarafında şifreli (at-rest) depolama ve TLS ile iletim uygulanır. <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Gizlilik ve Güvenlik</a></li>
+  <li><strong>Google Firebase</strong> (Firestore, Authentication, Analytics, Hosting): Veriler Google Cloud'un <strong>Amerika Birleşik Devletleri'ndeki çoklu bölge (nam5) veri merkezlerinde</strong> saklanır. Bu, KVKK madde 9 anlamında <strong>yurt dışına veri aktarımı</strong>dır. E-posta ile kayıtta bu politikayı bir kutuyu işaretleyerek kabul edersiniz; Google veya Apple ile girişte ekranda, devam ederek politikayı kabul ettiğiniz belirtilir. Sunucu tarafında şifreli (at-rest) depolama ve TLS ile iletim uygulanır. <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Gizlilik ve Güvenlik</a></li>
   <li><strong>Google Sign-In</strong>: Google hesabı ile giriş yapılması halinde Google kimlik doğrulama hizmeti kullanılır.</li>
   <li><strong>Apple Sign-In</strong>: Apple hesabı ile giriş yapılması halinde Apple kimlik doğrulama hizmeti kullanılır. <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple Gizlilik Politikası</a></li>
+  <li><strong>E-posta ve şifre</strong>: e-posta ile kayıt ve girişte Firebase Authentication kullanılır.</li>
+  <li><strong>Web sürümü</strong> bazı teknik dosyaları ve yazı tiplerini Google sunucularından (ör. gstatic.com) yükler; bu sırada IP adresiniz Google'a iletilir.</li>
 </ul>
 <p>Verileriniz <strong>üçüncü taraflara satılmaz, kiralanmaz veya pazarlama amacıyla paylaşılmaz.</strong></p>
 
 <h2>5. Geliştirici (Yönetici) Erişimi</h2>
 <div class="callout">
-<strong>Şeffaflık beyanı:</strong> Uygulamanın geliştiricisi olarak, teknik bakım, hata giderme ve kötüye kullanım tespiti amacıyla kullanıcı profil bilgilerine (ad, e-posta) sınırlı erişim yetkisine sahibim. <strong>Sınıf ve öğrenci verilerinizi normal işleyişte görmem, görüntülemem veya kullanmam.</strong> Bu erişim yetkisi sadece teknik destek talepleri veya yasal zorunluluklar halinde kullanılır.
+<strong>Şeffaflık beyanı:</strong> Uygulamanın geliştiricisi olarak kullanıcı profil bilgilerini (ad, e-posta, okul, şehir, branş) teknik bakım, hata giderme, kötüye kullanım tespiti ve genel kullanımı görmek amacıyla bir yönetici ekranında görebilirim. <strong>Uygulamada, sınıf ve öğrenci verilerinizi görebileceğim bir ekran yoktur.</strong> Firebase projesinin sahibi olarak bu verilere teknik olarak erişebilirim; bunu yalnızca aşağıda anlatılan yedekleme, destek veya silme talebi ya da yasal zorunluluk halinde yaparım. Veri kaybına karşı, güncellemelerden önce veritabanının bir yedeğini alırım; yedekler en fazla 30 gün saklanır ve yalnızca geri yükleme için kullanılır.
 </div>
 
 <h2>6. Veri Saklama Süresi</h2>
 <ul>
   <li>Hesap ve sınıf verileri, siz hesabınızı silene kadar saklanır.</li>
-  <li>Hesabınızı sildiğinizde tüm verileriniz — sınıflar, öğrenciler, <strong>yoklama ve kontrol kalemi kayıtları</strong>, sağlık notları ve profiliniz — silme işlemi sırasında <strong>anında ve kalıcı olarak</strong> silinir; hizmet sağlayıcının yedeklerinden temizlenmesi en fazla 30 gün sürer.</li>
-  <li>Analytics verileri Firebase'in standart saklama politikası uyarınca en fazla 14 ay süreyle tutulur.</li>
+  <li>Hesabınızı sildiğinizde sunucudaki verileriniz — sınıflar, öğrenciler, <strong>yoklama ve kontrol kalemi kayıtları</strong>, sağlık notları, profiliniz ve giriş hesabınız — silme işlemi sırasında <strong>anında ve kalıcı olarak</strong> silinir; hizmet sağlayıcının ve benim aldığım yedeklerden temizlenmesi en fazla 30 gün sürer. Telefon uygulamasındaki önbellek, uygulama silinene kadar cihazda kalabilir.</li>
+  <li>Analytics verileri Firebase'in standart saklama politikası uyarınca en fazla 14 ay süreyle tutulur; hesabınızı sildiğinizde daha önce toplanmış Analytics verileri hemen silinmez, bu sürenin sonunda silinir.</li>
   <li>Yasal yükümlülükler gereken durumlarda bu süreler uzayabilir.</li>
 </ul>
 
 <h2>7. Çocuklara Ait Veriler ve Veli Onayı</h2>
 <p>Çember bir <strong>öğretmen aracılığıyla</strong> kullanılır; uygulamanın doğrudan kullanıcısı çocuklar değil, öğretmenlerdir. Bununla birlikte öğretmen, sınıfındaki öğrencilerin (genelde 10-14 yaş ortaokul) adlarını uygulamaya girer.</p>
 <ul>
-  <li><strong>Sağlık notu</strong> alanı özel nitelikli kişisel veridir (KVKK m. 6). Bu alana teşhis ya da hastalık adı yazmayın; yalnızca derse katılımı etkileyen kısa bir uyarı ("bugün oynamayacak" gibi) girin ve girmeden önce veli bilgilendirmesini sağlayın.</li>
+  <li><strong>Sağlık notu</strong> alanı özel nitelikli kişisel veridir (KVKK m. 6). Bu alana teşhis ya da hastalık adı yazmayın; yalnızca derse katılımı etkileyen kısa bir uyarı ("bugün oynamayacak" gibi) girin ve girmeden önce veliyi bilgilendirip açık rızasını alın.</li>
   <li>Hangi öğrencinin hangi verisinin girileceğine öğretmen karar verdiği için, veli onayı veya okul protokolü gibi <strong>yasal dayanağın sağlanması öncelikle öğretmen kullanıcının sorumluluğundadır.</strong> Bununla birlikte, KVKK'da veri sorumlusu sıfatı sözleşmeyle tümüyle devredilemez; uygulamanın geliştiricisi olarak veri güvenliği ve silme taleplerinin yerine getirilmesi konusundaki yükümlülüklerimi üstlenmeye devam ederim.</li>
   <li><strong>Veri minimizasyonu önerisi:</strong> Sınıf listesini oluştururken öğrencinin tam adı yerine ad ve soyadının baş harfi (&#8220;Ali Y.&#8221;) ya da okul numarası kullanılabilir. Sınıf içinde ayırt etmeye yeter, uygulamada tutulan kimlik verisini azaltır. Uygulamadaki <strong>Demo Modu</strong> ise sunum ve ekran görüntüsü alırken gerçek adları geçici olarak maskeler.</li>
   <li>Uygulama çocuklardan doğrudan veri toplamaz; çocuklara yönelik reklam göstermez; çocuk verilerini pazarlama amacıyla işlemez.</li>
@@ -210,6 +222,8 @@
   <li>İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme</li>
   <li>Eksik veya yanlış işlenmiş verilerin düzeltilmesini isteme</li>
   <li>Verilerinizin silinmesini veya yok edilmesini isteme</li>
+  <li>Verilerinizin yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme</li>
+  <li>Düzeltme, silme veya yok etme işlemlerinin, verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme</li>
   <li>İşlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonuç ortaya çıkmasına itiraz etme</li>
   <li>Verilerinizin kanuna aykırı işlenmesi sebebiyle zarara uğramanız halinde tazminat talep etme</li>
 </ul>
@@ -220,10 +234,11 @@
 <ul>
   <li>Tüm veri iletimi HTTPS/TLS şifrelemesi ile korunur</li>
   <li>Firebase Authentication üzerinden güvenli kimlik doğrulama sağlanır</li>
-  <li>Firestore güvenlik kuralları (rules) ile bir kullanıcının sadece kendi verilerine erişebilmesi sağlanır</li>
+  <li>Firestore güvenlik kuralları (rules) ile bir kullanıcının sadece kendi verilerine erişebilmesi sağlanır (yöneticinin profil bilgilerine erişimi 5. bölümde açıklanmıştır)</li>
   <li>Veriler Google Cloud altyapısında, endüstri standardı sunucu güvenliği ve sunucu tarafı (at-rest) şifreleme ile korunur</li>
-  <li>Uygulama çevrimdışı çalışabilmek için cihazda bir Firestore önbelleği tutar. <strong>Web sürümünde</strong> çıkış yapıldığında bu önbellek ve yarım kalan maç kaydı silinir; paylaşılan bir bilgisayarda sonraki kullanıcı önceki öğretmenin verilerini göremez. <strong>Telefon uygulamasında</strong> önbellek cihazda kalır ve yalnızca oturum açan hesabın verisini gösterir; ortak kullanılan bir tablette hesabınızı kapatmadan önce uygulamayı silmeniz önerilir.</li>
-  <li><strong>Mola ve süre bildirimleri (iPhone uygulaması):</strong> Skor ekranında başlatılan mola veya maç süresi bitince telefon yerel bir bildirim gösterir; bildirim cihazda oluşturulur, sunucuya gönderilmez. Varsayılan olarak bildirimde öğrenci adı <strong>yer almaz</strong>, yalnızca takım rengi yazar. Öğretmen Profil &gt; "Mola bildiriminde öğrenci adı" ayarını açarsa bildirimde öğrencinin adı ve soyadının yalnızca baş harfi (ör. "Ali Y.") görünür; tam ad hiçbir zaman yazılmaz. Çalmış bildirimler uygulama açıldığında ve maç bitince bildirim merkezinden silinir. Bildirimler kilit ekranında ve bağlı cihazlarda (ör. akıllı saat) görünebileceğinden, ayarı açan öğretmenin iPhone Ayarlar &gt; Bildirimler &gt; Önizlemeleri Göster &gt; "Kilit Açıkken" seçeneğini kullanması önerilir.</li>
+  <li>Uygulama çevrimdışı çalışabilmek için cihazda bir Firestore önbelleği tutar. <strong>Web sürümünde</strong> çıkış yapıldığında bu önbellek ve yarım kalan maç kaydı silinir. Paylaşılan bir bilgisayarda çıkmadan önce diğer Çember sekmelerini kapatın; açık kalan sekme veya bir tarayıcı hatası silmeyi engelleyebilir. <strong>Telefon uygulamasında</strong> çıkış yapınca yarım kalan maç ve ders önerisi geçmişi silinir, önbellek ise cihazda kalır; Uygulama yalnızca oturum açan hesabın verisini gösterir. Ortak kullanılan bir tablette işiniz bitince önce çıkış yapın, sonra uygulamayı silin.</li>
+  <li><strong>Mola ve süre bildirimleri (iPhone ve iPad uygulaması):</strong> Skor ekranında başlatılan mola veya maç süresi bitince cihaz yerel bir bildirim gösterir; bildirim cihazda oluşturulur, sunucuya gönderilmez. Varsayılan olarak mola bildiriminde öğrenci adı <strong>yer almaz</strong>, yalnızca takım rengi yazar. Maç süresi bildirimi sonucu takım adları veya renkleri ve skorlarla gösterir. Öğretmen Profil &gt; "Mola bildiriminde öğrenci adı" ayarını açarsa mola bildiriminde öğrencinin adı ve soyadının yalnızca baş harfi (ör. "Ali Y.") görünür; öğrenci tek kelimeyle kaydedildiyse o kelime aynen yazılır. Çalmış bildirimler uygulama açıldığında, maç bitirildiğinde ve çıkış yapıldığında bildirim merkezinden silinir. Bildirimler kilit ekranında ve bağlı cihazlarda (ör. akıllı saat) görünebileceğinden, ayarı açan öğretmenin iPhone Ayarlar &gt; Bildirimler &gt; Önizlemeleri Göster &gt; "Kilit Açıkken" seçeneğini kullanması önerilir.</li>
+  <li><strong>Canlı maç kartı (iPhone ve iPad):</strong> Maç sürerken kilit ekranında ve destekleyen iPhone'larda Dinamik Ada'da takım adlarını, skoru, kalan süreyi ve molaları gösteren bir kart çıkabilir. Sınıflar Arası Yarışma'da takım adı olarak <strong>sınıf adları</strong> görünür. Moladaki öğrenci yalnızca takım rengiyle gösterilir; "Mola bildiriminde öğrenci adı" ayarı açıksa kartta da kısaltılmış adı (ör. "Ali Y.") yer alır. Kart cihazda oluşturulur, sunucuya gönderilmez.</li>
   <li>Android'de uygulama verisi cihaz yedeğine (Google Drive) dahil edilmez. iOS'ta önbellek iCloud yedeğine girebilir; iCloud yedekleri Apple tarafından şifrelenir.</li>
 </ul>
 <p>Uygulamanın öğrenci verilerine erişimi <strong>sunucu tarafı güvenlik kurallarıyla</strong> sınırlanır: bir öğretmen, başka bir öğretmenin sınıfını veya öğrencisini hiçbir koşulda okuyamaz. Uygulama ayrıca cihaz üzerinde ek bir şifreleme katmanı kullandığını iddia etmez; koruma yukarıdaki önlemlerden gelir.</p>
@@ -235,19 +250,6 @@
 <p>Gizlilik politikamızla ilgili tüm soru, talep ve şikayetleriniz için:</p>
 <p>📧 <a href="mailto:cember@amoro.org">cember@amoro.org</a></p>
 
-<div class="en-summary">
-<h2>English Summary (for reviewers)</h2>
-<p><strong>Çember</strong> is a classroom management app for teachers in Turkey. It collects:</p>
-<ul>
-  <li>Teacher account info (name, email, profile photo) via Google or Apple Sign-In</li>
-  <li>Class and student data entered manually by the teacher (student names only, no national IDs, birthdates, or contact info)</li>
-  <li>Anonymous usage analytics via Firebase Analytics</li>
-</ul>
-<p>On iPhone, break and match-timer alerts are local notifications created on the device. By default they show only the team colour; if the teacher turns on "student name in break notification", they show the first name and surname initial only (never the full name). Delivered alerts are cleared when the app is opened or the match ends. The app also stores how many times each student has been team captain this school year, to rotate captaincy fairly.</p>
-<p>Data is stored on Google Firebase (Firestore). Data is <strong>not sold or shared</strong> with third parties for marketing. The app does not target children directly — children's names are entered by the teacher, who is responsible for obtaining any required parental consent under local law.</p>
-<p>Users can request access, correction, or deletion of their data at any time by emailing <a href="mailto:cember@amoro.org">cember@amoro.org</a>. Account deletion removes all related data within 30 days.</p>
-<p>The developer has limited administrative access to user profile information (name, email) for technical support and abuse prevention, but does not access classroom or student data in normal operations.</p>
-</div>
 
 </div>
 </body>

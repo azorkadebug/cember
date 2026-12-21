@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../tema.dart';
 import '../tema_renkleri.dart';
 import 'cikartma.dart';
+import '../dil.dart';
 
 /// Sınıf ızgarasının üstündeki kısayol: bu gün ve saatte genelde açılan
 /// sınıf. Izgaranın sırasına ve renklerine dokunmaz.
@@ -37,7 +38,7 @@ class DersSeridi extends StatelessWidget {
             Expanded(
               child: Semantics(
                 button: true,
-                label: '$ad sınıfını aç. Bu saatte genelde açtığın sınıf.',
+                label: cev('$ad sınıfını aç. Bu saatte genelde açtığın sınıf.', 'Open $ad. You usually open this class at this time.'),
                 excludeSemantics: true,
                 onTap: onAc,
                 child: InkWell(
@@ -65,9 +66,9 @@ class DersSeridi extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Bu saatte genelde',
+                          Text(cev('Bu saatte genelde', 'Usually at this time'),
                               style: TextStyle(color: r.metinIkincil, fontSize: 13, fontWeight: FontWeight.w700)),
-                          Text('$ad sınıfını aç',
+                          Text(cev('$ad sınıfını aç', 'Open $ad'),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -88,7 +89,7 @@ class DersSeridi extends StatelessWidget {
             Container(width: 1.5, height: 32, color: r.cizgi),
             const SizedBox(width: 2),
             IconButton(
-              tooltip: '$ad önerisini gizle',
+              tooltip: cev('$ad önerisini gizle', 'Hide $ad suggestion'),
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               icon: Icon(Icons.close_rounded, size: 20, color: r.metinIkincil),
               onPressed: onGizle,
@@ -99,7 +100,7 @@ class DersSeridi extends StatelessWidget {
         if (aciklama)
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 11, 6, 0),
-            child: Text('Çember, bu gün ve saatte sık açtığın sınıfı buraya koyar. Profil’den kapatabilirsin.',
+            child: Text(cev('Çember, bu gün ve saatte sık açtığın sınıfı buraya koyar. Profil’den kapatabilirsin.', 'Çember shows the class you often open on this day at this time. You can turn it off in Profile.'),
                 style: TextStyle(color: r.metinIkincil, fontSize: 12.5)),
           ),
       ]),

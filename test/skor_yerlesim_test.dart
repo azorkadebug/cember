@@ -3,6 +3,7 @@
 // başka bir çizim hatası olursa test düşer. Denetim #3'te 320 px'te 100+
 // skorda düğmeler kartın dışına itiliyor, yatay telefonda sayaca
 // ulaşılamıyordu; bu test o sınıf hataları yakalar.
+import 'package:cember/dil.dart';
 import 'package:cember/models/ogrenci.dart';
 import 'package:cember/screens/skor_ekrani.dart';
 import 'package:cember/tema.dart';
@@ -86,7 +87,7 @@ void main() {
             expect(tester.takeException(), isNull, reason: 'normal mod');
 
             // Sunum modu
-            await tester.tap(find.byTooltip('Sunum modu'));
+            await tester.tap(find.byTooltip(cev('Sunum modu', 'Presentation mode')));
             await tester.pump(const Duration(milliseconds: 100));
             expect(tester.takeException(), isNull, reason: 'sunum modu');
           });
