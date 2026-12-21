@@ -824,7 +824,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                         child: bos
                             ? const Icon(Icons.person_add_alt_rounded, size: 24, color: yazi)
                             : YoklamaHalkasi(
-                                kisaltma: ozet == null ? "?" : "%${(ozet.oran * 100).round()}",
+                                kisaltma: ozet == null ? "?" : yuzdeGoster(ozet.oran),
                                 oran: ozet?.oran,
                                 secili: secili,
                                 renkler: CemberRenkleri.acik,

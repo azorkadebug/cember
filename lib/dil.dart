@@ -54,6 +54,12 @@ class DilTercihi {
   }
 }
 
+/// Yüzde: Türkçede "%92", İngilizcede "92%".
+String yuzdeGoster(num oran) {
+  final n = (oran * 100).round();
+  return cev('%$n', '$n%');
+}
+
 /// Uygulama açıkken telefonun (ya da tarayıcının) dili değişirse izler.
 class _TelefonDiliGozlemcisi with WidgetsBindingObserver {
   @override

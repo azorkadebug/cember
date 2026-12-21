@@ -436,7 +436,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                   secondary: Icon(Icons.schedule_rounded, color: r.ikonAna),
                                   title: Text(cev('Ders saati önerisi', 'Class suggestion by schedule'), style: TextStyle(fontWeight: FontWeight.w800)),
                                   subtitle: Text(
-                                      cev('Bu gün ve saatte sık açtığın sınıfı en üstte gösterir. Yalnız bu cihazda saklanır; kapatınca silinir.', 'Shows the class you usually open on this day at this time at the top. This history is stored only on this device and deleted when you turn this off.'),
+                                      cev('Bu gün ve saatte sık açtığın sınıfı en üstte gösterir. İki hafta sonra önermeye başlar. Yalnız bu cihazda saklanır; kapatınca silinir.', 'Shows the class you usually open on this day at this time at the top. Suggestions start after two weeks. This history is stored only on this device and deleted when you turn this off.'),
                                       style: TextStyle(color: r.metinIkincil, fontSize: 13)),
                                   value: acik,
                                   onChanged: DersOnerisi.ayarla,
