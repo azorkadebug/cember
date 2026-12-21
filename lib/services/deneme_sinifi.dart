@@ -53,5 +53,5 @@ class DenemeSinifi {
   /// Sınıf ekranında gösterilen açıklama.
   static String get aciklama =>
       cev('Bu bir deneme sınıfı: öğrenciler uydurma. Yoklama al, öğrenciye dokun, takım kur, kura çek; '
-      'istediğin gibi kurcala. İşin bitince Sınıflarım\'da kartın ⋯ menüsünden silebilirsin.', 'This is a sample class with made-up students. Take attendance, tap a student, make teams, pick at random; explore as you like. When you\'re done, delete it from the ⋯ menu on its card in Your Classes.');
+      'istediğin gibi kurcala. İşin bitince Sınıflarım\'da kartın ⋯ menüsünden silebilirsin.', 'This is a sample class with made-up students. Take attendance, tap a student, make teams, pick a random student; explore as you like. When you\'re done, delete it from the ⋯ menu on its card in Your Classes.');
 }

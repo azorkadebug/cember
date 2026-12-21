@@ -45,14 +45,14 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
       Icons.school_rounded,
       cev('Sınıfını Kur', 'Set Up Your Class'),
       cev('Sınıflarını ekle, branşını seç. Derste ne takip ediyorsan '
-          '— forma, kitap, boya, enstrüman — branşına göre hazır gelir.', 'Add your classes and choose your subject. Whatever you track in class — PE kit, books, paint, instruments — is ready for your subject.'),
+          '— forma, kitap, boya, enstrüman — branşına göre hazır gelir.', 'Add your classes and choose your subject. Whatever you track in class — PE uniforms, books, paint, instruments — is already set up.'),
       Color(0xFF63C77A),
     ),
     _TanitimSayfasi(
       Icons.fact_check_rounded,
       cev('Yoklamanı Tek Dokunuşla Al', 'Attendance in One Tap'),
       cev('Kim geldi, kim gelmedi? Dokun, işaretle. Kitabını ya da formasını '
-          'unutanı da aynı ekranda not et. Hepsi tarihiyle kaydedilir.', "Who's here, who isn't? Just tap. Note who forgot their book or PE kit on the same screen. Everything is saved with its date."),
+          'unutanı da aynı ekranda not et. Hepsi tarihiyle kaydedilir.', "Who's here, who isn't? Just tap. Note who forgot their book or PE uniform on the same screen. Everything is saved with its date."),
       Color(0xFF4FA3F7),
     ),
     _TanitimSayfasi(

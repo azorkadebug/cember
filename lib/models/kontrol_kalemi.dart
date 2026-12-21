@@ -101,7 +101,7 @@ List<Brans> get bransSablonlari => [
     ad: cev('Beden Eğitimi', 'Physical Education'),
     ikon: Icons.sports_soccer_rounded,
     varsayilanKalemler: [
-      KontrolKalemi(id: 'kiyafet', ad: cev('Kıyafet', 'PE Kit'), ikon: 'shirt', sira: 0),
+      KontrolKalemi(id: 'kiyafet', ad: cev('Kıyafet', 'PE Uniform'), ikon: 'shirt', sira: 0),
       KontrolKalemi(id: 'ayakkabi', ad: cev('Ayakkabı', 'Sports Shoes'), ikon: 'shoe', sira: 1),
       KontrolKalemi(id: 'sari_kart', ad: cev('Sarı Kart', 'Yellow Card'), ikon: 'card', tip: KalemTipi.sayac, sira: 2),
     ],

@@ -377,7 +377,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     YardimBolumu(
                       ikon: Icons.person_add_alt_rounded,
                       baslik: cev('Öğrenci ekleme', 'Adding students'),
-                      aciklama: cev('Sağ üstteki ⋮ menüsünden "Hızlı Öğrenci Ekle" ile toplu ekle: her satıra bir isim, cinsiyet ve puan. Aynı isim varsa uyarır.', 'Use "Quick Add Students" in the ⋮ menu at the top right to add many at once: one name per row, with gender and score. It warns you about duplicate names.'),
+                      aciklama: cev('Sağ üstteki ⋮ menüsünden "Hızlı Öğrenci Ekle" ile toplu ekle: her satıra bir isim, cinsiyet ve puan. Aynı isim varsa uyarır.', 'Use "Quick Add Students" in the ⋮ menu at the top right to add several students at once: one name per row, with gender and points. It warns you about duplicate names.'),
                       renk: Color(0xFF1976D2),
                     ),
                     YardimBolumu(
@@ -413,13 +413,13 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     YardimBolumu(
                       ikon: Icons.checklist_rounded,
                       baslik: cev('Yoklama', 'Attendance'),
-                      aciklama: cev('Üstteki ✓ simgesiyle tarihli yoklama al; kontrol kalemleriyle (kitap, forma, boya…) birlikte kaydedilir. Listede bir öğrenciyi sağa kaydırarak da hızlıca "Yok" yazabilirsin; ikisi aynı kayda işler. Yalnız gelenler takım kurmaya girer.', 'Use the ✓ icon at the top to take dated attendance, saved together with your checklist items (book, PE kit, paint…). You can also swipe a student right in the list to mark them absent; both update the same record. Only students who are present go into teams.'),
+                      aciklama: cev('Üstteki ✓ simgesiyle tarihli yoklama al; kontrol kalemleriyle (kitap, forma, boya…) birlikte kaydedilir. Listede bir öğrenciyi sağa kaydırarak da hızlıca "Yok" yazabilirsin; ikisi aynı kayda işler. Yalnız gelenler takım kurmaya girer.', 'Use the ✓ icon at the top to take attendance by date, saved together with your checklist items (book, PE uniform, paint…). You can also swipe right on a student in the list to mark them absent; both update the same record. Only students who are present go into teams.'),
                       renk: Color(0xFF00897B),
                     ),
                     YardimBolumu(
                       ikon: Icons.sports_score_rounded,
                       baslik: cev('Takım Kur', 'Make Teams'),
-                      aciklama: cev('Alttaki "Takım Kur" düğmesi öğrencileri adil gruplara ayırır: oyun, yarışma ya da grup çalışması için. Önce kızları, sonra erkekleri puana göre sıralayıp yılan sıralamasıyla dağıtır; elementli ve eşli öğrencileri önce yerleştirir. Sonuç: en fazla 1 kişi farkı, denk puanlar, çatışan elementler ayrı.', 'The "Make Teams" button at the bottom splits students into fair groups for games, contests or group work. It places students with elements and pairs first, then drafts girls and boys by score in snake order. The result: team sizes within 1, balanced scores, clashing elements apart.'),
+                      aciklama: cev('Alttaki "Takım Kur" düğmesi öğrencileri adil gruplara ayırır: oyun, yarışma ya da grup çalışması için. Önce kızları, sonra erkekleri puana göre sıralayıp yılan sıralamasıyla dağıtır; elementli ve eşli öğrencileri önce yerleştirir. Sonuç: en fazla 1 kişi farkı, denk puanlar, çatışan elementler ayrı.', 'The "Make Teams" button at the bottom splits students into fair groups for games, contests or group work. It places paired students and those with elements first, then drafts girls and then boys by points in snake order. The result: team sizes differ by at most 1, points are balanced and clashing elements are kept apart.'),
                       renk: Color(0xFF43A047),
                     ),
                     YardimBolumu(
@@ -431,7 +431,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     YardimBolumu(
                       ikon: Icons.assignment_late_rounded,
                       baslik: cev('Kontrol kalemleri', 'Checklist items'),
-                      aciklama: cev('Branşına göre kontrol kalemleri tanımla (forma, kitap, boya, enstrüman…): günlük ✓/✗ ya da sezon boyu sayaç. ⋮ menüsünden "Kontrol Kalemleri" ile düzenle. Sağlık notları ve rozetler öğrenci kartında.', 'Set up items for your subject (PE kit, book, paint, instrument…): a daily ✓/✗ or a season-long counter. Edit them under "Checklist Items" in the ⋮ menu. Health notes and badges are on the student card.'),
+                      aciklama: cev('Branşına göre kontrol kalemleri tanımla (forma, kitap, boya, enstrüman…): günlük ✓/✗ ya da sezon boyu sayaç. ⋮ menüsünden "Kontrol Kalemleri" ile düzenle. Sağlık notları ve rozetler öğrenci kartında.', 'Set up items for your subject (PE uniform, book, paint, instrument…): a daily ✓/✗ or a year-long counter. Edit them under "Checklist Items" in the ⋮ menu. Health notes and badges are on the student card.'),
                       renk: Color(0xFF8E24AA),
                     ),
                   ],
@@ -955,7 +955,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   Icon(_burada(o) ? Icons.cancel_rounded : Icons.check_circle_rounded,
                       color: _burada(o) ? (r.yokMetin) : r.basari),
                   const SizedBox(width: 8),
-                  Text(_burada(o) ? cev("Yok yaz", "Mark absent") : cev("Geldi", "Present"),
+                  Text(_burada(o) ? cev("Yok yaz", "Mark absent") : cev("Geldi", "Mark present"),
                       style: TextStyle(fontWeight: FontWeight.w700, color: _burada(o) ? (r.yokMetin) : r.basari)),
                 ],
               ),
@@ -1133,7 +1133,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       if (cikartmalar.isNotEmpty)
         Semantics(
           button: true,
-          label: cev('İşaretler: $etiket', 'Marks: $etiket'),
+          label: cev('İşaretler: $etiket', 'Status: $etiket'),
           excludeSemantics: true,
           child: GestureDetector(
             onTap: () => _ogrenciKartiAc(o, _tumOgrenciler),
@@ -1271,7 +1271,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           buildCounter: gizliSayac,
           decoration: InputDecoration(
             hintText: cev("Örn: derse katılamaz, dikkat edilmeli...", "E.g. can't join class, needs extra care..."),
-            helperText: cev("Teşhis/hastalık adı yazma — yalnızca derste ne yapman gerektiğini not al.", "Don't write a diagnosis or illness. Just note what you need to do in class."),
+            helperText: cev("Teşhis/hastalık adı yazma — yalnızca derste ne yapman gerektiğini not al.", "Don't enter a diagnosis or medical condition. Just note what you need to do in class."),
             helperMaxLines: 2,
             helperStyle: const TextStyle(fontSize: 12),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1464,7 +1464,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(cev("Rozet Sil", "Delete Badge")),
-        content: Text(cev("$tanim rozetini silmek istediğine emin misin?", "Delete the badge $tanim?")),
+        content: Text(cev("$tanim rozetini silmek istediğine emin misin?", "Delete the \"$tanim\" badge?")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -1673,7 +1673,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         },
         // Çevrimdışı: yazma kuyrukta, bağlanınca gider (kalıcı önbellek açık).
         bekliyor: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(cev('$ad kaydedildi, internet gelince gönderilecek.', "$ad saved. It will sync when you're back online.")),
+          content: Text(cev('$ad kaydedildi, internet gelince gönderilecek.', "$ad saved. Changes will sync when you're back online.")),
           duration: const Duration(seconds: 3),
         )),
         hata: (e) => _hataGoster(FirestoreService.kartKaydiHataMesaji(e)),
@@ -1878,7 +1878,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                                 label: Text(Ogrenci.rozetTanimlari[rz['rozet']] ?? rz['rozet'].toString(),
                                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                                 backgroundColor: r.kart,
-                                deleteButtonTooltipMessage: cev('Rozeti kaldır', 'Remove badge'),
+                                deleteButtonTooltipMessage: cev('Rozeti kaldır', 'Delete badge'),
                                 onDeleted: () => _rozetSilOnay(o, rz, setSheetState),
                               )),
                           ActionChip(
@@ -2009,7 +2009,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                             maxLength: GirdiSiniri.puanBasamak,
                             buildCounter: gizliSayac,
                             keyboardType: TextInputType.number,
-                            decoration: alanDeko(cev('Yetenek Puanı', 'Skill Score')),
+                            decoration: alanDeko(cev('Yetenek Puanı', 'Skill Points')),
                           );
                           final cipler = [
                             _genderChip(cev("Erkek", "Boy"), true, o.isMale, () => setSheetState(() => o.isMale = true)),
@@ -2101,7 +2101,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               ? adaylar
               : adaylar.where((p) => kucult(p.gorunenAd).contains(arama)).toList();
           return AlertDialog(
-          title: Text(cev("Kiminle Eşleştir?", "Pair with Whom?")),
+          title: Text(cev("Kiminle Eşleştir?", "Pair with…")),
           content: SizedBox(
             width: 320,
             height: 400,
@@ -2130,7 +2130,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                         title: Text(p.gorunenAd),
                         subtitle: digerEsler.isEmpty
                             ? null
-                            : Text(cev('Zaten eşli: ${digerEsler.join(', ')}', 'Already paired: ${digerEsler.join(', ')}'),
+                            : Text(cev('Zaten eşli: ${digerEsler.join(', ')}', 'Already paired with: ${digerEsler.join(', ')}'),
                                 style: TextStyle(fontSize: 12, color: ctx.renk.metinIkincil)),
                         onChanged: (_) {
                           setPickerState(() {
@@ -2295,8 +2295,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   child: Row(children: [
                     const SizedBox(width: 24),
                     Expanded(flex: 5, child: Text(cev("Ad Soyad", "Full Name"), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: r.metinIkincil, letterSpacing: 0.3))),
-                    SizedBox(width: 52, child: Center(child: Text(cev("Cins.", "Sex"), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: r.metinIkincil)))),
-                    SizedBox(width: 54, child: Center(child: Text(cev("Puan", "Score"), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: r.metinIkincil, letterSpacing: 0.3)))),
+                    SizedBox(width: 52, child: Center(child: Text(cev("Cins.", "Gender"), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: r.metinIkincil)))),
+                    SizedBox(width: 54, child: Center(child: Text(cev("Puan", "Points"), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: r.metinIkincil, letterSpacing: 0.3)))),
                     const SizedBox(width: 36),
                   ]),
                 ),
@@ -2621,7 +2621,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           title: Row(children: [
             Icon(Icons.warning_amber_rounded, color: r.ikonAna),
             const SizedBox(width: 8),
-            Text(cev("Aynı İsim Var", "Name Already Exists"), style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(cev("Aynı İsim Var", "Names Already Exist"), style: TextStyle(fontWeight: FontWeight.w700)),
           ]),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(cev("Bu isimlerle zaten kayıtlı öğrenci var:", "Students with these names already exist:"), style: TextStyle(color: r.metinGovde)),
@@ -2666,9 +2666,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     durum.kaydedildi = true;
     if (sheetContext.mounted) Navigator.pop(sheetContext);
     if (mounted) {
-      final ozet = atlanan > 0 ? cev("$eklenen eklendi, $atlanan atlandı", "$eklenen added, $atlanan skipped") : cev("$eklenen öğrenci eklendi!", "${adet(eklenen, 'student')} added!");
+      final ozet = atlanan > 0 ? cev("$eklenen eklendi, $atlanan atlandı.", "$eklenen added, $atlanan skipped.") : cev("$eklenen öğrenci eklendi!", "${adet(eklenen, 'student')} added!");
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(kuyrukta ? cev("$ozet Bağlantı yavaş, internet gelince gönderilecek.", "$ozet Slow connection, will sync when you're back online.") : ozet),
+        content: Text(kuyrukta ? cev("$ozet Bağlantı yavaş, internet gelince gönderilecek.", "$ozet Slow connection; changes will sync when you're back online.") : ozet),
         backgroundColor: kuyrukta ? AppTema.uyari : AppTema.basari,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -2950,7 +2950,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 if (takimBilgileri.any((t) => _elementCatismasiVar(t.oyuncular)))
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(cev("⚠ Bir takımda çatışan elementler kaldı; Yeniden Karıştır'ı dene.", "⚠ One team still has clashing elements. Try Shuffle Again."),
+                    child: Text(cev("⚠ Bir takımda çatışan elementler kaldı; Yeniden Karıştır'ı dene.", "⚠ A team still has clashing elements. Try Shuffle Again."),
                         style: TextStyle(color: sheetCtx.renk.uyari, fontSize: 13, fontWeight: FontWeight.w700)),
                   ),
               ])),
@@ -3012,7 +3012,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                       context: sheetCtx,
                       builder: (c) => AlertDialog(
                         title: Text(cev('Süren etkinlik silinsin mi?', 'Discard the current activity?')),
-                        content: Text(cev('Devam eden etkinliğin skoru ve süresi silinip yeni oyun başlatılacak.', 'The score and timer of the current activity will be deleted and a new game will start.')),
+                        content: Text(cev('Devam eden etkinliğin skoru ve süresi silinip yeni oyun başlatılacak.', 'The score and timer of the current activity will be cleared and a new game will start.')),
                         actions: [
                           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cev('Vazgeç', 'Cancel'))),
                           TextButton(

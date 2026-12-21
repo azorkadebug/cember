@@ -123,7 +123,7 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
           content: Text(cev("Şu isimler iki eski sınıftan da seçili, hedef sınıfta ikişer kayıt olur: "
               // Demo modunda gerçek ad görünmesin (denetim #6 kod #12).
               "${tekrar.map((ad) => kopyalar.firstWhere((o) => o.ad == ad).gorunenAd).join(', ')}.\n\nAynı öğrenciyse birini seçimden çıkar; "
-              "gerçekten iki ayrı öğrenciyse yine de ekle.", "These names are selected from two old classes and would be added twice: ${tekrar.map((ad) => kopyalar.firstWhere((o) => o.ad == ad).gorunenAd).join(', ')}.\n\nIf it's the same student, deselect one. If they really are two different students, add them anyway.")),
+              "gerçekten iki ayrı öğrenciyse yine de ekle.", "Selected from two past classes and would be added twice: ${tekrar.map((ad) => kopyalar.firstWhere((o) => o.ad == ad).gorunenAd).join(', ')}.\n\nIf it's the same student, deselect one. If they really are different students, add them anyway.")),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cev("Vazgeç", "Cancel"))),
             ElevatedButton(onPressed: () => Navigator.pop(c, true), child: Text(cev("Yine de Ekle", "Add Anyway"))),

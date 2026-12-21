@@ -289,7 +289,7 @@ class AuthService {
     if (_auth.currentUser?.uid != eskiUid) {
       throw FirebaseAuthException(
         code: 'reauth-farkli-hesap',
-        message: cev('Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.', 'You signed in with a different account. The action was cancelled.'),
+        message: cev('Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.', 'You signed in with a different account. The action was canceled.'),
       );
     }
   }
@@ -350,14 +350,14 @@ class AuthService {
           return e.message ?? cev('Devam etmek için şifreni gir.', 'Enter your password to continue.');
         case 'reauth-farkli-hesap':
           return e.message ??
-              cev('Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.', 'You signed in with a different account. The action was cancelled.');
+              cev('Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.', 'You signed in with a different account. The action was canceled.');
         case 'user-disabled':
           return cev('Bu hesap devre dışı bırakılmış.', 'This account has been disabled.');
         case 'operation-not-allowed':
           return cev('Bu giriş yöntemi şu anda kullanılamıyor.', "This sign-in method isn't available right now.");
         case 'canceled':
         case 'web-context-canceled':
-          return cev('Giriş iptal edildi.', 'Sign-in cancelled.');
+          return cev('Giriş iptal edildi.', 'Sign-in canceled.');
         default:
           // user-not-found / wrong-password / invalid-credential dahil
           return cev('E-posta veya şifre hatalı.', 'Incorrect email or password.');

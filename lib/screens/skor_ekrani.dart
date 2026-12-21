@@ -501,7 +501,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                 YardimBolumu(
                   ikon: Icons.fullscreen_rounded,
                   baslik: cev('Sunum modu', 'Presentation mode'),
-                  aciklama: cev('Sağ üstteki tam ekran simgesi tabloyu salondan okunur hâle getirir: takım adı ve skor devasa, süre altta. Takımın alanına dokununca +1, basılı tutunca −1. Ekran uyanık kalır. Süre bitince tam ekran kırmızı uyarı, titreşim ve düdük.', 'The full-screen icon at the top right makes the board readable across the gym: huge team names and scores, with the timer below. Tap a team\'s area for +1, press and hold for −1. The screen stays awake. When time runs out you get a full-screen red alert, vibration and a whistle.'),
+                  aciklama: cev('Sağ üstteki tam ekran simgesi tabloyu salondan okunur hâle getirir: takım adı ve skor devasa, süre altta. Takımın alanına dokununca +1, basılı tutunca −1. Ekran uyanık kalır. Süre bitince tam ekran kırmızı uyarı, titreşim ve düdük.', 'The full-screen icon at the top right makes the board readable from across the gym: huge team names and scores, with the timer below. Tap a team\'s area for +1, press and hold for −1. The screen stays awake. When time runs out you get a full-screen red alert, vibration and a whistle.'),
                   renk: Color(0xFF00897B),
                 ),
                 YardimBolumu(
@@ -519,13 +519,13 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                 YardimBolumu(
                   ikon: Icons.flag_circle_rounded,
                   baslik: cev('Sınıfa dön / etkinliği bitir', 'Back to class / end the activity'),
-                  aciklama: cev('Sol üstteki ok ile sınıf ekranına dönebilirsin: skor ve süre saklanır, uygulama açık kaldığı sürece süre işlemeye devam eder. Sınıflarım ekranındaki "Etkinlik devam ediyor" şeridine dokununca skor tablosu açılır. Etkinliği bitirmek için sağ üstteki ⏹ simgesine (ya da şeritteki ⏹ düğmesine) bas.', 'Use the arrow at the top left to go back to the class: the score and time are kept, and the timer keeps running while the app is open. Tap the activity strip in Your Classes to reopen the scoreboard. To end the activity, tap ⏹ at the top right (or on the strip).'),
+                  aciklama: cev('Sol üstteki ok ile sınıf ekranına dönebilirsin: skor ve süre saklanır, uygulama açık kaldığı sürece süre işlemeye devam eder. Sınıflarım ekranındaki "Etkinlik sürüyor" şeridine dokununca skor tablosu açılır. Etkinliği bitirmek için sağ üstteki ⏹ simgesine (ya da şeritteki ⏹ düğmesine) bas.', 'Use the arrow at the top left to go back to the class: the score and time are kept, and the timer keeps running while the app is open. Tap the "Activity in progress" strip in Your Classes to reopen the scoreboard. To end the activity, tap ⏹ at the top right (or on the strip).'),
                   renk: Color(0xFF8E24AA),
                 ),
                 YardimBolumu(
                   ikon: Icons.tips_and_updates_rounded,
                   baslik: cev('Önerilen kullanım', 'Suggested use'),
-                  aciklama: cev('Basketbol için 10 dk timer + 0\'a sayma. Voleybol için süre yok, sadece skor (25 puan vb.). Futbol/futsal için 5-10 dk yarı + ceza sistemi. Bilgi yarışması/münazara için sadece skor da yeter.', 'Basketball: 10 min timer counting down to 0. Volleyball: no timer, just the score (to 25, for example). Football/futsal: 5–10 min halves plus breaks. Quizzes and debates: just the score.'),
+                  aciklama: cev('Basketbol için 10 dk timer + 0\'a sayma. Voleybol için süre yok, sadece skor (25 puan vb.). Futbol/futsal için 5-10 dk yarı + ceza sistemi. Bilgi yarışması/münazara için sadece skor da yeter.', 'Basketball: 10 min timer counting down to 0. Volleyball: no timer, just the score (to 25, for example). Soccer/futsal: 5–10 min halves plus 2-minute player breaks. Quizzes and debates: just the score.'),
                   renk: Color(0xFFFB8C00),
                 ),
               ],
@@ -1216,7 +1216,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     );
     return Semantics(
       button: true,
-      label: cev('${_takimAdi(t)} skoru ${t.skor}. Artırmak için dokun, azaltmak için basılı tut', '${_takimAdi(t)} score ${t.skor}. Tap to add, press and hold to subtract'),
+      label: cev('${_takimAdi(t)} skoru ${t.skor}. Artırmak için dokun, azaltmak için basılı tut', '${_takimAdi(t)} score ${t.skor}. Tap to increase, press and hold to decrease'),
       // VoiceOver'da yukarı/aşağı kaydırma ile de +1/−1 (alt "−" düğmesi
       // semantikten gizliydi, denetim #6 görsel #5).
       value: '${t.skor}',

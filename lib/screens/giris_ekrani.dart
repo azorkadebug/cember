@@ -124,14 +124,14 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
       if (_kayitModu) {
         if (!_politikaOnay) {
           setState(() => _loading = false);
-          _hataGoster(cev('Kayıt için Gizlilik Politikası ve Aydınlatma Metni\'ni onaylaman gerekiyor.', 'To sign up, you need to accept the Privacy Policy and Notice.'));
+          _hataGoster(cev('Kayıt için Gizlilik Politikası ve Aydınlatma Metni\'ni onaylaman gerekiyor.', 'To sign up, you need to accept the Privacy Policy and Data Notice.'));
           return;
         }
         await _authService.signUpWithEmail(_emailCtrl.text, _passCtrl.text);
         unawaited(AnalyticsService.girisYapildi('email_kayit'));
         if (mounted) {
           _bilgiGoster(
-              cev("Hesabın oluşturuldu. E-posta adresine doğrulama bağlantısı gönderdik.", "Your account is ready. We sent a verification link to your email."));
+              cev("Hesabın oluşturuldu. E-posta adresine doğrulama bağlantısı gönderdik.", "Your account has been created. We sent a verification link to your email."));
         }
       } else {
         await _authService.signInWithEmail(_emailCtrl.text, _passCtrl.text);
@@ -359,7 +359,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                               Text(cev('Öğrenci verilerini okulum adına işlediğimi biliyorum; ', 'I understand that I process student data on behalf of my school, and I have read and accept the '), style: TextStyle(fontSize: 13)),
                               InkWell(
                                 onTap: () => launchUrl(Uri.parse(gizlilikPolitikasiUrl), mode: LaunchMode.externalApplication),
-                                child: Text(cev('Gizlilik Politikası ve Aydınlatma Metni', 'Privacy Policy and Notice'),
+                                child: Text(cev('Gizlilik Politikası ve Aydınlatma Metni', 'Privacy Policy and Data Notice'),
                                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: r.vurgu, decoration: TextDecoration.underline)),
                               ),
                               Text(cev('\'ni okudum, kabul ediyorum.', '.'), style: TextStyle(fontSize: 13)),

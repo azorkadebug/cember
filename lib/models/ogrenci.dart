@@ -86,7 +86,7 @@ class Ogrenci {
   int? sonKaptanlik;
 
   static Map<String, String> get rozetTanimlari => {
-    'cevre_dostu': cev('🌿 Çevre Dostu', '🌿 Eco Friend'),
+    'cevre_dostu': cev('🌿 Çevre Dostu', '🌿 Eco Champion'),
     'yardimci_antrenor': cev('🏅 Yardımcı Antrenör', '🏅 Assistant Coach'),
     'centilmen': cev('🤝 Centilmen', '🤝 Good Sport'),
     'lider': cev('👑 Lider', '👑 Leader'),

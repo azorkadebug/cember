@@ -193,7 +193,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       if (mounted) {
         setState(() { _kaydediyor = false; _kayitVar = true; _ilkKayitlar = _kopyala(_kayitlar); });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(cev('Bağlantı yok. Yoklama kaydedildi, internet gelince gönderilecek.', "No connection. Attendance saved, it will sync when you're online.")),
+          content: Text(cev('Bağlantı yok. Yoklama kaydedildi, internet gelince gönderilecek.', "No connection. Attendance saved; it will sync when you're online.")),
           backgroundColor: AppTema.uyari,
         ));
       }
@@ -275,7 +275,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
         context: context,
         builder: (c) => AlertDialog(
           title: Text(cev('Kaydedilmemiş değişiklikler', 'Unsaved changes')),
-          content: Text(cev('Yoklamada kaydetmediğin işaretler var.', 'You have unsaved attendance marks.')),
+          content: Text(cev('Yoklamada kaydetmediğin işaretler var.', 'You have unsaved attendance changes.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, 'cik'), child: Text(cev('Kaydetmeden çık', 'Leave without saving'))),
             FilledButton(onPressed: () => Navigator.pop(c, 'kaydet'), child: Text(cev('Kaydet', 'Save'))),
@@ -387,7 +387,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                       children: [
                         // Kalem yokken açılacak bir şey yok (denetim #5 O5).
                         if (_gunlukKalemler.isNotEmpty)
-                          Text(cev('Karta dokununca kalemler açılır', 'Tap a card to see the items'),
+                          Text(cev('Karta dokununca kalemler açılır', 'Tap a card to see checklist items'),
                               style: TextStyle(color: r.metinIkincil, fontSize: 13, fontWeight: FontWeight.w600)),
                         OutlinedButton.icon(
                           onPressed: _tumuGeldi,

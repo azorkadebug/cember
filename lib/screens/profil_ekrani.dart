@@ -177,7 +177,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
       builder: (ctx) => AlertDialog(
         title: Text(cev('Gönderilmemiş kayıtlar var', 'You have unsynced changes')),
         content: Text(cev('Gönderilmemiş kayıtlar var; şimdi çıkarsan silinecek. '
-            'İnternet gelince tekrar dene.', "Some records haven't been sent yet and will be deleted if you sign out now. Try again when you're online.")),
+            'İnternet gelince tekrar dene.', "Some changes haven't synced yet and will be deleted if you sign out now. Try again when you're online.")),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cev('Vazgeç', 'Cancel'))),
           TextButton(
@@ -278,7 +278,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                   YardimBolumu(
                     ikon: Icons.privacy_tip_rounded,
                     baslik: cev('Gizlilik politikası', 'Privacy policy'),
-                    aciklama: cev('KVKK uyumlu. Verilerin Google Firebase altyapısında, şifreli bağlantı üzerinden saklanır; güvenlik kuralları sayesinde sınıflarını yalnızca sen görebilirsin. Detay: cemberapp-2a101.web.app/privacy.html', 'Your data is stored on Google Firebase over an encrypted connection, and security rules mean only you can see your classes. Details: cemberapp-2a101.web.app/privacy.html'),
+                    aciklama: cev('KVKK uyumlu. Verilerin Google Firebase altyapısında, şifreli bağlantı üzerinden saklanır; güvenlik kuralları sayesinde sınıflarını yalnızca sen görebilirsin. Detay: cemberapp-2a101.web.app/privacy.html', 'Compliant with Turkey\'s data protection law (KVKK). Your data is stored on Google Firebase over an encrypted connection, and security rules mean only you can see your classes. Details: cemberapp-2a101.web.app/privacy-en.html'),
                     renk: Color(0xFF8E24AA),
                   ),
                 ],
@@ -307,7 +307,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                           Text(cev("Hoş geldin!", "Welcome!"),
                               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
-                          Text(cev("Seni daha iyi tanıyalım.", "Tell us a little about you."),
+                          Text(cev("Seni daha iyi tanıyalım.", "Tell us a little about yourself."),
                               style: TextStyle(color: r.metinIkincil, fontSize: 14)),
                           const SizedBox(height: 28),
                         ],
@@ -434,9 +434,9 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                                 valueListenable: DersOnerisi.acik,
                                 builder: (context, acik, _) => SwitchListTile(
                                   secondary: Icon(Icons.schedule_rounded, color: r.ikonAna),
-                                  title: Text(cev('Ders saati önerisi', 'Class time suggestion'), style: TextStyle(fontWeight: FontWeight.w800)),
+                                  title: Text(cev('Ders saati önerisi', 'Class suggestion by schedule'), style: TextStyle(fontWeight: FontWeight.w800)),
                                   subtitle: Text(
-                                      cev('Bu gün ve saatte sık açtığın sınıfı en üstte gösterir. Yalnız bu cihazda saklanır; kapatınca silinir.', 'Shows the class you usually open at this day and time at the top. Stored only on this device and deleted when you turn it off.'),
+                                      cev('Bu gün ve saatte sık açtığın sınıfı en üstte gösterir. Yalnız bu cihazda saklanır; kapatınca silinir.', 'Shows the class you usually open on this day at this time at the top. This history is stored only on this device and deleted when you turn this off.'),
                                       style: TextStyle(color: r.metinIkincil, fontSize: 13)),
                                   value: acik,
                                   onChanged: DersOnerisi.ayarla,
@@ -507,7 +507,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                             child: TextButton.icon(
                               onPressed: () => launchUrl(Uri.parse(gizlilikPolitikasiUrl), mode: LaunchMode.externalApplication),
                               icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-                              label: Text(cev('Gizlilik Politikası ve Aydınlatma Metni', 'Privacy Policy and Notice')),
+                              label: Text(cev('Gizlilik Politikası ve Aydınlatma Metni', 'Privacy Policy and Data Notice')),
                             ),
                           ),
                           const SizedBox(height: 48),
@@ -580,7 +580,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(cev("Şunlar kalıcı olarak silinecek:", "This will be permanently deleted:")),
+            Text(cev("Şunlar kalıcı olarak silinecek:", "The following will be permanently deleted:")),
             const SizedBox(height: 10),
             _silinecekItem(cev("Tüm sınıfların", "All your classes")),
             _silinecekItem(cev("Tüm öğrenci kayıtların", "All your student records")),

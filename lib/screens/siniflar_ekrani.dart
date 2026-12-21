@@ -450,7 +450,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                           Text(cev("Hoş geldin! 👋", "Welcome! 👋"),
                               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: r.metinIkincil)),
                           const SizedBox(height: 6),
-                          Text(cev("Üç adımda hazırsın:", "You're ready in three steps:"),
+                          Text(cev("Üç adımda hazırsın:", "Get started in three steps:"),
                               style: TextStyle(color: r.metinIkincil)),
                           const SizedBox(height: 20),
                           Container(
@@ -703,8 +703,8 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
             ),
             ListTile(
               leading: Icon(Icons.inventory_2_rounded, color: ctx.renk.ikonAna),
-              title: Text(cev("Geçmiş Yıla Taşı (${EgitimYili.onceki(EgitimYili.simdiki)})", "Move to Past Year (${EgitimYili.onceki(EgitimYili.simdiki)})")),
-              subtitle: Text(cev("Ana listeden kalkar, öğrencileri silinmez", "Leaves the main list; its students are kept")),
+              title: Text(cev("Geçmiş Yıla Taşı (${EgitimYili.onceki(EgitimYili.simdiki)})", "Move to Previous Year (${EgitimYili.onceki(EgitimYili.simdiki)})")),
+              subtitle: Text(cev("Ana listeden kalkar, öğrencileri silinmez", "Removed from the main list; students aren't deleted")),
               onTap: () => Navigator.pop(ctx, 'arsiv'),
             ),
             ListTile(
@@ -788,7 +788,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                         // Sayı ile "geldi" bölünmez boşlukla bağlı: satır
                         // sığmazsa "geldi" tek başına alta düşmesin, gün
                         // etiketi ayrılsın (Sabri, 2026-10-05).
-                        : cev("$gunEtiketi ${ozet.gelen}/${ozet.toplam}\u00A0geldi", "$gunEtiketi ${ozet.gelen}/${ozet.toplam}\u00A0here");
+                        : cev("$gunEtiketi ${ozet.gelen}/${ozet.toplam}\u00A0geldi", "$gunEtiketi ${ozet.gelen}/${ozet.toplam}\u00A0present");
             final semantik = "$ad, $alt";
             const yazi = AppTema.ana;
             // Kart tek etiketle okunur; ⋯ düğmesi ayrıca ulaşılabilir kalır.
@@ -1291,7 +1291,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                     context: ctx,
                     builder: (c) => AlertDialog(
                       title: Text(cev('Süren etkinlik silinsin mi?', 'Discard the current activity?')),
-                      content: Text(cev('Devam eden etkinliğin skoru ve süresi silinip yarışma başlatılacak.', 'The score and timer of the current activity will be deleted and the contest will start.')),
+                      content: Text(cev('Devam eden etkinliğin skoru ve süresi silinip yarışma başlatılacak.', 'The score and timer of the current activity will be cleared and the contest will start.')),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cev('Vazgeç', 'Cancel'))),
                         TextButton(
@@ -1572,7 +1572,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
           ]),
           content: Text(
               cev("$yil arşivindeki ${siniflar.length} sınıf, öğrencileri ve yoklama geçmişiyle birlikte kalıcı olarak silinecek. "
-              "Bu yıla aktardığın öğrenciler etkilenmez.\n\nBu işlem geri alınamaz.", "${adet(siniflar.length, 'class', 'classes')} in the $yil archive will be permanently deleted with all students and attendance history. Students you already copied to this year aren't affected.\n\nThis can't be undone."),
+              "Bu yıla aktardığın öğrenciler etkilenmez.\n\nBu işlem geri alınamaz.", "${adet(siniflar.length, 'class', 'classes')} in the $yil archive will be permanently deleted along with their students and attendance history. Students you already copied to this year aren't affected.\n\nThis can't be undone."),
               style: TextStyle(color: dctx.renk.koyuMu ? dctx.renk.metinGovde : Colors.grey.shade700, height: 1.5)),
           actions: [
             TextButton(
@@ -1603,7 +1603,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                         content: Text(silinen == siniflar.length
                             ? cev("$yil arşivi silindi.", "$yil archive deleted.")
-                            : cev("$silinen / ${siniflar.length} sınıf silindi. Bağlantı gerekiyor; kalanlar için tekrar dene.", "$silinen / ${siniflar.length} classes deleted. You need a connection; try again for the rest.")),
+                            : cev("$silinen / ${siniflar.length} sınıf silindi. Bağlantı gerekiyor; kalanlar için tekrar dene.", "$silinen of ${adet(siniflar.length, 'class', 'classes')} deleted. You need an internet connection; try again for the rest.")),
                         backgroundColor: silinen == siniflar.length ? null : AppTema.tehlike,
                       ));
                     },
@@ -1670,7 +1670,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                 if (context.mounted) {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(cev('Sınıf silinemedi. Bağlantı gerekiyor; tekrar dene.', "Couldn't delete the class. You need a connection; try again.")),
+                    content: Text(cev('Sınıf silinemedi. Bağlantı gerekiyor; tekrar dene.', "Couldn't delete the class. You need an internet connection; try again.")),
                     backgroundColor: AppTema.tehlike,
                   ));
                 }

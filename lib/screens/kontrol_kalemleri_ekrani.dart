@@ -106,8 +106,8 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
               const SizedBox(height: 6),
               Text(
                 tip == KalemTipi.gunluk
-                    ? cev('Her ders "getirdi mi?" olarak işaretlenir (kitap, boya...).', 'Marked every lesson as brought or not (book, paint...).')
-                    : cev('Sezon boyu birikir (sarı kart, olumsuz davranış...).', 'Adds up over the season (yellow card, misbehavior...).'),
+                    ? cev('Her ders "getirdi mi?" olarak işaretlenir (kitap, boya...).', 'Marked each lesson as brought or missing (book, paint...).')
+                    : cev('Sezon boyu birikir (sarı kart, olumsuz davranış...).', 'Adds up over the school year (yellow card, misbehavior...).'),
                 style: TextStyle(color: r.metinIkincil, fontSize: 12),
               ),
               const SizedBox(height: 16),
@@ -258,7 +258,7 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                   const SizedBox(height: 16),
                   Text(cev('Henüz kalem yok', 'No items yet'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: r.metinIkincil)),
                   const SizedBox(height: 6),
-                  Text(cev('Aşağıdaki "Kalem Ekle" ile branşına uygun kalemler ekle\n(kitap, boya, forma, sarı kart...).', 'Use "Add Item" below to add items for your subject\n(book, paint, PE kit, yellow card...).'),
+                  Text(cev('Aşağıdaki "Kalem Ekle" ile branşına uygun kalemler ekle\n(kitap, boya, forma, sarı kart...).', 'Use "Add Item" below to add items for your subject\n(book, paint, PE uniform, yellow card...).'),
                       textAlign: TextAlign.center, style: TextStyle(color: r.metinUcuncul)),
                 ]),
               ),

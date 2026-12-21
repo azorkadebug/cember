@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'dil.dart';
+
 import 'utils/metin.dart';
 
 /// Gizlilik politikası ve KVKK aydınlatma metni (web'de yayında).
-const String gizlilikPolitikasiUrl = 'https://cemberapp-2a101.web.app/privacy.html';
+String get gizlilikPolitikasiUrl => cev('https://cemberapp-2a101.web.app/privacy.html', 'https://cemberapp-2a101.web.app/privacy-en.html');
 
 class AppTema {
   // "Teneffüs" görünümü (Sabri'nin seçimi, 2026-10-04): charcoal yerine

@@ -71,7 +71,7 @@ void main() {
         TakimBilgi(isim: isim, renkAdi: renk, renk: Colors.red, oyuncular: [], skor: skor);
     expect(MacDurumu.sonucMetni([t('Kırmızı', 2), t('Mavi', 4)]), 'Blue won! Red 2 – Blue 4');
     expect(MacDurumu.sonucMetni([t('Kırmızı', 2), t('Mavi', 2)]), startsWith("It's a tie!"));
-    expect(bransSablonu('beden_egitimi').varsayilanKalemler.first.ad, 'PE Kit');
+    expect(bransSablonu('beden_egitimi').varsayilanKalemler.first.ad, 'PE Uniform');
     expect(bransSablonu('beden_egitimi').varsayilanKalemler.first.id, 'kiyafet');
     expect(ElementSistemi.etiket('ates'), 'Fire');
     expect(adet(1, 'student'), '1 student');

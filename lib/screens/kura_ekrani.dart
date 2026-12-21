@@ -217,7 +217,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
                       child: Text(
                         _tekrarYok
                             ? cev('$cekilenSayisi / ${gelenler.length} çekildi', '$cekilenSayisi / ${gelenler.length} picked')
-                            : cev('${gelenler.length} öğrenci kurada', '${adet(gelenler.length, 'student')} in the draw'),
+                            : cev('${gelenler.length} öğrenci kurada', '${adet(gelenler.length, 'student')} in the pool'),
                         style: TextStyle(fontWeight: FontWeight.w700, color: r.metinIkincil),
                       ),
                     ),

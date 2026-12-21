@@ -37,4 +37,4 @@ Future<bool> kuyrukluYaz(Future<void> yazma, {Duration sure = const Duration(sec
 }
 
 /// [kuyrukluYaz] false döndüğünde gösterilecek ortak metin.
-String get kuyrukMesaji => cev('İnternet yok: kaydedildi, bağlantı gelince gönderilecek.', "No internet: saved, will sync when you're online.");
+String get kuyrukMesaji => cev('İnternet yok: kaydedildi, bağlantı gelince gönderilecek.', "No internet. Saved; it will sync when you're online.");

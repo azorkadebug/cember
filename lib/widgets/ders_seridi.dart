@@ -100,7 +100,7 @@ class DersSeridi extends StatelessWidget {
         if (aciklama)
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 11, 6, 0),
-            child: Text(cev('Çember, bu gün ve saatte sık açtığın sınıfı buraya koyar. Profil’den kapatabilirsin.', 'Çember puts the class you often open at this day and time here. You can turn it off in Profile.'),
+            child: Text(cev('Çember, bu gün ve saatte sık açtığın sınıfı buraya koyar. Profil’den kapatabilirsin.', 'Çember shows the class you often open on this day at this time. You can turn it off in Profile.'),
                 style: TextStyle(color: r.metinIkincil, fontSize: 12.5)),
           ),
       ]),
