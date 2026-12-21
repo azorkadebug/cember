@@ -8,6 +8,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cember/services/takim_takasi.dart';
 
 import 'package:cember/models/ogrenci.dart';
 import 'yardimci/takim_kurucu_taslak.dart';
@@ -144,6 +145,54 @@ void main() {
       // Önerilen düzeltme ile: 0.
       expect(catisma(kucuk, 2, duzeltme: true), 0);
       expect(catisma(yirmi, 2, duzeltme: true), 0);
+    });
+
+    test('denetim #6 kura #1: 6K/6E, 2 su kız + 2 ateş erkek — iki takasla çözülür', () {
+      for (final takim in [2, 3]) {
+        for (var seed = 0; seed < 300; seed++) {
+          final r = Random(seed);
+          final sinif = _sinif(kiz: 6, erkek: 6, rnd: r);
+          final kizlar = sinif.where((o) => !o.isMale).toList();
+          final erkekler = sinif.where((o) => o.isMale).toList();
+          kizlar[0].element = 'su';
+          kizlar[1].element = 'su';
+          erkekler[0].element = 'ates';
+          erkekler[1].element = 'ates';
+          final t = takimlariDagit(sinif, takim, random: r, kisitlilarOnce: true, takasla: true);
+          final catisiyor = t.any((tk) {
+            final e = tk.map((o) => o.element).toSet();
+            return e.contains('ates') && e.contains('su');
+          });
+          expect(catisiyor, isFalse, reason: '$takim takım, tohum $seed');
+          expect(_maxFark(t), lessThanOrEqualTo(1));
+          final kz = t.map((tk) => tk.where((o) => !o.isMale).length).toList();
+          expect(kz.reduce(max) - kz.reduce(min), lessThanOrEqualTo(1));
+        }
+      }
+    });
+
+    test('denetim #6 kura #3: 5K/6E — erkekler de en fazla 1 farkla bölünür', () {
+      for (final takim in [2, 3]) {
+        for (var seed = 0; seed < 300; seed++) {
+          final r = Random(seed);
+          final t = takimlariDagit(_sinif(kiz: 5, erkek: 6, rnd: r), takim, random: r, kisitlilarOnce: true, takasla: true);
+          final er = t.map((tk) => tk.where((o) => o.isMale).length).toList();
+          expect(er.reduce(max) - er.reduce(min), lessThanOrEqualTo(1), reason: '$takim takım, tohum $seed');
+        }
+      }
+    });
+
+    test('catismalariTakasla doğrudan: her takımda su+ateş → iki takas', () {
+      final t = [
+        [_o('k1', kiz: true, element: 'su'), _o('k2', kiz: true), _o('e1', element: 'ates'), _o('e2')],
+        [_o('k3', kiz: true, element: 'su'), _o('k4', kiz: true), _o('e3', element: 'ates'), _o('e4')],
+      ];
+      catismalariTakasla(t, const {});
+      for (final tk in t) {
+        final e = tk.map((o) => o.element).toSet();
+        expect(e.contains('ates') && e.contains('su'), isFalse);
+        expect(tk.where((o) => !o.isMale).length, 2);
+      }
     });
 
     test('denetim #4: sular kız, ateşler erkek — takasla hiç çatışma kalmaz', () {

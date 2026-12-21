@@ -106,8 +106,12 @@ List<List<Ogrenci>> takimlariDagit(
           t: eslesUyumPuani(t, o) + elementUyumPuani(t, o),
       };
       final maxUyum = uyumPuanlari.values.reduce((a, b) => a > b ? a : b);
-      final adaylar =
+      var adaylar =
           enAzKisiTakimlar.where((t) => uyumPuanlari[t] == maxUyum).toList();
+      // lib ile aynı: eşit kişide aynı cinsiyetten en az olan (denetim #6 kura #3).
+      int ayni(int t) => takimlar[t].where((x) => x.isMale == o.isMale).length;
+      final enAz = adaylar.map(ayni).reduce((a, b) => a < b ? a : b);
+      adaylar = adaylar.where((t) => ayni(t) == enAz).toList();
       final hedef = adaylar.reduce(
         (a, b) => takimPuanlari[a] <= takimPuanlari[b] ? a : b,
       );

@@ -467,6 +467,8 @@ ThemeData cemberTemasi(Brightness parlaklik) {
       contentTextStyle: const TextStyle(
           fontFamily: AppTema.govdeFontu, fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
       actionTextColor: const Color(0xFFFFD84D),
+      // Koyu temada kapatma ikonu varsayılan renkte 1,29:1 kalıyordu (denetim #6).
+      closeIconColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
     ),
     cardTheme: CardThemeData(

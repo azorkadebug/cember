@@ -57,7 +57,8 @@ class YoklamaHalkasi extends StatelessWidget {
             painter: _HalkaBoyaci(
               oran: deger,
               bos: bos,
-              izRengi: secili ? r.kart : r.yuzeyAna,
+              // Seçili kart beyaz: iz de beyazdı, halka kayboluyordu (denetim #6 sınıf #6).
+              izRengi: secili ? r.cizgi : r.yuzeyAna,
               kesikRengi: r.metinUcuncul, // beyaz dairede 1,2:1 seçilmiyordu (Gemini orta #4)
               yayRengi: r.vurgu,
             ),

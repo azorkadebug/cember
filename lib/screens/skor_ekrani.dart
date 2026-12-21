@@ -39,7 +39,9 @@ class _SuruklenenOgrenci {
 }
 
 class _Ceza {
-  final int takimIndex;
+  /// Mola sürerken oyuncu sürüklenirse yeni takıma taşınır (rozet doğru
+  /// takımda görünsün, denetim #6 skor #5).
+  int takimIndex;
   final Ogrenci oyuncu;
   int kalanSaniye;
   late Timer timer;
@@ -101,6 +103,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     _gorulenBitti = _mac.timerBitti;
     _mac.addListener(_macDegisti);
     if (_mac.timerCalisiyor) _sayaciKur();
+    _uyanikligiAyarla();
     _molalariGeriYukle();
   }
 
@@ -118,7 +121,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   void _tik() {
     if (_mac.kontrolEt()) return;
     setState(() {
-      if (_kalanSaniye <= 10 && _kalanSaniye > 0 && !_pulseCtrl.isAnimating) _pulseCtrl.repeat(reverse: true);
+      if (_kalanSaniye <= 10 && _kalanSaniye > 0 && !_pulseCtrl.isAnimating) _nabizBaslat();
     });
   }
 
@@ -139,6 +142,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
       _timer?.cancel();
       if (!_alarmGoster) _pulseCtrl.reset();
     }
+    _uyanikligiAyarla();
     if (yeniBitti) {
       _sureBittiAlarmi();
     } else {
@@ -156,11 +160,31 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     _timer?.cancel();
     _pulseCtrl.dispose();
     for (var c in _cezalar) { c.timer.cancel(); }
-    if (_sunum) unawaited(WakelockPlus.disable());
+    if (_uyanik) unawaited(WakelockPlus.disable());
     super.dispose();
   }
 
-  void _sureAyarla(int saniye) => _mac.sureAyarla(saniye);
+  /// Süre akarken hazır süre çipine ya da Sıfırla'ya yanlışlıkla dokunmak
+  /// maç süresini sorgusuz siliyordu (denetim #6 skor #2).
+  Future<bool> _akanSureyiBozmaOnayi() async {
+    if (!_mac.timerCalisiyor) return true;
+    final evet = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Süre çalışıyor'),
+        content: const Text('Kalan süre silinip yeni süre kurulacak. Emin misin?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Evet')),
+        ],
+      ),
+    );
+    return evet == true && mounted;
+  }
+
+  Future<void> _sureAyarla(int saniye) async {
+    if (await _akanSureyiBozmaOnayi()) _mac.sureAyarla(saniye);
+  }
 
   void _baslaDurdur() {
     if (_timerBitti) return;
@@ -168,10 +192,12 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     _mac.baslaDurdur();
     // Nabız animasyonu süre boyunca değil yalnız son 10 sn'de: 60 fps
     // sürekli çizim 10 dk'lık maçta tableti ısıtıyordu (denetim #3 O1).
-    if (_timerCalisiyor && _kalanSaniye <= 10) _pulseCtrl.repeat(reverse: true);
+    if (_timerCalisiyor && _kalanSaniye <= 10) _nabizBaslat();
   }
 
-  void _sifirla() => _mac.sifirla();
+  Future<void> _sifirla() async {
+    if (await _akanSureyiBozmaOnayi()) _mac.sifirla();
+  }
 
   String _sureFmt(int saniye) {
     final m = saniye ~/ 60;
@@ -185,12 +211,30 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   /// (denetim #5 O3).
   void _sureBittiAlarmi() {
     setState(() => _alarmGoster = true);
+    _nabizBaslat();
+  }
+
+  /// "Hareketi azalt" açıksa alarm/son 10 sn nabzı yok; kırmızı katman
+  /// sabit kalır (denetim #6 görsel #2).
+  void _nabizBaslat() {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     _pulseCtrl.repeat(reverse: true);
   }
 
   void _sunumuAcKapa() {
     setState(() => _sunum = !_sunum);
-    unawaited(_sunum ? WakelockPlus.enable() : WakelockPlus.disable());
+    _uyanikligiAyarla();
+  }
+
+  /// Ekran uyanık: sunum modunda ve süre çalışırken. Eskiden yalnız sunumda
+  /// açıktı; normal skor ekranında süre akarken telefon kilitleniyor,
+  /// bitiş düdüğü sessiz modda titreşime düşüyordu (denetim #6 skor #1).
+  bool _uyanik = false;
+  void _uyanikligiAyarla() {
+    final istenen = _sunum || _mac.timerCalisiyor;
+    if (istenen == _uyanik) return;
+    _uyanik = istenen;
+    unawaited((istenen ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((_) {}));
   }
 
   void _cezaVer(int takimIndex) {
@@ -265,14 +309,29 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   /// oyuna dönmüş sayılır.
   void _molalariGeriYukle() {
     for (final m in _mac.molalar) {
-      final oyuncu = m.takimIndex < widget.takimlar.length
-          ? widget.takimlar[m.takimIndex].oyuncular.where((o) => o.id == m.oyuncuId).firstOrNull
-          : null;
-      if (oyuncu == null || !m.bitis.isAfter(MacDurumu.saat())) {
+      // Mola sürerken oyuncu başka takıma sürüklenmiş olabilir: önce kayıtlı
+      // takımda, sonra diğerlerinde ara (eskiden mola sessizce siliniyordu,
+      // denetim #6 skor #5; MacDurumu._oyuncuBul ile aynı sıra).
+      int? takim;
+      Ogrenci? oyuncu;
+      final sira = [
+        if (m.takimIndex < widget.takimlar.length) m.takimIndex,
+        for (var i = 0; i < widget.takimlar.length; i++)
+          if (i != m.takimIndex) i,
+      ];
+      for (final i in sira) {
+        final o = widget.takimlar[i].oyuncular.where((o) => o.id == m.oyuncuId).firstOrNull;
+        if (o != null) {
+          takim = i;
+          oyuncu = o;
+          break;
+        }
+      }
+      if (oyuncu == null || takim == null || !m.bitis.isAfter(MacDurumu.saat())) {
         _mac.molaKaldir(m);
         continue;
       }
-      _cezaIzle(_Ceza(takimIndex: m.takimIndex, oyuncu: oyuncu, kayit: m));
+      _cezaIzle(_Ceza(takimIndex: takim, oyuncu: oyuncu, kayit: m));
     }
   }
 
@@ -282,6 +341,23 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     if (MacDurumu.uygulamaIciSesGerekir(bitis)) MacDurumu.molaSesiCal();
 
     final t = widget.takimlar[takimIndex];
+    // Sunumda engelleyici pencere skoru kilitliyor, molalar bitince üst üste
+    // yığılıyordu (denetim #6 skor #8): şerit kullan, skor dokunulur kalsın.
+    if (_sunum) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        duration: const Duration(seconds: 6),
+        showCloseIcon: true,
+        content: Row(children: [
+          Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(color: t.renk, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5))),
+          const SizedBox(width: 10),
+          Expanded(child: Text('Mola bitti: ${oyuncu.gorunenAd} oyuna dönebilir!')),
+        ]),
+      ));
+      return;
+    }
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -363,6 +439,10 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   List<_Ceza> _takimCezalari(int takimIndex) {
     return _cezalar.where((c) => c.takimIndex == takimIndex).toList();
   }
+
+  /// Takımın en kısa kalan molası (saniye).
+  int _enYakinMola(int takimIndex) =>
+      _takimCezalari(takimIndex).map((c) => c.kalanSaniye).fold<int>(1 << 30, (a, b) => a < b ? a : b);
 
 
   @override
@@ -843,7 +923,8 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   Widget _baslatDugmesi({bool kisa = false}) {
     final r = context.renk;
     final zemin = _timerBitti ? r.tehlike : _timerCalisiyor ? r.murekkepDolgu : r.vurgu;
-    final yazi = _timerBitti ? Colors.white : _timerCalisiyor ? r.murekkepUstu : r.vurguMetin;
+    // Koyu temada tehlike açık kırmızı: beyaz yazı 2,28:1 kalıyordu (denetim #6 görsel #1).
+    final yazi = _timerBitti ? AppTema.ustMetin(zemin) : _timerCalisiyor ? r.murekkepUstu : r.vurguMetin;
     final etiket = _timerBitti ? (kisa ? "BİTTİ" : "SÜRE BİTTİ") : _timerCalisiyor ? "DURDUR" : "BAŞLAT";
     final sekil = StadiumBorder(side: BorderSide(color: r.kenar, width: 2.5));
     return SertGolgeli(
@@ -950,7 +1031,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
         );
       }),
     );
-    if (sonuc != null && mounted) _sureAyarla(sonuc);
+    if (sonuc != null && mounted) await _sureAyarla(sonuc);
   }
 
   Widget _presetBtn(String label, int saniye, {bool? secili, VoidCallback? onTap, IconData? simge}) {
@@ -1135,6 +1216,13 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     return Semantics(
       button: true,
       label: '${_takimAdi(t)} skoru ${t.skor}. Artırmak için dokun, azaltmak için basılı tut',
+      // VoiceOver'da yukarı/aşağı kaydırma ile de +1/−1 (alt "−" düğmesi
+      // semantikten gizliydi, denetim #6 görsel #5).
+      value: '${t.skor}',
+      increasedValue: '${t.skor + 1}',
+      decreasedValue: '${t.skor > 0 ? t.skor - 1 : 0}',
+      onIncrease: () => setState(() { t.skor++; MacDurumu().kaydet(); }),
+      onDecrease: () => setState(() { if (t.skor > 0) { t.skor--; MacDurumu().kaydet(); } }),
       excludeSemantics: true,
       // Sunumda büyük yazı ayarı adı büyütüp skoru 12 px'e eziyordu
       // (denetim #3): panel kendi ölçeğinde kalır.
@@ -1199,7 +1287,13 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                       ),
                     ),
                   ),
-                  if (!kompakt) Row(children: [
+                  // Alt şerit dokunuşu yutar: "−"yi ıskalamak ya da mola
+                  // rozetine basmak +1 veriyordu (denetim #6 skor #4).
+                  if (!kompakt) GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {},
+                    onLongPress: () {},
+                    child: Row(children: [
                     _yuvarlakDugme(Icons.remove_rounded, '${_takimAdi(t)} skorunu azalt',
                         () => setState(() { if (t.skor > 0) { t.skor--; MacDurumu().kaydet(); } })),
                     const SizedBox(width: 8),
@@ -1215,7 +1309,12 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const OzelSimgeWidget(OzelSimge.mola, color: Colors.white, size: 16),
                           const SizedBox(width: 6),
-                          Text('Mola ($cezaSayisi)', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                          // Sunumda en yakın molanın kalan süresi (denetim #6 skor #6).
+                          Text(
+                              cezaSayisi > 1
+                                  ? 'Mola ($cezaSayisi) ${_sureFmt(_enYakinMola(i))}'
+                                  : 'Mola ${_sureFmt(_enYakinMola(i))}',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
                         ]),
                       )
                     // alpha 110 ile neredeyse görünmüyordu (denetim #3).
@@ -1223,7 +1322,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                         ),
                       ),
                     ),
-                  ]),
+                  ])),
                 ]),
               );
               }),
@@ -1386,8 +1485,18 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
       onAcceptWithDetails: (details) {
         setState(() {
           final kaynak = widget.takimlar[details.data.kaynakTakimIndex];
-          kaynak.oyuncular.remove(details.data.ogrenci);
-          t.oyuncular.add(details.data.ogrenci);
+          final o = details.data.ogrenci;
+          kaynak.oyuncular.remove(o);
+          t.oyuncular.add(o);
+          // Kaptan sürüklenince kaynak takım kaptansız kalıyordu; yeni
+          // takımın kendi kaptanı var, kaynakta sıradaki oyuncu kaptan olur
+          // (denetim #6 kura #4).
+          if (identical(kaynak.kaptan, o) || kaynak.kaptan?.id == o.id) {
+            kaynak.kaptan = kaynak.oyuncular.firstOrNull;
+          }
+          for (final c in _cezalar) {
+            if (c.oyuncu.id == o.id) c.takimIndex = i;
+          }
         });
         // Kadro değişikliği kaydedilmiyordu: yeniden açılışta eski kadro
         // geliyor, moladaki oyuncunun bildirimi eski takımı gösteriyordu.
