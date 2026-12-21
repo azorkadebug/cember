@@ -9,7 +9,7 @@ import '../utils/kart_saglik.dart';
 import '../utils/kayit_onayi.dart';
 import 'dart:math';
 import 'dart:async';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals, mapEquals;
 import 'package:flutter/material.dart';
 import '../widgets/girdi.dart';
 import '../widgets/simgeler.dart';
@@ -173,6 +173,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
   List<String> formaRenkleri = ['Kırmızı', 'Mavi', 'Sarı', 'Yeşil', 'Siyah', 'Beyaz', 'Turuncu', 'Lacivert'];
   String? _sinifAd;
   List<KontrolKalemi> _kontrolKalemleri = [];
+  /// Sınıf belgesi okundu mu (boş liste öğretmenin seçimi olabilir).
+  bool _kalemlerOkundu = false;
   final _random = Random();
   String _aramaMetni = '';
   final _aramaCtrl = TextEditingController();
@@ -263,6 +265,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         if (ad != null && ad.isNotEmpty) _sinifAd = ad;
         _deneme = data?['deneme'] == true;
         _kontrolKalemleri = kalemler;
+        _kalemlerOkundu = true;
         formaRenkleri = data != null && data['formaRenkleri'] != null
             ? List<String>.from(data['formaRenkleri'])
             : ['Kırmızı', 'Mavi', 'Sarı', 'Yeşil', 'Siyah', 'Beyaz', 'Turuncu', 'Lacivert'];
@@ -332,9 +335,17 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               IconButton(
                 icon: const Icon(Icons.fact_check_rounded),
                 tooltip: 'Yoklama',
-                onPressed: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => YoklamaEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: _kontrolKalemleri),
-                )),
+                onPressed: () async {
+                  // Sınıf bilgisi gelmeden açılınca kontrol kalemleri boş
+                  // görünüyordu (denetim #6 sınıf #7): önce bekle; okuma
+                  // başarısızsa branşın varsayılan kalemleri.
+                  await _sinifBilgisiHazir;
+                  if (!context.mounted) return;
+                  final kalemler = _kalemlerOkundu ? _kontrolKalemleri : kontrolKalemleriCoz(null, null);
+                  await Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => YoklamaEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: kalemler),
+                  ));
+                },
               ),
               const SizedBox(width: 8),
               // Rastgele öğrenci (Sabri, 2026-10-05).
@@ -898,7 +909,18 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               setState(() => _bugunGelmeyenler =
                   geldi ? ({..._bugunGelmeyenler}..remove(o.id)) : {..._bugunGelmeyenler, o.id});
               // Asıl kayıt bugünün yoklaması (denetim #4 Y1, #5 Y1).
-              unawaited(_db.yoklamaTekOgrenci(widget.sinifId, _bugunAnahtari(), o.id, geldi).catchError((_) {}));
+              // Hata sessizce yutuluyor, ekrandaki işaret yanlış kalıyordu
+              // (denetim #6 sınıf #11): geri al ve söyle.
+              final messenger = ScaffoldMessenger.of(context);
+              unawaited(_db.yoklamaTekOgrenci(widget.sinifId, _bugunAnahtari(), o.id, geldi).catchError((Object e) {
+                if (!mounted) return;
+                setState(() => _bugunGelmeyenler =
+                    geldi ? {..._bugunGelmeyenler, o.id} : ({..._bugunGelmeyenler}..remove(o.id)));
+                messenger.showSnackBar(SnackBar(
+                  content: Text('Yoklama yazılamadı. ${FirestoreService.hataMesaji(e)}'),
+                  backgroundColor: AppTema.tehlike,
+                ));
+              }));
               // `buradaMi` yalnız App Store'daki eski sürümler okusun diye
               // yazılıyor; bu sürüm onu okumaz. Tek alan: tüm dokümanı geri
               // yazmak ikinci cihazın puan/sayaç değişikliklerini siler.
@@ -1539,6 +1561,18 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     final ilkPartnerEsleri = {
       for (final p in tumOgrenciler) p.id: List<String>.from(p.eslesenIdler),
     };
+    final ilkAdMetni = adC.text, ilkPuanMetni = pC.text, ilkNotMetni = nC.text;
+    // Dışarı dokununca / geri hareketiyle kart uyarısız kapanıyor, eklenmiş
+    // sağlık notu dahil her şey geri alınıyordu (denetim #6 sınıf #3).
+    bool kirli() =>
+        adC.text != ilkAdMetni ||
+        pC.text != ilkPuanMetni ||
+        nC.text != ilkNotMetni ||
+        o.isMale != ilkIsMale ||
+        o.element != ilkElement ||
+        saglikIzi.eklenen.isNotEmpty ||
+        !mapEquals(o.kalemSayaclari, ilkSayaclar) ||
+        !listEquals(o.eslesenIdler, ilkEsler);
     void geriAl() {
       o.isMale = ilkIsMale;
       o.element = ilkElement;
@@ -1666,7 +1700,28 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       shape: const RoundedRectangleBorder(),
       constraints: const BoxConstraints(maxWidth: 560),
       builder: (sheetCtx) => StatefulBuilder(
-        builder: (sheetCtx, setSheetState) {
+        builder: (sheetCtx, setSheetState) => PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            if (!kirli()) {
+              Navigator.pop(sheetCtx);
+              return;
+            }
+            final at = await showDialog<bool>(
+              context: sheetCtx,
+              builder: (c) => AlertDialog(
+                title: const Text('Kaydedilmedi'),
+                content: const Text('Karttaki değişiklikler kaydedilmedi. Çıkarsan kaybolacak.'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Karta dön')),
+                  TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Kaydetmeden çık')),
+                ],
+              ),
+            );
+            if (at == true && sheetCtx.mounted) Navigator.pop(sheetCtx);
+          },
+          child: Builder(builder: (sheetCtx) {
           final r = sheetCtx.renk;
           final esAdlari = o.eslesenIdler
               .map((eid) => tumOgrenciler.where((p) => p.id == eid).map((p) => p.gorunenAd).join())
@@ -1986,7 +2041,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               ),
             ),
           );
-        },
+          }),
+        ),
       ),
     ).then((sonuc) {
       if (sonuc != 'kaydedildi') geriAl();
@@ -2444,6 +2500,11 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     final eksik = cinsiyetsizSatirlar([
       for (final s in satirlar) (ad: s.adCtrl.text, cinsiyetSecildi: s.cinsiyetSecildi),
     ]);
+    // Hiç isim yazılmadan Kaydet "0 öğrenci eklendi!" diyordu (denetim #6 sınıf #5).
+    if (satirlar.every((s) => s.adCtrl.text.trim().isEmpty)) {
+      setSheetState(() => durum.hata = "Önce en az bir isim yaz.");
+      return;
+    }
     if (eksik.isNotEmpty) {
       setSheetState(() {
         durum.cinsiyetEksik = {for (final i in eksik) satirlar[i]};

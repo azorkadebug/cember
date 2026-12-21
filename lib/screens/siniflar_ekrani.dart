@@ -26,6 +26,7 @@ import 'ogrenci_arama_ekrani.dart';
 import 'arsiv_sinif_ekrani.dart';
 import 'profil_ekrani.dart';
 import 'skor_ekrani.dart';
+import '../services/demo_modu.dart';
 
 class SiniflarEkrani extends StatefulWidget {
   const SiniflarEkrani({super.key});
@@ -250,7 +251,9 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
                 Text(
                   [
                     DateFormat('d MMMM EEEE', 'tr').format(DateTime.now()),
-                    if ((AuthService().currentUser?.email ?? '').isNotEmpty) AuthService().currentUser!.email!,
+                    // Demo (sunum/ekran görüntüsü) modunda e-posta görünmesin.
+                    if (!DemoModu.aktif && (AuthService().currentUser?.email ?? '').isNotEmpty)
+                      AuthService().currentUser!.email!,
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -923,7 +926,10 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
             onPressed: () {
               final yeniAd = c.text.trim();
               if (yeniAd.isNotEmpty && yeniAd != mevcutAd) {
-                _db.sinifAdiniGuncelle(sinifId, yeniAd);
+                // Yazma kuyruğa girer; hata uygulamayı durdurmasın.
+                unawaited(_db.sinifAdiniGuncelle(sinifId, yeniAd).catchError((_) {}));
+                // iPad sağ panelin başlığı eski adda kalıyordu (denetim #6 sınıf #12).
+                if (_seciliSinifId == sinifId) setState(() => _seciliSinifAd = yeniAd);
               }
               Navigator.pop(ctx);
             },
@@ -1486,9 +1492,11 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
   }
 
   void _sinifSilOnay(BuildContext context, String sinifId, String sinifAdi) {
+    // Çift basma iki silme başlatıyordu (denetim #6 sınıf #12).
+    var siliniyor = false;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: Row(
           children: [
             Container(
@@ -1518,11 +1526,17 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
-            onPressed: () async {
+            onPressed: siliniyor ? null : () async {
+              setDialogState(() => siliniyor = true);
               try {
                 // Silinen sınıfın maçı bandda kalıyordu (denetim #3 O5).
                 if (MacDurumu().sinifId == sinifId) MacDurumu().macBitir();
                 await _db.sinifSil(sinifId);
+                // iPad iki sütunda silinen sınıf sağ panelde kalıyordu
+                // (denetim #6 sınıf #12; _arsiveTasi zaten temizliyordu).
+                if (_seciliSinifId == sinifId && mounted) {
+                  setState(() { _seciliSinifId = null; _seciliSinifAd = null; });
+                }
                 if (context.mounted) Navigator.pop(context);
               } catch (_) {
                 // Sunucudan okunamadı (çevrimdışı): yetim veri bırakmamak
@@ -1539,7 +1553,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
             child: const Text("Evet, Sil", style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
-      ),
+      )),
     );
   }
 }

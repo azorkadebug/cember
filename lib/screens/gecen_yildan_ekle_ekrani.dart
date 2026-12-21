@@ -120,7 +120,8 @@ class _GecenYildanEkleEkraniState extends State<GecenYildanEkleEkrani> {
         builder: (c) => AlertDialog(
           title: const Text("Aynı İsim İki Kez Seçili"),
           content: Text("Şu isimler iki eski sınıftan da seçili, hedef sınıfta ikişer kayıt olur: "
-              "${tekrar.join(', ')}.\n\nAynı öğrenciyse birini seçimden çıkar; "
+              // Demo modunda gerçek ad görünmesin (denetim #6 kod #12).
+              "${tekrar.map((ad) => kopyalar.firstWhere((o) => o.ad == ad).gorunenAd).join(', ')}.\n\nAynı öğrenciyse birini seçimden çıkar; "
               "gerçekten iki ayrı öğrenciyse yine de ekle."),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text("Vazgeç")),
