@@ -80,7 +80,26 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       // kurup hemen iptal etmek gereksiz maliyet.
       final ogrenciler = (await _db.ogrencileriGetir(widget.sinifId))
         ..sort((a, b) => trKarsilastir(a.gorunenAd, b.gorunenAd));
-      final yoklama = await _db.yoklamaGetir(widget.sinifId, _tarihKey);
+      // Çevrimdışıyken bugünün belgesi önbellekte yoksa get() hata veriyor,
+      // ekran "yüklenemedi"ye düşüp salonda yoklama alınamıyordu (denetim #6
+      // kod #3). Boş yoklamayla açılır, öğretmen uyarılır; kayıt kuyruğa girer.
+      Map<String, dynamic>? yoklama;
+      var sunucudanAlinamadi = false;
+      try {
+        yoklama = await _db.yoklamaGetir(widget.sinifId, _tarihKey);
+      } catch (_) {
+        sunucudanAlinamadi = true;
+      }
+      if (sunucudanAlinamadi && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            duration: Duration(seconds: 6),
+            showCloseIcon: true,
+            content: Text('İnternet yok: bu günün önceki kaydı getirilemedi. Yoklamayı alabilirsin, bağlantı gelince gönderilir.'),
+          ));
+        });
+      }
       final kayitlarRaw = (yoklama?['kayitlar'] as Map?) ?? {};
       _kayitVar = yoklama != null;
 

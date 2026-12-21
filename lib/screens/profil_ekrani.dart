@@ -107,13 +107,27 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
     final ad = _adCtrl.text.trim().isEmpty ? "Öğretmen" : _adCtrl.text.trim();
 
     setState(() => _kaydediliyor = true);
-    await _db.profilKaydet({
-      'ad': ad,
-      'okul': _okulCtrl.text.trim(),
-      'sehir': _sehirCtrl.text.trim(),
-      'brans': _brans,
-      'email': AuthService().currentUser?.email ?? '',
-    });
+    try {
+      final gitti = await kuyrukluYaz(_db.profilKaydet({
+        'ad': ad,
+        'okul': _okulCtrl.text.trim(),
+        'sehir': _sehirCtrl.text.trim(),
+        'brans': _brans,
+        'email': AuthService().currentUser?.email ?? '',
+      }));
+      if (!gitti && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kuyrukMesaji)));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _kaydediliyor = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Kaydedilemedi. ${FirestoreService.hataMesaji(e)}'),
+          backgroundColor: AppTema.tehlike,
+        ));
+      }
+      return;
+    }
 
     if (widget.ilkKayit) {
       unawaited(AnalyticsService.profilTamamlandi(sehir: _sehirCtrl.text.trim(), brans: _brans));
@@ -293,7 +307,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                         const SizedBox(height: 16),
                         _buildField("Okul", _okulCtrl, Icons.school_rounded),
                         const SizedBox(height: 16),
-                        _buildField("Şehir", _sehirCtrl, Icons.location_city_rounded),
+                        _buildField("Şehir", _sehirCtrl, Icons.location_city_rounded, maxLength: GirdiSiniri.sehir),
                         const SizedBox(height: 16),
                         Text("Branş", style: TextStyle(color: r.metinGovde, fontWeight: FontWeight.w600, fontSize: 13)),
                         const SizedBox(height: 8),
@@ -812,7 +826,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
     ));
   }
 
-  Widget _buildField(String label, TextEditingController ctrl, IconData icon) {
+  Widget _buildField(String label, TextEditingController ctrl, IconData icon, {int maxLength = GirdiSiniri.profilAlani}) {
     final r = context.renk;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,7 +841,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
           child: TextField(
           controller: ctrl,
           textCapitalization: TextCapitalization.words,
-          maxLength: GirdiSiniri.profilAlani,
+          maxLength: maxLength,
           buildCounter: gizliSayac,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(

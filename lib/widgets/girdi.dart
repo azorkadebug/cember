@@ -16,6 +16,8 @@ class GirdiSiniri {
   static const int kalemAdi = 40;
   static const int renkAdi = 24;
   static const int profilAlani = 80;
+  /// firestore.rules 'sehir' 60; 80'lik ortak sınır kuralda reddediliyordu (denetim #6 kod #9).
+  static const int sehir = 60;
   static const int puanBasamak = 4;
   static const int onayKelimesi = 10;
 

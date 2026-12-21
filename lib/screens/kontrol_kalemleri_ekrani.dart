@@ -6,6 +6,7 @@ import '../widgets/kalem_simgeleri.dart';
 import '../models/kontrol_kalemi.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
+import '../utils/bekleyen_yazma.dart';
 
 /// Sınıfın kontrol/yoklama kalemlerini düzenleme ekranı.
 /// Öğretmen kalem ekler/siler/adlandırır, türünü (günlük/sayaç) ve ikonunu seçer.
@@ -26,6 +27,11 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
   /// değişiklik uyarısı vermek için — eskiden geri ok her şeyi sessizce atıyordu.
   bool _kirli = false;
 
+  static const _ikonAdlari = {
+    'check': 'Onay', 'shirt': 'Forma', 'shoe': 'Ayakkabı', 'card': 'Kart',
+    'brush': 'Fırça', 'palette': 'Boya paleti', 'book': 'Kitap', 'notebook': 'Defter',
+    'music': 'Müzik', 'homework': 'Ödev', 'pencil': 'Kalem', 'ruler': 'Cetvel',
+  };
   static const _ikonSecenekleri = [
     'check', 'shirt', 'shoe', 'card', 'brush', 'palette',
     'book', 'notebook', 'music', 'homework', 'pencil', 'ruler',
@@ -45,7 +51,10 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
       for (var i = 0; i < _kalemler.length; i++) _kalemler[i].copyWith(sira: i),
     ];
     try {
-      await _db.kontrolKalemleriGuncelle(widget.sinifId, sirali);
+      final gitti = await kuyrukluYaz(_db.kontrolKalemleriGuncelle(widget.sinifId, sirali));
+      if (!gitti && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kuyrukMesaji)));
+      }
       if (mounted) Navigator.pop(context, sirali);
     } catch (e) {
       if (mounted) {
@@ -107,7 +116,13 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                 spacing: 8, runSpacing: 8,
                 children: _ikonSecenekleri.map((anahtar) {
                   final secili = anahtar == ikon;
-                  return GestureDetector(
+                  // VoiceOver 12 simgeyi etiketsiz okuyordu (denetim #6 görsel #9).
+                  return Semantics(
+                    button: true,
+                    selected: secili,
+                    label: _ikonAdlari[anahtar] ?? anahtar,
+                    excludeSemantics: true,
+                    child: GestureDetector(
                     onTap: () => setLocal(() => ikon = anahtar),
                     child: Container(
                       width: 44, height: 44,
@@ -118,7 +133,7 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                       ),
                       child: KalemSimgesi(anahtar, color: secili ? (r.vurguKoyu) : r.ikonAna, size: 22),
                     ),
-                  );
+                  ));
                 }).toList(),
               ),
             ]),

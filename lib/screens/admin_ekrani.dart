@@ -63,7 +63,9 @@ class _AdminEkraniState extends State<AdminEkrani> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF1A1A2E),
         foregroundColor: Colors.white,
-        title: const Text('Admin Panel'),
+        // Temanın titleTextStyle rengi foregroundColor'ı eziyordu: açık temada
+        // koyu zeminde koyu yazı 1,10:1 (denetim #6 görsel #4).
+        title: const Text('Admin Panel', style: TextStyle(color: Colors.white)),
         centerTitle: true,
       ),
       body: _yukleniyor
