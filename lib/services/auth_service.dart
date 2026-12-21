@@ -13,6 +13,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import 'demo_modu.dart';
+import 'ders_onerisi.dart';
 import 'mac_durumu.dart';
 import 'sifreleme_service.dart';
 import '../models/ogrenci.dart';
@@ -222,6 +223,7 @@ class AuthService {
 
     final eskiUid = _auth.currentUser?.uid;
     await MacDurumu.tamTemizlik(eskiUid);
+    await DersOnerisi.tamTemizlik();
     DemoModu.aktif = false;
     DemoModu.sifirla();
     SifrelemeService.temizle();
