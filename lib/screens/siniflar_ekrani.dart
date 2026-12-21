@@ -28,6 +28,8 @@ import 'arsiv_sinif_ekrani.dart';
 import 'profil_ekrani.dart';
 import 'skor_ekrani.dart';
 import '../services/demo_modu.dart';
+import '../services/ders_onerisi.dart';
+import '../widgets/ders_seridi.dart';
 
 class SiniflarEkrani extends StatefulWidget {
   const SiniflarEkrani({super.key});
@@ -36,7 +38,7 @@ class SiniflarEkrani extends StatefulWidget {
   State<SiniflarEkrani> createState() => _SiniflarEkraniState();
 }
 
-class _SiniflarEkraniState extends State<SiniflarEkrani> {
+class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObserver {
   /// Geniş ekranda (iPad yatay, masaüstü) iki sütun: solda sınıflar, sağda
   /// seçili sınıfın öğrencileri (tasarım listesi #5, 2026-09-05).
   static const double _ikiSutunEsigi = 900;
@@ -87,10 +89,127 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    DersOnerisi.yukle(AuthService().uid).then((_) {
+      if (!mounted) return;
+      setState(() {
+        _seritAciklama = !DersOnerisi.aciklandi;
+        _oneriyiYenile();
+      });
+    });
     _migrationKontrol();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) YeniliklerPenceresi.gerekirseGoster(context);
     });
+  }
+
+  // --- "Bu saatte genelde" şeridi ---
+
+  /// Önerinin hesaplandığı an; null: henüz yüklenmedi. Yalnız belirli anlarda
+  /// değişir ki ekrana bakarken şerit yer değiştirmesin.
+  DateTime? _oneriAni;
+  Set<String> _bugunYoklamaliSiniflar = {};
+  bool _seritAciklama = false;
+  bool _arkaPlandaydi = false;
+
+  /// Açık sınıf 10 saniye açık kalınca ders sayılır; yanlış dokunuş sayılmaz.
+  Timer? _acilisSayaci;
+  String? _acikSinifId;
+
+  void _oneriyiYenile() {
+    _oneriAni = DersOnerisi.saat();
+    final bugun = gunAnahtari(_oneriAni!);
+    _bugunYoklamaliSiniflar = {
+      for (final e in _sonYoklamalar.entries)
+        if (e.value.docs.isNotEmpty && e.value.docs.first.id == bugun) e.key,
+    };
+  }
+
+  void _acilisiIzle(String? sinifId) {
+    _acilisSayaci?.cancel();
+    _acikSinifId = sinifId;
+    if (sinifId == null) return;
+    final an = DersOnerisi.saat();
+    _acilisSayaci = Timer(const Duration(seconds: 10), () => DersOnerisi.kaydet(sinifId, an));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+      _arkaPlandaydi = true;
+    } else if (state == AppLifecycleState.resumed && _arkaPlandaydi) {
+      // Denetim merkezi gibi kısa kesintiler "resumed" verir ama arka plan
+      // görmez; onlarda şerit değişmesin.
+      _arkaPlandaydi = false;
+      _acilisiIzle(_acikSinifId);
+      if (mounted) setState(_oneriyiYenile);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _acilisSayaci?.cancel();
+    super.dispose();
+  }
+
+  void _sinifiAc(String docId, String ad, Color renk, bool ikiSutun) {
+    _acilisiIzle(docId);
+    if (ikiSutun) {
+      setState(() { _seciliSinifId = docId; _seciliSinifAd = ad; _seciliSinifRenk = renk; });
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => OgrenciListesiEkrani(sinifId: docId, sinifAd: ad, renk: renk)),
+    ).then((_) {
+      _acilisiIzle(null);
+      if (mounted) setState(_oneriyiYenile);
+    });
+  }
+
+  Widget _dersSeridi(List<QueryDocumentSnapshot> aktif, bool ikiSutun) {
+    // Etkinlik sürerken üstte onun bandı var; öğretmen zaten derste.
+    return ListenableBuilder(
+      listenable: Listenable.merge([MacDurumu(), DersOnerisi.acik, DemoModu.durum]),
+      builder: (context, _) {
+        final an = _oneriAni;
+        if (an == null || MacDurumu().aktif) return const SizedBox.shrink();
+        final id = DersOnerisi.oner(an, {for (final d in aktif) d.id});
+        if (id == null || _bugunYoklamaliSiniflar.contains(id)) return const SizedBox.shrink();
+        final i = aktif.indexWhere((d) => d.id == id);
+        final ad = ((aktif[i].data() as Map?)?['ad'] ?? id).toString();
+        final renk = AppTema.sinifRenkleri[i % AppTema.sinifRenkleri.length];
+        if (_seritAciklama) DersOnerisi.aciklamaGosterildi();
+        return DersSeridi(
+          ad: ad,
+          kod: sinifKisaltmasi(ad),
+          renk: renk,
+          aciklama: _seritAciklama,
+          onAc: () => _sinifiAc(id, ad, renk, ikiSutun),
+          onGizle: () => _oneriyiGizle(id, ad, an),
+        );
+      },
+    );
+  }
+
+  void _oneriyiGizle(String id, String ad, DateTime an) {
+    final kalici = DersOnerisi.gizle(id, an);
+    setState(() {});
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(kalici
+            ? '${DateFormat('EEEE', 'tr').format(an)} bu saatte $ad artık önerilmeyecek.'
+            : '$ad önerisi bugün için gizlendi.'),
+        action: SnackBarAction(
+          label: 'Geri Al',
+          onPressed: () {
+            DersOnerisi.gizlemeyiGeriAl(id, an);
+            if (mounted) setState(() {});
+          },
+        ),
+      ));
   }
 
   Future<void> _migrationKontrol() async {
@@ -378,6 +497,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
                         children: [
                           if (aktif.isEmpty) _yeniYilKarti(),
+                          if (aktif.isNotEmpty) _dersSeridi(aktif, ikiSutun),
                           if (aktif.isNotEmpty) _sinifIzgarasi(context, aktif, ikiSutun),
                           if (gecmis.isNotEmpty) ...[
                             const SizedBox(height: 16),
@@ -498,16 +618,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> {
         kenarKalinligi: secili ? 4 : 2.5,
         kayma: secili ? 6 : 4,
         yaricap: 24,
-        onTap: () {
-          if (ikiSutun) {
-            setState(() { _seciliSinifId = docId; _seciliSinifAd = ad; _seciliSinifRenk = renk; });
-          } else {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => OgrenciListesiEkrani(sinifId: docId, sinifAd: ad, renk: renk)),
-            );
-          }
-        },
+        onTap: () => _sinifiAc(docId, ad, renk, ikiSutun),
         onLongPress: () => _sinifIslemleri(context, docId, ad),
         child: SizedBox(
           height: _kartYuksekligi(context),
