@@ -63,11 +63,11 @@ const List<String> _takimIsimHavuzu = [
   "Gözlüklü Baykuşlar", "Davulcu Ördekler", "Karateci Kediler", "Dansçı Ahtapotlar",
   "Ninja Penguenler", "Gitarcı Goriller", "Süper Salyangozlar", "Pelerinli Pandalar",
   "Uçan Filler", "Dans Eden Develer", "Paraşütçü Pelikanlar", "Sörfçü Sincaplar",
-  "Kahkahacı Sırtlanlar", "Disko Dinozorlar", "Roller Ayılar", "Zıplayan Zebralar",
+  "Kahkahacı Sırtlanlar", "Disko Dinozorlar", "Patenci Ayılar", "Zıplayan Zebralar",
   // Yemekli & komik
   "Uçan Lahmacunlar", "Galaktik Börekler", "Patlayan Mısırlar", "Kozmik Köfteciler",
   "Kıpır Domatesler", "Kaptan Patlıcan", "Kızgın Bamyalar", "Fırtınalı Fasulyeler",
-  "Hızlı Hıyarlar", "Lazerli Lokumlar", "Cips Fırtınası", "Çikolata Şelalesi",
+  "Hızlı Havuçlar", "Lazerli Lokumlar", "Cips Fırtınası", "Çikolata Şelalesi",
   "Susamlı Şimşekler", "Ketçap Canavarları", "Kantin Korsanları", "Kraker Komandoları",
   "Turşu Yıldızları", "Gizemli Gofretler", "Fırıldak Fındıklar", "Uçan Köfteler",
   "Pilav Kahramanları", "Çorba Savaşçıları", "Pişmaniye Paşaları", "Ayran Fırtınası",
@@ -659,7 +659,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                             minimumSize: const Size.fromHeight(54),
                           ),
-                          onPressed: _takimlariKur,
+                          onPressed: _takimKuruluyor ? null : _takimlariKur,
                           child: const FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -2639,7 +2639,31 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
 
   Color _takimRenginiBul(String renkAdi) => AppTema.formaRengi(renkAdi);
 
+  static bool _elementCatismasiVar(List<Ogrenci> takim) {
+    final l = takim.where((o) => o.element != null).toList();
+    for (var i = 0; i < l.length; i++) {
+      for (var j = i + 1; j < l.length; j++) {
+        if (ElementSistemi.catisir(l[i].element, l[j].element)) return true;
+      }
+    }
+    return false;
+  }
+
+  /// "Takım Kur"a hızlı iki dokunuş iki dağılım penceresi açıyordu
+  /// (denetim #6 kura #9).
+  bool _takimKuruluyor = false;
+
   Future<void> _takimlariKur() async {
+    if (_takimKuruluyor) return;
+    setState(() => _takimKuruluyor = true);
+    try {
+      await _takimlariKurAsil();
+    } finally {
+      if (mounted) setState(() => _takimKuruluyor = false);
+    }
+  }
+
+  Future<void> _takimlariKurAsil() async {
     // Forma listesi kısaldıysa sayaçta kalan eski değer sınırı aşmasın.
     secilenTakimSayisi = secilenTakimSayisi.clamp(2, _enCokTakim);
     final List<Ogrenci> gelenler;
@@ -2750,7 +2774,13 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         final maxUyum = uyumPuanlari.values.reduce((a, b) => a > b ? a : b);
 
         // En yüksek element-uyum puanına sahip takımları aday seç
-        final adaylar = enAzKisiTakimlar.where((t) => uyumPuanlari[t] == maxUyum).toList();
+        var adaylar = enAzKisiTakimlar.where((t) => uyumPuanlari[t] == maxUyum).toList();
+        // Kişi sayısı eşitken aynı cinsiyetten en az kişisi olan takım:
+        // yalnız toplam sayıya bakınca 5K/6E'de erkekler 2-4 bölünebiliyordu
+        // (denetim #6 kura #3).
+        int ayniCinsiyet(int t) => takimlar[t].where((x) => x.isMale == o.isMale).length;
+        final enAzAyni = adaylar.map(ayniCinsiyet).reduce((a, b) => a < b ? a : b);
+        adaylar = adaylar.where((t) => ayniCinsiyet(t) == enAzAyni).toList();
 
         // 3. TIE-BREAKER: Aday takımlar arasında en düşük toplam puana sahip
         // olan (skor dengesi)
@@ -2772,6 +2802,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     // Kızlar ve erkekler ayrı dağıtıldığı için cinsiyetler arası çatışma
     // kalabiliyor; aynı cinsiyetten takasla ayır.
     catismalariTakasla(takimlar, efektifPuan);
+    // İlk sıradaki (en güçlü / ilk kısıtlı) öğrenci hep 0. takıma, yani hep
+    // Kırmızı'ya düşüyordu (denetim #6 kura #7): forma sırasını karıştır.
+    takimlar.shuffle(_random);
 
     final takimIsimleri = _rastgeleTakimIsimleri(secilenTakimSayisi);
     if (!mounted) return;
@@ -2816,7 +2849,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 16, 8),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text("Takım Dağılımı",
                     style: TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 26, fontWeight: FontWeight.w600)),
                 Text("${gelenler.length} öğrenci  •  $secilenTakimSayisi takım",
@@ -2824,7 +2857,15 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 // ☆ tek başına keşfedilmiyordu (denetim 2026-11-28).
                 Text("★ kaptan · değiştirmek için isme dokun",
                     style: TextStyle(color: sheetCtx.renk.metinIkincil, fontSize: 13)),
-              ]),
+                // Takasla da çözülemeyen element çatışması sessiz kalıyordu
+                // (denetim #6 kura #16).
+                if (takimBilgileri.any((t) => _elementCatismasiVar(t.oyuncular)))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text("⚠ Bir takımda çatışan elementler kaldı; Yeniden Karıştır'ı dene.",
+                        style: TextStyle(color: sheetCtx.renk.uyari, fontSize: 13, fontWeight: FontWeight.w700)),
+                  ),
+              ])),
               IconButton(
                 icon: Icon(Icons.refresh_rounded, color: sheetCtx.renk.metin, size: 28),
                 tooltip: "Yeniden Karıştır",
@@ -2932,7 +2973,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     final r = context.renk;
     // Sarı formada beyaz metin 1,6:1'di (denetim Y4).
     final metin = AppTema.ustMetin(t.renk);
-    final puan = t.oyuncular.fold<int>(0, (toplam, o) => toplam + (efektifPuan[o.id] ?? o.puan));
+    // Gerçek puan toplamı; ±4 gürültülü iç puan öğretmeni şaşırtıyordu
+    // (denetim #6 kura #8).
+    final puan = t.oyuncular.fold<int>(0, (toplam, o) => toplam + o.puan);
     return Cikartma(
       kayma: 3,
       yaricap: 20,
