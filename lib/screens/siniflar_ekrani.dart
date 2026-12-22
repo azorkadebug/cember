@@ -29,6 +29,7 @@ import 'profil_ekrani.dart';
 import 'skor_ekrani.dart';
 import '../services/demo_modu.dart';
 import '../services/ders_onerisi.dart';
+import '../widgets/android_daveti.dart';
 import '../widgets/ders_seridi.dart';
 import '../dil.dart';
 
@@ -104,6 +105,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
         _oneriyiYenile();
       });
     });
+    AndroidDaveti.yukle();
     _migrationKontrol();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) YeniliklerPenceresi.gerekirseGoster(context);
@@ -199,6 +201,14 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
       },
     );
   }
+
+  /// Etkinlik sürerken ve sunumda (demo modu) araya girmez.
+  Widget _androidDaveti() => ListenableBuilder(
+        listenable: Listenable.merge([MacDurumu(), DemoModu.durum, AndroidDaveti.kapandi]),
+        builder: (context, _) => AndroidDaveti.kapandi.value || MacDurumu().aktif || DemoModu.aktif
+            ? const SizedBox.shrink()
+            : const AndroidDavetKarti(),
+      );
 
   void _oneriyiGizle(String id, String ad, DateTime an) {
     final kalici = DersOnerisi.gizle(id, an);
@@ -506,6 +516,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                         children: [
                           if (aktif.isEmpty) _yeniYilKarti(),
                           if (aktif.isNotEmpty) _dersSeridi(aktif, ikiSutun),
+                          if (aktif.isNotEmpty) _androidDaveti(),
                           if (aktif.isNotEmpty) _sinifIzgarasi(context, aktif, ikiSutun),
                           if (gecmis.isNotEmpty) ...[
                             const SizedBox(height: 16),
