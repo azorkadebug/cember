@@ -207,6 +207,15 @@ describe('Sahip kendi verisini yönetebilir', () => {
     );
   });
 
+  it('kayitlar alanı olmayan kayıt, öbür cihazın "Yok"larını silmez', async () => {
+    // Uygulama boş farkta alanı hiç göndermez (FirestoreService.yoklamaVerisi).
+    const gun = doc(ayse, 'siniflar/sinif_ayse/yoklamalar/2026-08-26');
+    await assertSucceeds(setDoc(gun, { tarih: '2026-08-26', kayitlar: { o1: { geldi: false } } }));
+    await assertSucceeds(setDoc(gun, { tarih: '2026-08-26' }, { merge: true }));
+    const son = (await getDoc(gun)).data();
+    if (son.kayitlar?.o1?.geldi !== false) throw new Error('yoklama silindi: ' + JSON.stringify(son));
+  });
+
   it('öğrencisini siler', async () => {
     await assertSucceeds(
       deleteDoc(doc(ayse, 'siniflar/sinif_ayse/ogrenciler/o1')),

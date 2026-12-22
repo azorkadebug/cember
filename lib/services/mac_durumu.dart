@@ -461,7 +461,9 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
       'bitis': _timerBitti ? null : _bitis?.millisecondsSinceEpoch,
       'durKalan': _bitis == null ? _durKalan : 0,
       'bitti': _timerBitti,
-      'sonuc': _timerBitti ? sonucBasligi(takimlar) : null,
+      // Süre çalışırken de gider: telefon kilitliyken biterse uygulama
+      // uyanmadan kart sonucu kendisi gösterir (isStale, denetim #7).
+      'sonuc': _timerBitti || _bitis != null ? sonucBasligi(takimlar) : null,
       'molalar': [
         for (final m in _molalar)
           () {

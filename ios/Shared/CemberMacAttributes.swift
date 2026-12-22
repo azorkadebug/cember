@@ -36,7 +36,8 @@ struct CemberMacAttributes: ActivityAttributes {
     /// Süre dururken kalan saniye.
     var durKalan: Int
     var bitti: Bool
-    /// "Turbo Tavşanlar kazandı!" gibi; yalnız bitince.
+    /// "Turbo Tavşanlar kazandı!" gibi. Süre çalışırken o anki skora göre
+    /// hazır gelir ama yalnız bitince gösterilir.
     var sonuc: String?
     var molalar: [Mola]
   }

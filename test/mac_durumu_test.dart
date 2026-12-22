@@ -76,6 +76,15 @@ void main() {
   tearDown(() => MacDurumu().macBitir());
 
   group('Süre (bitiş anına bağlı)', () {
+    test('kart: süre çalışırken sonuç hazır gider, dururken gitmez (denetim #7)', () {
+      final m = _aktifMac(yarisma: true);
+      m.sureAyarla(300);
+      expect(m.adaDurumu()!['sonuc'], isNull);
+      m.baslat();
+      expect(m.adaDurumu()!['sonuc'], 'Berabere!');
+      expect(m.adaDurumu()!['bitti'], isFalse);
+    });
+
     test('çalışırken kalan = bitiş − şimdi; diske her saniye yazılmaz', () async {
       final m = _aktifMac();
       m.sureAyarla(300);

@@ -94,7 +94,16 @@ class AuthService {
         await _auth.createUserWithEmailAndPassword(email: e, password: password);
     // Doğrulama e-postası gönderilemezse kayıt yine de geçerli — engelleme.
     try {
+      await _epostaDili();
       await cred.user?.sendEmailVerification();
+    } catch (_) {}
+  }
+
+  /// Firebase e-postaları uygulama dilinde gitsin; ayarlanamazsa gönderim
+  /// engellenmez, konsoldaki varsayılan dil kullanılır.
+  Future<void> _epostaDili() async {
+    try {
+      await _auth.setLanguageCode(dilKodu);
     } catch (_) {}
   }
 
@@ -105,6 +114,7 @@ class AuthService {
   /// numaralandırma). Çağıran taraf her durumda aynı mesajı göstermeli.
   Future<void> sifreSifirla(String email) async {
     try {
+      await _epostaDili();
       await _auth.sendPasswordResetEmail(email: email.trim());
     } on FirebaseAuthException catch (_) {
     } catch (_) {}

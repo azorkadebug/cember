@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../tema.dart';
 import '../models/ogrenci.dart';
 import 'deneme_sinifi.dart';
@@ -266,6 +267,16 @@ class FirestoreService {
     return cev('Bir şeyler ters gitti. Tekrar dene.', 'Something went wrong. Try again.');
   }
 
+  /// Yoklama belgesine yazılacak alanlar. Boş `kayitlar` HİÇ gönderilmez:
+  /// Firestore merge'de bile boş haritayı birleştirmez, alanı `{}` ile
+  /// değiştirir ve öbür cihazda yazılmış "Yok"ları siler (denetim #7).
+  @visibleForTesting
+  static Map<String, dynamic> yoklamaVerisi(String tarihKey, Map<String, dynamic> kayitlar) => {
+        'tarih': tarihKey,
+        'guncellendi': FieldValue.serverTimestamp(),
+        if (kayitlar.isNotEmpty) 'kayitlar': kayitlar,
+      };
+
   /// Bir günün yoklamasını kaydeder. [kayitlar]: { ogrenciId: {geldi, kalemler} }.
   Future<void> yoklamaKaydet(
       String sinifId, String tarihKey, Map<String, dynamic> kayitlar) async {
@@ -274,11 +285,7 @@ class FirestoreService {
         .doc(sinifId)
         .collection('yoklamalar')
         .doc(tarihKey)
-        .set({
-      'tarih': tarihKey,
-      'guncellendi': FieldValue.serverTimestamp(),
-      'kayitlar': kayitlar,
-    },
+        .set(yoklamaVerisi(tarihKey, kayitlar),
             // merge: aynı sınıfı iki cihazdan işaretlerken son yazanın
             // diğerinin kayıtlarını silmesini engeller.
             SetOptions(merge: true));

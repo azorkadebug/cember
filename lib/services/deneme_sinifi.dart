@@ -27,7 +27,7 @@ class DenemeSinifi {
     return [
       o(0, cev('Elif Yıldırım', 'Emma Parker'), false, 112, element: 'su'),
       o(1, cev('Zeynep Aksoy', 'Olivia Reed'), false, 100,
-          not: cev('Bu bir örnek not. Notlar yalnız sende görünür; listede öğrencinin satırına basılı tutarak hızlı not ekleyebilirsin.', "This is a sample note. Only you can see notes; press and hold a student's row in the list to add a quick note.")),
+          not: cev('Bu bir örnek not. Notları diğer öğretmenler göremez; listede öğrencinin satırına basılı tutarak hızlı not ekleyebilirsin.', "This is a sample note. Other teachers can't see your notes; press and hold a student's row in the list to add a quick note.")),
       o(2, cev('Defne Kaya', 'Ava Brooks'), false, 95, element: 'su'),
       o(3, cev('Ecrin Demir', 'Mia Foster'), false, 105, rozet: [{'rozet': 'lider', 'tarih': '01.10.2026'}]),
       o(4, cev('Ada Şahin', 'Lily Carter'), false, 98, es: [idler[5]]),

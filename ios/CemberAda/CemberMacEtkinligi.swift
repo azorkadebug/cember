@@ -82,6 +82,34 @@ private struct Sayac: View {
   var simgeBoyu: CGFloat = 24
 }
 
+/// Çizilecek durum: uygulama uyurken süre dolduysa (iOS kartı "eski" sayar)
+/// bitmiş gibi göster; süresi geçen mola 0:00'da asılı kalmasın.
+private func guncel(_ d: CemberMacAttributes.ContentState, eski: Bool) -> CemberMacAttributes.ContentState {
+  guard eski, !d.bitti else { return d }
+  var y = d
+  if d.bitis != nil {
+    y.bitti = true
+    y.bitis = nil
+    y.durKalan = 0
+  } else {
+    y.molalar = d.molalar.filter { $0.bitis > Date.now }
+  }
+  return y
+}
+
+/// Kartta en çok 4 takım yer bulur; fazlası varsa önde olanlar gösterilir.
+private func gosterilenler(_ d: CemberMacAttributes.ContentState) -> [(sira: Int, takim: CemberMacAttributes.Takim)] {
+  let hepsi = d.takimlar.enumerated().map { (sira: $0.offset, takim: $0.element) }
+  guard hepsi.count > 4 else { return hepsi }
+  return Array(hepsi.sorted { $0.takim.skor != $1.takim.skor ? $0.takim.skor > $1.takim.skor : $0.sira < $1.sira }.prefix(4))
+}
+
+private func fazlaTakim(_ d: CemberMacAttributes.ContentState) -> String? {
+  let n = d.takimlar.count - 4
+  guard n > 0 else { return nil }
+  return d.en == true ? "+\(n) more" : "+\(n) takım"
+}
+
 private func durduMu(_ d: CemberMacAttributes.ContentState) -> Bool { d.bitis == nil && !d.bitti }
 
 /// Bitince tek başına önde olan takım (kupa); berabere ya da tek takımda nil.
@@ -169,24 +197,26 @@ private struct KilitEkrani: View {
     let d = durum
     let kupa = kazananIndex(d)
     let cok = d.takimlar.count > 2
+    let gorunen = gosterilenler(d)
+    let fazla = fazlaTakim(d)
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .center, spacing: 10) {
         if cok {
           // 3-4 takım: 2×2 ızgara, adlar kesilmesin (Neon #1).
           Grid(horizontalSpacing: 10, verticalSpacing: 8) {
-            ForEach(0..<((min(d.takimlar.count, 4) + 1) / 2), id: \.self) { satir in
+            ForEach(0..<((gorunen.count + 1) / 2), id: \.self) { satir in
               GridRow {
                 ForEach(0..<2, id: \.self) { sutun in
                   let i = satir * 2 + sutun
-                  if i < min(d.takimlar.count, 4) {
+                  if i < gorunen.count {
                     TakimCikartmasi(
-                      takim: d.takimlar[i],
+                      takim: gorunen[i].takim,
                       adBoyu: 11,
                       skorBoyu: 19,
                       yukseklik: 48,
                       yaricap: 13,
                       aralik: -2,
-                      kazanan: kupa == i
+                      kazanan: kupa == gorunen[i].sira
                     )
                   } else {
                     Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
@@ -203,16 +233,21 @@ private struct KilitEkrani: View {
         if sureGoster(d) {
           // Bittiğinde limon çıkartma: mürekkep kenar ve sert gölgeyle net silüet.
           Cikartma(dolgu: d.bitti ? Teneffus.limon : .white) {
-            Sayac(durum: d, simgeBoyu: 26)
-              .font(Teneffus.sayacYazisi(26))
-              .foregroundStyle(durduMu(d) ? Teneffus.durduAcik : Teneffus.murekkep)
-              .lineLimit(1).minimumScaleFactor(0.6)
-              .multilineTextAlignment(.center)
-              // Sabit genişlik şart: canlı sayaç (timerInterval) kilit
-              // ekranında bulduğu tüm genişliği ister; fixedSize ile kart
-              // taşıp tek renk (turuncu) bloğa dönüyordu (2026-12-21).
+            VStack(spacing: 4) {
+              Sayac(durum: d, simgeBoyu: 26)
+                .font(Teneffus.sayacYazisi(26))
+                .foregroundStyle(durduMu(d) ? Teneffus.durduAcik : Teneffus.murekkep)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .multilineTextAlignment(.center)
+              if let fazla { Text(fazla).font(Teneffus.fredoka(12, kalin: false)).foregroundStyle(Teneffus.murekkep) }
+            }
+              // Sabit genişlik: canlı sayaç (timerInterval) fazla yer
+              // isteyebiliyor. Turuncu blok hatasına (2026-12-21) karşı
+              // tahminî önlem; sebep telefonda KANITLANMADI.
               .frame(width: 100, height: cok ? 104 : 62)
           }
+        } else if let fazla {
+          Text(fazla).font(Teneffus.fredoka(12, kalin: false)).foregroundStyle(Teneffus.murekkep)
         }
       }
       if d.bitti, let sonuc = d.sonuc {
@@ -314,11 +349,11 @@ private func kompaktTakimlar(_ d: CemberMacAttributes.ContentState) -> [CemberMa
 struct CemberMacEtkinligi: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: CemberMacAttributes.self) { context in
-      KilitEkrani(durum: context.state)
+      KilitEkrani(durum: guncel(context.state, eski: context.isStale))
         .activityBackgroundTint(Teneffus.krem)
         .activitySystemActionForegroundColor(Teneffus.murekkep)
     } dynamicIsland: { context in
-      let d = context.state
+      let d = guncel(context.state, eski: context.isStale)
       let kupa = kazananIndex(d)
       let ikili = d.takimlar.count <= 2
       return DynamicIsland {
@@ -344,8 +379,8 @@ struct CemberMacEtkinligi: Widget {
           VStack(spacing: 8) {
             if !ikili {
               HStack(spacing: 6) {
-                ForEach(Array(d.takimlar.prefix(4).enumerated()), id: \.offset) { i, t in
-                  AdaKucukTakim(takim: t, kazanan: kupa == i)
+                ForEach(gosterilenler(d), id: \.sira) { g in
+                  AdaKucukTakim(takim: g.takim, kazanan: kupa == g.sira)
                 }
               }
             }

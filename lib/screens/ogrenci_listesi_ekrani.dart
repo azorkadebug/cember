@@ -383,7 +383,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     YardimBolumu(
                       ikon: Icons.sticky_note_2_rounded,
                       baslik: cev('Hızlı not', 'Quick note'),
-                      aciklama: cev('Öğrencinin satırına basılı tut → not penceresi açılır. Notu olan öğrencinin yanında sarı not kâğıdı görünür; notun içeriği listede gösterilmez, yalnız sen görürsün.', "Press and hold a student's row to open the note window. Students with a note show a yellow notepad icon. The note itself is never shown in the list; only you can see it."),
+                      aciklama: cev('Öğrencinin satırına basılı tut → not penceresi açılır. Notu olan öğrencinin yanında sarı not kâğıdı görünür; notun içeriği listede gösterilmez, diğer öğretmenler göremez.', "Press and hold a student's row to open the note window. Students with a note show a yellow notepad icon. The note itself is never shown in the list, and other teachers can't see it."),
                       renk: Color(0xFFFFA63D),
                     ),
                     YardimBolumu(
@@ -1872,7 +1872,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                           minLines: 3,
                           maxLines: 3,
                           decoration: alanDeko(cev('Özel Not', 'Private Note')).copyWith(
-                            hintText: demo ? cev('Demo modunda notlar gizli', 'Notes are hidden in demo mode') : cev('Yalnız sen görürsün', 'Only you can see this'),
+                            hintText: demo ? cev('Demo modunda notlar gizli', 'Notes are hidden in demo mode') : cev('Diğer öğretmenler göremez', "Other teachers can't see this"),
                             hintStyle: TextStyle(color: r.metinUcuncul),
                           ),
                         ),
