@@ -69,7 +69,20 @@ function kapat() {
   kamera?.kapat()
   kamera=null
   el('kamera-kutu').hidden=true
+  el('okundu').hidden=true
   yaz('kamera-ac','Kamerayı aç')
+}
+// Okuma sonrası kamera susar; çocuk telefonu indirip koşar, hedefe varınca düğmeye basar.
+function okundu(iyi,metin) {
+  if (!kamera || !etkin()) return false
+  kamera.duraklat()
+  yaz('bildirim','')
+  el('okundu').dataset.tip=iyi ? 'iyi' : 'uyari'
+  yaz('okundu-isaret',iyi ? '✓' : '!')
+  yaz('okundu-metin',metin)
+  el('okundu').hidden=false
+  yaz('kamera-ac',!iyi ? 'Tekrar tara' : k.okutma.length===p.hedefler.length ? 'Bitişi tara' : 'Sıradakini tara')
+  return true
 }
 function kameraHata(kod) {
   kapat()
@@ -78,6 +91,12 @@ function kameraHata(kod) {
 }
 el('video').addEventListener('kamerahata',e=>kameraHata(e.detail))
 el('kamera-ac').addEventListener('click',async()=>{
+  if (kamera && !el('okundu').hidden) {
+    el('okundu').hidden=true
+    yaz('bildirim','')
+    yaz('kamera-ac','Kamerayı kapat')
+    return kamera.surdur()
+  }
   if (kamera) return kapat()
   const id=k.id
   el('kamera-ac').disabled=true
@@ -211,10 +230,11 @@ function tara(metin,elle=false) {
     if (r.kosu!==eski && !await kaydet(r.kosu,eski)) return
     const iyi=['basladi','dogru','bitti'].includes(r.olay)
     if (iyi) dogru()
-    bildir(({basladi:'Koşu başladı!',dogru:'Hedef '+r.hedef?.no+' bulundu!',tekrar:'Bu hedefi zaten buldun.',
+    const sonuc=({basladi:'Koşu başladı!',dogru:'Hedef '+r.hedef?.no+' bulundu!',tekrar:'Bu hedefi zaten buldun.',
       'sira-yanlis':'Önce '+r.beklenen?.no+' numaralı hedefi bul.',yabanci:'Bu nokta parkurda yok.',
-      'once-basla':'Önce başlangıcı okut.','zaten-basladi':'Koşu zaten başladı.',bitti:'Tebrikler!'})[r.olay],
-      iyi ? 'iyi' : 'uyari')
+      'once-basla':'Önce başlangıcı okut.','zaten-basladi':'Koşu zaten başladı.',bitti:'Tebrikler!'})[r.olay]
+    const dur=iyi || r.olay==='sira-yanlis' || r.olay==='yabanci'
+    if (!dur || !okundu(iyi,sonuc)) bildir(sonuc,iyi ? 'iyi' : 'uyari')
   }).catch(()=>bildir('Kod işlenemedi. Tekrar dene.','hata'))
   return zincir
 }
