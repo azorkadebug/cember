@@ -92,6 +92,24 @@ export function saatKur(tarih,sayac,duzelt=0) {
     }
   }
 }
+// Sunucu saati ile bu cihazın saati arasındaki fark (ms). Ulaşılamazsa hata verir;
+// yavaş yanıtta ölçüm güvenilmezdir: null.
+export async function saatFarkiOlc(sure=4000) {
+  const c = new AbortController(), timer = setTimeout(() => c.abort(),sure), once = Date.now(), s0 = performance.now()
+  try {
+    const y = await fetch('/oryantiring/simge.svg?saat='+once,{method:'HEAD',cache:'no-store',signal:c.signal})
+    const gecen = performance.now()-s0, fark = Date.parse(y.headers.get('date'))+500-(once+gecen/2)
+    if (!y.ok) throw Error()
+    return gecen > 1500 || !Number.isFinite(fark) ? null : Math.abs(fark) > 1500 ? Math.round(fark) : 0
+  } finally { clearTimeout(timer) }
+}
+// Telefonun saati ileriyse sunucunun "geldi" anı, telefonun "okuttum" anından önce görünür.
+// Aradaki fark (<=0) başlangıca eklenir; gecikmeli gönderim (>0) saat hatası sayılmaz.
+export function saatKaymasi(k,sunucuMs) {
+  if (!Number.isFinite(sunucuMs)) return 0
+  const son = Math.max(0,k.bitis ?? 0,...k.okutma.map(o => o.t))
+  return Math.min(0,sunucuMs-k.basla-son)
+}
 export function sureYaz(ms) {
   const s = Math.floor(Math.max(0,ms)/1000)
   const iki = n => String(n).padStart(2,'0')

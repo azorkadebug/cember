@@ -20,6 +20,11 @@ for (const f of ['cekirdek.js','ayar.js']) {
   mkdirSync(new URL('./',hedef),{recursive:true})
   writeFileSync(hedef,icerik)
 }
+// Panel, öğrencinin kabuğundan doğrudan dosya almamalı (bkz. yukarısı).
+const panel=readFileSync(new URL('ogretmen/ogretmen.js',W),'utf8')+readFileSync(new URL('ogretmen/index.html',W),'utf8')
+for (const f of kabuk) if (/\.(js|css)$/.test(f) && panel.includes('/oryantiring/'+f)) {
+  console.error('Panel /oryantiring/'+f+' dosyasını kullanıyor; ogretmen/ortak/ altından al.'); process.exit(1)
+}
 const surum=h.digest('hex').slice(0,12)
 if (s.includes("SURUM='"+surum+"'") && h0.includes('content="'+surum+'"')) process.exit(0)
 if (denetle) { console.error('sw.js SURUM güncel değil: node oryantiring-firebase/surum.mjs'); process.exit(1) }

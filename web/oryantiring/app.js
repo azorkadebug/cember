@@ -1,4 +1,4 @@
-import {sinifOzu,sinifListesi,qrOku,ozet,yeniKosu,okut,siradaki,araSureler,sureYaz,saatKur} from './cekirdek.js'
+import {saatFarkiOlc,sinifOzu,sinifListesi,qrOku,ozet,yeniKosu,okut,siradaki,araSureler,sureYaz,saatKur} from './cekirdek.js'
 import {esitleyici,parkurAl} from './esitle.js'
 import {kameraAc} from './kamera.js'
 
@@ -306,6 +306,8 @@ el('katil-form').onsubmit=async e=>{
   yaz('katil-hata','')
   try {
     let parkur
+    // Saati yanlış telefonun süresi öğretmenin ekranında da doğru aksın.
+    const olcum=saatFarkiOlc(3000).catch(()=>null)
     try { parkur=await parkurAl(kod) }
     catch { parkur=depo.oku('parkur.'+kod) }
     if (!parkur?.acik || !Array.isArray(parkur.hedefler))
@@ -319,8 +321,9 @@ el('katil-form').onsubmit=async e=>{
     }
     if (!depo.yaz('parkur.'+kod,parkur)) return
     depo.yaz('kimlik',bilgi)
-    saatim=saatKur(Date.now,()=>performance.now())
-    depo.yaz('saat',0)
+    const fark=await olcum || 0
+    saatim=saatKur(Date.now,()=>performance.now(),fark)
+    depo.yaz('saat',fark)
     await kaydet(yeniKosu({kod,sahip:parkur.sahip,...bilgi}),null)
   } catch { yaz('katil-hata','Katılım başarısız. Tekrar dene.') }
   finally { el('katil-dugme').disabled=false }

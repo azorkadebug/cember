@@ -127,3 +127,23 @@ test('ilk sürümün sahipsiz reddedilmiş koşusu parkurdan tamamlanıp gönder
   await a.dene(true); await a.dene(true)
   assert.equal(n,1); assert.ok(a.kuyruk()[0].reddedildi)
 })
+
+test('gönderim sürerken okutulan hedef 15 saniye beklemeden gider',async()=>{
+  await a.kaydet(k,null)
+  let birak
+  const giden=[]
+  globalThis.fetch=async(url,opt)=>{
+    giden.push(JSON.parse(opt.body).writes[0].update.fields.okutma.arrayValue.values.length)
+    if(giden.length===1) await new Promise(r=>{birak=r})
+    return {ok:true}
+  }
+  const ilk=a.dene()
+  await new Promise(r=>setTimeout(r,5))
+  await a.kaydet({...k,surum:2,okutma:[{i:0,t:9000}]},k)
+  await a.dene()
+  birak()
+  await ilk
+  await new Promise(r=>setTimeout(r,20))
+  assert.deepEqual(giden,[0,1])
+  assert.equal(a.kuyruk().length,0)
+})

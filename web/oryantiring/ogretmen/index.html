@@ -8,12 +8,11 @@
   <title>Öğretmen Paneli · Çember Oryantiring</title>
   <link rel="icon" type="image/svg+xml" href="/oryantiring/simge.svg">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/oryantiring/ogretmen/ogretmen.css">
 </head>
 <body>
+  <!-- Betik ya da oturum gelmezse sayfa boş kalmasın; ogretmen.js gizler. -->
+  <p id="acilis" class="acilis" role="status">Panel açılıyor… Birkaç saniyede açılmazsa internet bağlantını kontrol edip sayfayı yenile.</p>
   <!-- ============ GİRİŞ EKRANI ============ -->
   <section id="ekran-giris" class="ekran ekran-giris" hidden aria-labelledby="giris-baslik">
     <div class="giris-kart">
@@ -84,6 +83,7 @@
           </div>
 
           <div class="arac-eylemler">
+            <button id="canli-ac" type="button" class="dugme dugme-ana">Canlı Ekran</button>
             <button id="csv-indir" type="button" class="dugme dugme-ikincil">CSV İndir</button>
             <button id="sonuclari-sil" type="button" class="dugme dugme-tehlike-cizgi">Sonuçları Sil</button>
           </div>
@@ -313,6 +313,21 @@
       <button id="baski-vazgec" type="button" class="dugme dugme-ikincil">Vazgeç</button>
     </div>
   </dialog>
+
+  <!-- ============ CANLI EKRAN (tablet / projeksiyon) ============ -->
+  <section id="canli" class="canli" hidden aria-label="Canlı ekran">
+    <header class="canli-ust">
+      <span class="bayrak bayrak-buyuk" aria-hidden="true"></span>
+      <div class="canli-baslik"><h2 id="canli-ad"></h2><p id="canli-alt"></p></div>
+      <p id="canli-bag" class="canli-bag" role="status"></p>
+      <button id="canli-cik" type="button" class="canli-cik" aria-label="Canlı ekrandan çık: basılı tut">Çıkmak için basılı tut</button>
+    </header>
+    <div class="canli-govde">
+      <section class="canli-bolum" id="canli-kosan"><h3>Koşan <b></b></h3><ul></ul><p class="canli-fazla" hidden></p></section>
+      <section class="canli-bolum" id="canli-biten"><h3>Bitiren <b></b></h3><ul></ul><p id="canli-yok" class="canli-fazla-yok" hidden>Henüz bitiren yok.</p><p class="canli-fazla" hidden></p></section>
+    </div>
+    <p id="canli-bos" class="canli-bos" hidden></p>
+  </section>
 
   <!-- ============ PROFİL DİYALOĞU ============ -->
   <dialog id="profil-dialog" class="diyalog" aria-labelledby="pd-baslik">
