@@ -1,64 +1,36 @@
 /* ==========================================================================
    Çember Oryantiring — Öğrenci Ekranı
    Görsel dil: Çember "Teneffüs" (krem zemin, mürekkep kenar, sert çıkartma
-   gölgesi, Fredoka + Nunito) + Oryantiring turuncu-beyaz köşegen hedef bayrağı.
+   gölgesi, Barlow) + Oryantiring turuncu-beyaz köşegen hedef bayrağı.
    Açık hava / güneş altında yüksek kontrast (metin >= 4,5:1), >= 48px dokunma.
    ========================================================================== */
 
-/* Yerel yazı tipi yedeği (Flutter build/web üretiminde çevrimdışı / MEB ağı için) */
+/* Barlow (SIL OFL, yazi/OFL.txt): yerel dosya, dış istek yok. */
 @font-face {
-  font-family: "Fredoka Yerel";
-  src: url("/assets/assets/fonts/Fredoka-500.ttf") format("truetype");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Fredoka Yerel";
-  src: url("/assets/assets/fonts/Fredoka-600.ttf") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Fredoka Yerel";
-  src: url("/assets/assets/fonts/Fredoka-700.ttf") format("truetype");
+  font-family: "Barlow Baslik";
+  src: url("/oryantiring/yazi/barlow-baslik-800.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Nunito Yerel";
-  src: url("/assets/assets/fonts/Nunito-400.ttf") format("truetype");
+  font-family: "Barlow Govde";
+  src: url("/oryantiring/yazi/barlow-500.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Nunito Yerel";
-  src: url("/assets/assets/fonts/Nunito-600.ttf") format("truetype");
+  font-family: "Barlow Govde";
+  src: url("/oryantiring/yazi/barlow-600.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Nunito Yerel";
-  src: url("/assets/assets/fonts/Nunito-700.ttf") format("truetype");
+  font-family: "Barlow Govde";
+  src: url("/oryantiring/yazi/barlow-700.woff2") format("woff2");
   font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito Yerel";
-  src: url("/assets/assets/fonts/Nunito-800.ttf") format("truetype");
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito Yerel";
-  src: url("/assets/assets/fonts/Nunito-900.ttf") format("truetype");
-  font-weight: 900;
   font-style: normal;
   font-display: swap;
 }
@@ -96,8 +68,8 @@
   --hata-metin: #991B1B;
 
   /* Tipografi */
-  --font-baslik: "Fredoka", "Fredoka Yerel", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
-  --font-govde: "Nunito", "Nunito Yerel", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-baslik: "Barlow Baslik", "Arial Narrow", system-ui, sans-serif;
+  --font-govde: "Barlow Govde", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-kod: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* Teneffüs çıkartma geometrisi */
