@@ -14,7 +14,7 @@ import {
   serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { FIREBASE, YONETICI } from '/oryantiring/ayar.js';
-import { jetonUret, ozet, sirala, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
+import { jetonUret, numaraUret, ozet, sirala, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
 import { qrcode } from '/oryantiring/kutuphane/qrcode.mjs';
 
 const ADRES = 'https://cember.org/oryantiring/';
@@ -761,7 +761,7 @@ $('csv-indir').addEventListener('click', () => {
 function parkurlariCiz() {
   const liste = $('parkur-liste');
   if (!durum.parkurlar.length) {
-    liste.replaceChildren(el('li', 'bos-durum', 'Henüz parkur yok. Önce “Noktalar” sekmesinden QR noktalarını üretin.'));
+    liste.replaceChildren(el('li', 'bos-durum', 'Henüz parkur yok. “Yeni Parkur” ile başlayın; noktalar orada kendiliğinden üretilir.'));
     return;
   }
   liste.replaceChildren(...durum.parkurlar.map((p) => {
@@ -775,6 +775,7 @@ function parkurlariCiz() {
     const dugmeler = el('div', 'parkur-eylem');
     dugmeler.append(
       dugme('Katılma QR’ı', () => katilmaAc(p.kod), 'dugme dugme-ana'),
+      dugme('QR’ları Yazdır', () => parkurYazdir(p.kod), 'dugme dugme-turuncu'),
       dugme('Düzenle', () => parkurFormuAc(p.kod, false), 'dugme dugme-ikincil'),
       dugme('Kopyala', () => parkurFormuAc(p.kod, true), 'dugme dugme-ikincil'),
       dugme(p.acik ? 'Kapat' : 'Aç', (b) => acKapat(p.kod, b), 'dugme dugme-ikincil'),
@@ -854,6 +855,11 @@ async function parkurFormuAc(kod, kopya) {
     $('p-minara').value = p && Number.isFinite(p.minAra) ? p.minAra : 5;
     $('p-kaydet').disabled = false;
     formHatasi(form.kilitli ? 'Yalnız ad ve en kısa ara değiştirilebilir; hedefler koşan çocukların sonucu bozulmasın diye sabittir. Başka hedefler için “Kopyala” kullanın.' : '');
+    $('p-uret').hidden = form.kilitli;
+    $('p-ekle').hidden = form.kilitli;
+    $('p-eski').open = false;
+    $('p-adet').value = 10;
+    if (!p) rastgeleKur(Number($('p-adet').value));
     formHedefleriCiz();
     ac($('parkur-dialog'));
   } finally {
@@ -871,19 +877,62 @@ function satirEkle(kap, oge) {
   }
 }
 
+/** Kaydedilince noktaya dönüşecek taslak; kimliği baştan belli, yeniden denemede çoğalmaz. */
+function taslakNoktalar(adet) {
+  const dolu = [...durum.noktalar, ...durum.form.secili].map((n) => n.no);
+  return numaraUret(adet, dolu).map((no) => ({
+    id: doc(collection(db, 'noktalar')).id, yeni: true, no, ad: `Hedef ${no}`, jeton: jetonUret(8),
+  }));
+}
+
+/** Yeni noktaları `adet` kadar baştan üretir; önceden asılmış seçili noktalar kalır. */
+function rastgeleKur(adet) {
+  const form = durum.form;
+  if (!form || form.kilitli) return;
+  const eski = form.secili.filter((h) => !h.yeni);
+  if (!Number.isInteger(adet) || adet < 1 || adet + eski.length > EN_COK_HEDEF) {
+    formHatasi(`Nokta sayısı 1–${EN_COK_HEDEF - eski.length} arasında bir tam sayı olmalı.`);
+    return;
+  }
+  form.secili = eski;
+  form.secili = [...eski, ...taslakNoktalar(adet)];
+  formHatasi('');
+  formHedefleriCiz();
+}
+
+function noktaEkle(sira) {
+  const form = durum.form;
+  if (!form || form.kilitli) return;
+  if (form.secili.length >= EN_COK_HEDEF) {
+    formHatasi(`Bir parkurda en çok ${EN_COK_HEDEF} hedef olabilir.`);
+    return;
+  }
+  form.secili.splice(sira, 0, ...taslakNoktalar(1));
+  formHatasi('');
+  siraCiz();
+  const li = $('p-sira').children[sira];
+  if (li) li.scrollIntoView({ block: 'nearest' });
+}
+
+$('p-uret-dugme').addEventListener('click', () => rastgeleKur(Number($('p-adet').value)));
+$('p-adet').addEventListener('keydown', (o) => {
+  if (o.key === 'Enter') { o.preventDefault(); rastgeleKur(Number($('p-adet').value)); }
+});
+$('p-ekle').addEventListener('click', () => durum.form && noktaEkle(durum.form.secili.length));
+
 function formHedefleriCiz() {
   const form = durum.form;
   if (!form) return;
   const secimKabi = $('p-noktalar');
   secimKabi.replaceChildren();
   const hedefNoktalar = durum.noktalar.filter((n) => n.tur === 'hedef');
+  $('p-eski').hidden = form.kilitli || !hedefNoktalar.length;
   hedefNoktalar.forEach((n) => {
     const etiket = el('label', 'nokta-sec');
     const kutu = el('input');
     kutu.type = 'checkbox';
     kutu.value = n.id;
     kutu.checked = form.secili.some((h) => h.id === n.id);
-    kutu.disabled = form.kilitli;
     kutu.addEventListener('change', () => {
       if (kutu.checked) {
         if (form.secili.length >= EN_COK_HEDEF) {
@@ -898,10 +947,9 @@ function formHedefleriCiz() {
       formHatasi('');
       siraCiz();
     });
-    etiket.append(kutu, el('span', '', `${n.no}. ${n.ad}`));
+    etiket.append(kutu, el('span', '', `${n.no} : ${n.ad}`));
     satirEkle(secimKabi, etiket);
   });
-  if (!hedefNoktalar.length) satirEkle(secimKabi, el('p', 'bos-durum', 'Hedef noktası yok; önce “Noktalar” sekmesinden üretin.'));
   siraCiz();
 }
 
@@ -915,24 +963,78 @@ function siraCiz() {
     const b = yeni && [...yeni.querySelectorAll('button')].find((x) => !x.disabled);
     if (b) b.focus();
   };
+  $('p-sayi').textContent = String(form.secili.length);
   $('p-sira').replaceChildren(...form.secili.map((h, i) => {
     const li = el('li');
-    li.append(el('span', 'ad', `${h.no}. ${h.ad}${h.id ? '' : ' (QR’ı silinmiş)'}`));
-    const yukari = dugme('↑', () => tasi(i, -1));
-    yukari.setAttribute('aria-label', 'Yukarı taşı');
-    yukari.disabled = form.kilitli || i === 0;
-    const asagi = dugme('↓', () => tasi(i, 1));
-    asagi.setAttribute('aria-label', 'Aşağı taşı');
-    asagi.disabled = form.kilitli || i === form.secili.length - 1;
+    const ad = h.ad === `Hedef ${h.no}` ? 'Hedef' : h.ad;
+    const metin = el('span', 'ad');
+    metin.append(el('strong', '', String(h.no)), ` : ${ad}${h.id ? '' : ' (QR’ı silinmiş)'}`);
+    li.append(el('span', 'sira-no', `#${i + 1}`), metin);
+    if (form.kilitli) return li;
+    const tutamac = el('span', 'tutamac', '⠿');
+    tutamac.setAttribute('aria-hidden', 'true');
+    tutamac.addEventListener('pointerdown', (o) => surukle(o, li, h));
+    li.prepend(tutamac);
+    const yukari = dugme('↑', () => tasi(i, -1), 'satir-ok');
+    yukari.setAttribute('aria-label', `${h.no}: yukarı taşı`);
+    yukari.disabled = i === 0;
+    const asagi = dugme('↓', () => tasi(i, 1), 'satir-ok');
+    asagi.setAttribute('aria-label', `${h.no}: aşağı taşı`);
+    asagi.disabled = i === form.secili.length - 1;
+    const ekle = dugme('+', () => noktaEkle(i + 1), 'satir-ekle');
+    ekle.setAttribute('aria-label', `${h.no} altına yeni nokta ekle`);
     const cikar = dugme('✕', () => {
       form.secili.splice(i, 1);
       formHedefleriCiz();
-    });
-    cikar.setAttribute('aria-label', 'Listeden çıkar');
-    cikar.disabled = form.kilitli;
-    li.append(yukari, asagi, cikar);
+    }, 'satir-sil');
+    cikar.setAttribute('aria-label', `${h.no}: listeden çıkar`);
+    li.append(yukari, asagi, ekle, cikar);
     return li;
   }));
+}
+
+/** Tutamaçtan sürükleyip sıralama; fare ve dokunmatikte aynı. */
+function surukle(olay, li, h) {
+  const form = durum.form;
+  if (olay.button) return;
+  olay.preventDefault();
+  const kutu = $('parkur-dialog');
+  const digerleri = [...$('p-sira').children].filter((x) => x !== li);
+  const ilkKaydirma = kutu.scrollTop;
+  let yer = form.secili.indexOf(h);
+  let sonY = olay.clientY;
+  li.classList.add('suruklenen');
+  // Satır DOM'da taşınmaz, yalnız kaydırılır: dokunma olayı yarıda kesilmesin.
+  const oynat = (o) => {
+    if (o.pointerId !== olay.pointerId) return;
+    const sinir = kutu.getBoundingClientRect();
+    if (o.clientY < sonY && o.clientY < sinir.top + 60) kutu.scrollTop -= 14;
+    else if (o.clientY > sonY && o.clientY > sinir.bottom - 60) kutu.scrollTop += 14;
+    sonY = o.clientY;
+    li.style.transform = `translateY(${o.clientY - olay.clientY + kutu.scrollTop - ilkKaydirma}px)`;
+    yer = digerleri.filter((x) => {
+      const k = x.getBoundingClientRect();
+      return k.top + k.height / 2 < o.clientY;
+    }).length;
+    digerleri.forEach((x, n) => {
+      x.classList.toggle('yer-ust', n === yer);
+      x.classList.toggle('yer-alt', yer === digerleri.length && n === yer - 1);
+    });
+  };
+  const birak = (o) => {
+    if (o.pointerId !== olay.pointerId) return;
+    window.removeEventListener('pointermove', oynat);
+    window.removeEventListener('pointerup', birak);
+    window.removeEventListener('pointercancel', birak);
+    if (durum.form !== form || !li.isConnected) return;
+    if (o.type === 'pointercancel') { siraCiz(); return; }
+    form.secili = form.secili.filter((x) => x !== h);
+    form.secili.splice(yer, 0, h);
+    siraCiz();
+  };
+  window.addEventListener('pointermove', oynat);
+  window.addEventListener('pointerup', birak);
+  window.addEventListener('pointercancel', birak);
 }
 
 /** Formdaki seçimden parkur belgesinin kodla özetlenen alanlarını üretir. */
@@ -959,20 +1061,37 @@ async function parkurKaydet() {
   }
   const secilenMod = document.querySelector('#parkur-form input[name=mod]:checked');
   if (!secilenMod) throw new Error('Sıralı ya da serbest modunu seçin.');
-  const basla = durum.noktalar.find((n) => n.tur === 'basla');
-  const bitis = durum.noktalar.find((n) => n.tur === 'bitis');
-  if (!basla || !bitis) throw new Error('Başlangıç ve bitiş noktası yok; “Noktalar” sekmesinden üretin.');
-  const secilenler = form.secili.map((h) => durum.noktalar.find((n) => n.id === h.id && n.tur === 'hedef'));
-  if (!secilenler.length) throw new Error('En az bir hedef seçin.');
+  if (!form.secili.length) throw new Error('En az bir nokta ekleyin.');
+  if (form.secili.length > EN_COK_HEDEF) throw new Error(`En çok ${EN_COK_HEDEF} hedef olabilir.`);
+  const uid = auth.currentUser.uid;
+  // Güncel liste sunucudan: eski listeyle ikinci bir başlangıç ya da aynı numara üretilmesin.
+  const mevcut = (await getDocsFromServer(benimkiler('noktalar'))).docs.map((b) => ({ ...b.data(), id: b.id }));
+  const yeniNoktalar = [];
+  const ucNokta = (tur, isim) => {
+    const var_ = mevcut.find((n) => n.tur === tur);
+    if (var_) return var_;
+    form[tur] = form[tur] || { id: doc(collection(db, 'noktalar')).id, no: 0, ad: isim, tur, jeton: jetonUret(8) };
+    yeniNoktalar.push(form[tur]);
+    return form[tur];
+  };
+  const basla = ucNokta('basla', 'Başlangıç');
+  const bitis = ucNokta('bitis', 'Bitiş');
+  const secilenler = form.secili.map((h) => {
+    const n = mevcut.find((x) => x.id === h.id && x.tur === 'hedef');
+    if (n || !h.yeni) return n;
+    if (mevcut.some((x) => x.no === h.no)) throw new Error(`${h.no} numarası başka bir noktada var; ✕ ile çıkarıp yenisini ekleyin.`);
+    const taslak = { id: h.id, no: h.no, ad: h.ad, tur: 'hedef', jeton: h.jeton };
+    yeniNoktalar.push(taslak);
+    return taslak;
+  });
   if (secilenler.some((n) => !n)) throw new Error('Listede QR’ı silinmiş hedef var; ✕ ile çıkarın.');
-  if (secilenler.length > EN_COK_HEDEF) throw new Error(`En çok ${EN_COK_HEDEF} hedef olabilir.`);
   const ortak = { ad, mod: secilenMod.value, minAra };
 
   for (let deneme = 0; deneme < 5; deneme += 1) {
     const kod = jetonUret(5);
     if (!KOD_DESENI.test(kod)) throw new Error('Geçersiz parkur kodu üretildi.');
     const veri = {
-      sahip: auth.currentUser.uid,
+      sahip: uid,
       ...ortak,
       ...await ozetliAlanlar(kod, basla, bitis, secilenler),
       acik: true,
@@ -983,6 +1102,7 @@ async function parkurKaydet() {
     const yazildi = await runTransaction(db, async (t) => {
       if ((await t.get(ref)).exists()) return false;
       t.set(ref, veri);
+      yeniNoktalar.forEach(({ id, ...n }) => t.set(doc(db, 'noktalar', id), { sahip: uid, ...n, olustu: serverTimestamp() }));
       return true;
     });
     if (yazildi) return;
@@ -1088,9 +1208,10 @@ $('nokta-toplu').addEventListener('submit', async (olay) => {
     };
     if (!mevcut.some((n) => n.tur === 'basla')) ekle(0, 'Başlangıç', 'basla');
     if (!mevcut.some((n) => n.tur === 'bitis')) ekle(0, 'Bitiş', 'bitis');
-    let no = Math.max(0, ...mevcut.filter((n) => n.tur === 'hedef').map((n) => Number(n.no) || 0));
+    const dolu = new Set(mevcut.filter((n) => n.tur === 'hedef').map((n) => Number(n.no) || 0));
+    let no = Math.max(0, ...[...dolu].filter((n) => n < 100));
     for (let i = 0; i < adet; i += 1) {
-      no += 1;
+      do { no += 1; } while (dolu.has(no));
       ekle(no, `Hedef ${no}`, 'hedef');
     }
     const parti = writeBatch(db);
@@ -1104,9 +1225,9 @@ $('nokta-toplu').addEventListener('submit', async (olay) => {
 /* ---------- baskı ---------- */
 
 /** Sayfada 1: tam sayfa afiş; 4 ya da 8: kesilip kaplanacak kartlar. */
-function baskiyiDoldur() {
+function baskiyiDoldur(noktalar = durum.noktalar) {
   const adet = Number($('baski-duzen').value);
-  const kartlar = durum.noktalar.map((n) => {
+  const kartlar = noktalar.map((n) => {
     const kart = el('article', adet === 1 ? 'baski-sayfa' : 'baski-kart');
     kart.dataset.tur = n.tur;
     const kare = el('div', 'baski-qr');
@@ -1126,6 +1247,20 @@ function baskiyiDoldur() {
     yapraklar.push(yaprak);
   }
   $('baski').replaceChildren(...yapraklar);
+}
+
+/** Yalnız bu parkurun kartları: başlangıç, hedefler (parkur sırasıyla), bitiş. */
+async function parkurYazdir(kod) {
+  const p = parkurBul(kod);
+  if (!p) return;
+  const harita = await ozetler(kod);
+  const noktalar = [p.basla, ...hedefleri(p).map((h) => h.o), p.bitis].map((o) => harita.get(o));
+  if (noktalar.some((n) => !n)) {
+    mesaj('islem', 'Bu parkurun bazı noktaları silinmiş; QR seti eksiksiz basılamıyor.');
+    return;
+  }
+  baskiyiDoldur(noktalar);
+  window.print();
 }
 
 $('yazdir').addEventListener('click', () => {

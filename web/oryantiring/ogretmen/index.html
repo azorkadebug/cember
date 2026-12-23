@@ -253,7 +253,7 @@
         <div class="mod-kutular">
           <label class="mod-secenek">
             <input type="radio" name="mod" value="sirali" checked>
-            <span>Sıralı (1 → 2 → 3…)</span>
+            <span>Sıralı (listedeki sırayla)</span>
           </label>
           <label class="mod-secenek">
             <input type="radio" name="mod" value="serbest">
@@ -262,16 +262,24 @@
         </div>
       </fieldset>
 
-      <div class="hedef-secici">
-        <div class="hedef-sutun">
-          <h3>Eklenebilir Hedefler</h3>
-          <ul id="p-noktalar" class="p-noktalar"></ul>
+      <div id="p-uret" class="nokta-uret">
+        <div class="alan">
+          <label for="p-adet">Kaç nokta olsun?</label>
+          <input id="p-adet" form="" type="number" min="1" max="40" value="10" inputmode="numeric">
         </div>
-        <div class="hedef-sutun">
-          <h3>Seçilen Sıra</h3>
-          <ol id="p-sira" class="p-sira"></ol>
-        </div>
+        <button id="p-uret-dugme" type="button" class="dugme dugme-turuncu">Rastgele Oluştur</button>
       </div>
+
+      <div class="nokta-dizi">
+        <h3>Parkur Noktaları (<span id="p-sayi">0</span>)</h3>
+        <ol id="p-sira" class="p-sira"></ol>
+        <button id="p-ekle" type="button" class="dugme dugme-ikincil nokta-arti">+ Nokta Ekle</button>
+      </div>
+
+      <details id="p-eski" class="eski-noktalar">
+        <summary>Daha önce astığım noktalardan seç</summary>
+        <ul id="p-noktalar" class="p-noktalar"></ul>
+      </details>
 
       <p id="p-hata" class="hata-kutu" role="alert" aria-live="assertive"></p>
 

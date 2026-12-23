@@ -1318,28 +1318,24 @@ select {
   outline-offset: 2px;
 }
 
-.hedef-secici {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.hedef-sutun {
-  border: 2px solid var(--murekkep);
-  border-radius: 14px;
-  background: var(--zemin);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.hedef-sutun h3 {
-  font-size: 17px;
-  color: var(--murekkep);
-}
+.nokta-uret { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.nokta-uret[hidden], .nokta-arti[hidden] { display: none; }
+.nokta-uret .alan { flex: 0 1 150px; }
+.nokta-dizi { display: flex; flex-direction: column; gap: 10px; }
+.nokta-dizi h3 { font-size: 17px; color: var(--murekkep); }
+.p-sira .sira-no { min-width: 34px; color: var(--murekkep-ikincil); font-weight: 700; }
+.p-sira .ad { min-width: 0; white-space: nowrap; }
+.p-sira .ad strong { font-family: var(--font-baslik); font-size: 19px; }
+.p-sira .tutamac { padding: 10px 4px; font-size: 20px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.p-sira .suruklenen { position: relative; z-index: 2; background: var(--limon); box-shadow: var(--golge-kucuk); }
+.p-sira .yer-ust { box-shadow: 0 -5px 0 var(--turuncu); }
+.p-sira .yer-alt { box-shadow: 0 5px 0 var(--turuncu); }
+.p-sira .satir-ekle { color: #0B6B52; font-size: 22px; font-weight: 800; }
+.p-sira .satir-sil { color: #B3261E; font-weight: 800; }
+.nokta-arti { width: 100%; }
+.eski-noktalar { border: 2px solid var(--murekkep); border-radius: 14px; background: var(--zemin); padding: 4px 12px; }
+.eski-noktalar summary { padding: 12px 0; min-height: 44px; font-weight: 800; cursor: pointer; }
+.eski-noktalar .p-noktalar { max-height: 260px; overflow-y: auto; padding-bottom: 10px; }
 
 .p-noktalar,
 .p-sira {
@@ -1403,10 +1399,13 @@ select {
 
 @media (max-width: 640px) {
   .parkur-ust-alanlar,
-  .hedef-secici,
   .mod-kutular {
     grid-template-columns: 1fr;
   }
+  .p-sira li { gap: 4px; padding: 4px 6px; }
+  .p-sira button { min-width: 44px; padding: 4px; }
+  .p-sira .satir-ok { display: none; } /* telefonda sıra tutamaçla değişir */
+  .p-sira .sira-no { min-width: 28px; font-size: 13px; }
 }
 
 /* Projeksiyon Katılma QR Diyaloğu (#katilma) */
