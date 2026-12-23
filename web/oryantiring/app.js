@@ -248,6 +248,8 @@ const etiket=()=>yaz('ad-etiket',tur()==='takim' ? 'Takım adı' : 'Takma ad')
 function kimlikDoldur(kimlik) {
   el('ad').value=kimlik?.ad ?? ''
   el('sinif').value=kimlik?.sinif ?? ''
+  el('sinif-sec').value=kimlik?.sinif ?? ''
+  if (el('sinif-sec').selectedIndex<0) el('sinif-sec').selectedIndex=0
   for (const r of document.querySelectorAll('input[name=tur]')) {
     r.checked=r.value===(kimlik?.tur ?? 'birey')
     r.onchange=etiket
@@ -255,10 +257,40 @@ function kimlikDoldur(kimlik) {
   etiket()
 }
 kimlikDoldur(depo.oku('kimlik'))
+// Öğretmen sınıf listesi girdiyse öğrenci yazmaz, seçer.
+let bakilan='',siniflar=[]
+const sinifOzu=s=>s.toLocaleUpperCase('tr').replace(/[^0-9A-ZÇĞİÖŞÜ]+/g,'')
+const listeden=s=>siniflar.find(x=>sinifOzu(x)===sinifOzu(s)) || ''
+function parkurGoster(x) {
+  const onceki=el('sinif-sec').hidden ? el('sinif').value : el('sinif-sec').value
+  siniflar=x && Array.isArray(x.siniflar) ? x.siniflar.filter(s=>typeof s==='string') : []
+  yaz('kod-bilgi',x ? [x.ad,x.okul].filter(Boolean).join(' · ') : '')
+  el('sinif-sec').replaceChildren(...['',...siniflar].map(s=>{
+    const o=oge('option','',s || 'Sınıfını seç')
+    o.value=s
+    return o
+  }))
+  el('sinif-sec').value=listeden(onceki)
+  el('sinif-sec').hidden=!siniflar.length
+  el('sinif').hidden=!!siniflar.length
+}
+async function kodBak() {
+  const kod=qrOku('#p='+el('kod').value.trim())?.kod || ''
+  if (kod===bakilan) return
+  bakilan=kod
+  let x=null
+  if (kod) {
+    try { x=await parkurAl(kod) }
+    catch { x=depo.oku('parkur.'+kod) }
+  }
+  if (kod===bakilan) parkurGoster(x)
+}
+el('kod').addEventListener('input',kodBak)
 el('katil-form').onsubmit=async e=>{
   e.preventDefault()
   const kod=qrOku('#p='+el('kod').value.trim())?.kod
-  const bilgi={ad:el('ad').value.trim(),sinif:el('sinif').value.trim(),tur:tur()}
+  const sinif=el('sinif-sec').hidden ? el('sinif').value.trim() : el('sinif-sec').value
+  const bilgi={ad:el('ad').value.trim(),sinif,tur:tur()}
   if (!kod || !bilgi.ad || bilgi.ad.length>24 || bilgi.sinif.length>12)
     return yaz('katil-hata','Parkur kodunu, adını ve sınıfını kontrol et.')
   el('katil-dugme').disabled=true
@@ -269,6 +301,10 @@ el('katil-form').onsubmit=async e=>{
     catch { parkur=depo.oku('parkur.'+kod) }
     if (!parkur?.acik || !Array.isArray(parkur.hedefler))
       return yaz('katil-hata','Parkur kapalı veya bulunamadı. Kodu ve bağlantını kontrol et.')
+    if (Array.isArray(parkur.siniflar) && !siniflar.length) {
+      siniflar=parkur.siniflar
+      bilgi.sinif=listeden(sinif) || sinif
+    }
     if (!depo.yaz('parkur.'+kod,parkur)) return
     depo.yaz('kimlik',bilgi)
     saatim=saatKur(Date.now,()=>performance.now())
@@ -282,7 +318,7 @@ function baglanti() {
   if (!/^#[qp]=/i.test(hash)) return
   const qr=qrOku(hash)
   yenile()
-  if (qr?.tur==='parkur') el('kod').value=qr.kod
+  if (qr?.tur==='parkur') { el('kod').value=qr.kod; kodBak() }
   else if (etkin()) tara(hash)
   else if (k) {
     onceKatil=true

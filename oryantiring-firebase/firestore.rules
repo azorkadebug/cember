@@ -67,6 +67,23 @@ service cloud.firestore {
         && d.kosu is int && d.kosu >= 0;
     }
 
+    // Öğretmenin kendi profili; yönetici dahil başkası okuyamaz.
+    match /profiller/{uid} {
+      allow read, delete: if ogretmen() && request.auth.uid == uid;
+      allow create, update: if ogretmen() && request.auth.uid == uid
+        && profilGecerli(request.resource.data);
+    }
+    function profilGecerli(d) {
+      return d.keys().hasOnly(['ad', 'okul', 'siniflar', 'adet', 'mod', 'minAra'])
+        && d.keys().hasAll(['ad', 'okul', 'siniflar', 'adet', 'mod', 'minAra'])
+        && d.ad is string && d.ad.size() <= 60
+        && d.okul is string && d.okul.size() <= 60
+        && d.siniflar is list && d.siniflar.size() <= 30
+        && d.adet is int && d.adet >= 1 && d.adet <= 40
+        && d.mod in ['sirali', 'serbest']
+        && d.minAra is int && d.minAra >= 0 && d.minAra <= 3600;
+    }
+
     // Gün başına bir belge: {uid}_{YYYY-AA-GG}; sayaç yalnız birer artar.
     match /girisler/{id} {
       allow read: if yonetici()
