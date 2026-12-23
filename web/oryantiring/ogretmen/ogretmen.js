@@ -14,7 +14,7 @@ import {
   serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { FIREBASE, YONETICI } from '/oryantiring/ogretmen/ortak/ayar.js';
-import { jetonUret, numaraUret, ozet, saatKaymasi, sirala, sinifListesi, sinifOzu, supheli, sureYaz, csv } from '/oryantiring/ogretmen/ortak/cekirdek.js';
+import { jetonUret, numaraUret, ozet, saatFarkiOlc, saatKaymasi, sirala, sinifListesi, sinifOzu, supheli, sureYaz, csv } from '/oryantiring/ogretmen/ortak/cekirdek.js';
 import { qrcode } from '/oryantiring/kutuphane/qrcode.mjs';
 
 const ADRES = 'https://cember.org/oryantiring/';
@@ -288,9 +288,12 @@ onAuthStateChanged(auth, (gelen) => {
   durdur();
   googleDugmesiCiz();
   $('ekran-giris').hidden = !!kullanici;
-  $('ekran-panel').hidden = !kullanici;
+  $('ekran-panel').hidden = true;
+  $('acilis').hidden = true;
   if (kullanici) {
     sekmeAc('sonuclar');
+    // Tablet yenilendiyse panel hiç görünmeden canlı ekrana dönülür.
+    canliGeriAc(kullanici.uid);
     saatiOlc();
     baslat();
     profilDinle(kullanici);
@@ -305,6 +308,7 @@ function durdur() {
   durum.sonucDinleyici = null;
   durum.noktalar = [];
   durum.parkurlar = [];
+  durum.parkurHazir = false;
   durum.sonuclar = [];
   durum.seciliKod = '';
   durum.sinif = null;
@@ -333,7 +337,7 @@ function dinle(anahtar, hedef, ad, geldi) {
   return onSnapshot(hedef, { includeMetadataChanges: true }, (anlik) => {
     mesaj(anahtar, anlik.metadata.fromCache
       ? `${ad}: sunucuya bağlanılamadı ya da bekleniyor; liste güncel olmayabilir.` : '');
-    geldi(anlik.docs);
+    geldi(anlik.docs, anlik.metadata);
   }, (hata) => {
     console.error(hata);
     mesaj(anahtar, `${ad} alınamadı. ${hataMetni(hata)} Sayfayı yenileyin.`);
@@ -347,14 +351,14 @@ function baslat() {
       .sort((a, b) => (sira[a.tur] - sira[b.tur]) || (a.no - b.no));
     noktaSecimiCiz(); // sıra listesine dokunma: sürükleme ya da yazma yarıda kalır
   }));
-  durum.dinleyiciler.push(dinle('d-parkur', benimkiler('parkurlar'), 'Parkurlar', (belgeler) => {
+  durum.dinleyiciler.push(dinle('d-parkur', benimkiler('parkurlar'), 'Parkurlar', (belgeler, bilgi) => {
     const zaman = (p) => (p.olustu && p.olustu.toMillis ? p.olustu.toMillis() : Date.now());
     durum.parkurlar = belgeler.map((b) => ({ ...b.data(), kod: b.id }))
       .sort((a, b) => zaman(b) - zaman(a));
+    if (!bilgi.fromCache) durum.parkurHazir = true;
     parkurlariCiz();
     parkurSecimiCiz();
     profilCiz();
-    canliGeriAc();
   }));
 }
 
@@ -707,7 +711,7 @@ function temizle(ham, parkur) {
   const okutma = [];
   (Array.isArray(ham.okutma) ? ham.okutma : []).forEach((o) => {
     if (o && Number.isInteger(o.i) && o.i >= 0 && o.i < hedefSayisi
-        && Number.isFinite(o.t) && o.t >= 0 && !gorulen.has(o.i)) {
+        && Number.isFinite(o.t) && o.t >= 0 && o.t <= 604800000 && !gorulen.has(o.i)) {
       gorulen.add(o.i);
       okutma.push(o.e === 1 ? { i: o.i, t: o.t, e: 1 } : { i: o.i, t: o.t });
     } else {
@@ -736,13 +740,15 @@ function gorunenSonuclar(parkur) {
 /* Süre, telefonun ve bu cihazın saat hatasından arındırılır. */
 let sunucuFarki = 0;           // sunucu saati - bu cihazın saati
 const kaymalar = new Map();    // koşu kimliği -> telefonun saat kayması
+let sonIletisim = 0;           // sunucunun en son yanıt verdiği an (performance.now)
 async function saatiOlc() {
   try {
-    const once = Date.now();
-    const y = await fetch(`/oryantiring/simge.svg?saat=${once}`, { method: 'HEAD', cache: 'no-store' });
-    const fark = Date.parse(y.headers.get('date')) + 500 - (once + Date.now()) / 2;
-    if (Number.isFinite(fark)) sunucuFarki = Math.abs(fark) > 1500 ? fark : 0;
-  } catch { /* çevrimdışı: son ölçüm kalır */ }
+    const fark = await saatFarkiOlc();
+    sonIletisim = performance.now();
+    if (fark === null || fark === sunucuFarki) return;
+    sunucuFarki = fark;
+    canliCiz();
+  } catch { /* ulaşılamadı: son ölçüm kalır, canliBag gösterir */ }
 }
 const kosuSuresi = (s) => Math.max(0, Date.now() + sunucuFarki - s.basla - (kaymalar.get(s.id) || 0));
 
@@ -764,7 +770,8 @@ function parkurSecimiCiz() {
     o.value = '';
     secim.append(o);
   }
-  const kod = parkurBul(durum.seciliKod) ? durum.seciliKod
+  // Canlı ekran kendi parkurunda kalır: silinirse başkasına geçmez.
+  const kod = canli ? (parkurBul(canli.kod) ? canli.kod : '') : parkurBul(durum.seciliKod) ? durum.seciliKod
     : ((durum.parkurlar.find((p) => p.acik) || durum.parkurlar[0] || {}).kod || '');
   secim.value = kod;
   if (kod !== durum.seciliKod) parkurSec(kod);
@@ -776,7 +783,7 @@ function parkurSec(kod) {
   durum.sonucDinleyici = null;
   durum.seciliKod = kod;
   durum.sonuclar = [];
-  durum.sinif = null;
+  durum.sinif = canli ? canli.sinif : null;
   mesaj('d-sonuc', '');
   kapat($('ayrinti'));
   sonuclariCiz();
@@ -893,18 +900,23 @@ setInterval(() => {
 
 const CANLI_ANAHTAR = 'ory.canli';
 const CANLI_SINIR = 3 * 3600000; // telefonu kapanmış eski koşu ekranda kalmasın
-let canliAcik = false;
+let canli = null;                // açıkken {uid, kod, sinif}
 let uyanikKilidi = null;
+let kilitIsteniyor = false;
+let sekmeKilidiBirak = null;
 const canliSatirlari = new Map(); // id -> {li, sure, sonuc, sayi}
 
 async function uyanikTut() {
-  if (!canliAcik || document.hidden || uyanikKilidi || !navigator.wakeLock) return;
+  if (!canli || document.hidden || uyanikKilidi || kilitIsteniyor || !navigator.wakeLock) return;
+  kilitIsteniyor = true;
   try {
     const kilit = await navigator.wakeLock.request('screen');
-    if (!canliAcik) { kilit.release(); return; }
+    if (!canli) { kilit.release().catch(() => {}); return; }
     uyanikKilidi = kilit;
     kilit.addEventListener('release', () => { if (uyanikKilidi === kilit) uyanikKilidi = null; });
-  } catch { /* pil tasarrufu: sonraki dokunuşta yeniden denenir */ }
+  } catch { /* pil tasarrufu: sonraki dokunuşta ya da turda yeniden denenir */ } finally {
+    kilitIsteniyor = false;
+  }
 }
 function tamEkran() {
   const e = document.documentElement;
@@ -913,12 +925,37 @@ function tamEkran() {
   if (iste) Promise.resolve(iste.call(e)).catch(() => {});
 }
 
-function canliAc(dokunusla) {
-  if (!parkurBul(durum.seciliKod)) return;
-  canliAcik = true;
+/* Kayıt iki yerde durur: sekmeninki yenilemeyi, ortak olan tabletin kapanıp açılmasını
+   karşılar. Başka bir sekme zaten canlıysa (kilit onda) yeni sekme panel olarak açılır. */
+function canliKaydi(depo, uid) {
+  try {
+    const k = JSON.parse(depo().getItem(CANLI_ANAHTAR));
+    return k && k.uid === uid && typeof k.kod === 'string' ? { uid, kod: k.kod, sinif: typeof k.sinif === 'string' ? k.sinif : null } : null;
+  } catch { return null; }
+}
+function canliYaz(deger) {
+  [() => sessionStorage, () => localStorage].forEach((depo) => {
+    try {
+      if (deger) depo().setItem(CANLI_ANAHTAR, JSON.stringify(deger));
+      else depo().removeItem(CANLI_ANAHTAR);
+    } catch { /* özel pencere */ }
+  });
+}
+
+function canliAc(kayit, dokunusla) {
+  document.querySelectorAll('dialog[open]').forEach(kapat);
+  canli = kayit;
+  canliYaz(kayit);
+  if (navigator.locks && !sekmeKilidiBirak) {
+    navigator.locks.request(CANLI_ANAHTAR, { mode: 'shared' }, () => new Promise((birak) => {
+      if (canli) sekmeKilidiBirak = birak; else birak();
+    })).catch(() => {});
+  }
   $('canli').hidden = false;
   $('ekran-panel').hidden = true;
-  try { localStorage.setItem(CANLI_ANAHTAR, JSON.stringify({ kod: durum.seciliKod, sinif: durum.sinif })); } catch { /* özel pencere */ }
+  $('acilis').hidden = true;
+  document.documentElement.classList.add('canli-acik');
+  history.pushState(null, ''); // geri tuşu sayfadan çıkarmasın
   if (dokunusla) tamEkran();
   uyanikTut();
   saatiOlc();
@@ -926,28 +963,39 @@ function canliAc(dokunusla) {
 }
 
 function canliKapat(unut = true) {
-  if (unut) { try { localStorage.removeItem(CANLI_ANAHTAR); } catch { /* özel pencere */ } }
-  if (!canliAcik) return;
-  canliAcik = false;
+  if (unut) canliYaz(null);
+  if (!canli) return;
+  canli = null;
+  if (sekmeKilidiBirak) sekmeKilidiBirak();
+  sekmeKilidiBirak = null;
   $('canli').hidden = true;
   $('ekran-panel').hidden = !auth.currentUser;
+  document.documentElement.classList.remove('canli-acik');
   canliSatirlari.clear();
   document.querySelectorAll('#canli ul').forEach((u) => u.replaceChildren());
   if (uyanikKilidi) uyanikKilidi.release().catch(() => {});
   uyanikKilidi = null;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+  if (unut && auth.currentUser) parkurSecimiCiz();
 }
 
-/** Tablet yenilenir ya da kapanıp açılırsa canlı ekran kaldığı yerden döner. */
-function canliGeriAc() {
-  let kayit = null;
-  try { kayit = JSON.parse(localStorage.getItem(CANLI_ANAHTAR)); } catch { /* bozuk kayıt */ }
-  if (canliAcik || !kayit || !parkurBul(kayit.kod)) return;
-  if (durum.seciliKod !== kayit.kod) { $('sonuc-parkur').value = kayit.kod; parkurSec(kayit.kod); }
-  durum.sinif = typeof kayit.sinif === 'string' ? kayit.sinif : null;
-  sonuclariCiz();
-  canliAc(false);
+/** Oturum açılınca bir kez: canlı ekran kaldığı yerden döner, yoksa panel gösterilir. */
+async function canliGeriAc(uid) {
+  let kayit = canliKaydi(() => sessionStorage, uid);
+  if (!kayit) {
+    kayit = canliKaydi(() => localStorage, uid);
+    if (kayit && navigator.locks && navigator.locks.query) {
+      $('acilis').hidden = false;
+      const { held } = await navigator.locks.query().catch(() => ({ held: [] }));
+      if (held.some((k) => k.name === CANLI_ANAHTAR)) kayit = null;
+      if (!auth.currentUser || auth.currentUser.uid !== uid) return;
+      $('acilis').hidden = true;
+    }
+  }
+  if (!kayit) { $('ekran-panel').hidden = false; return; }
+  canliAc(kayit, false);
+  parkurSecimiCiz();
 }
 
 function canliSatir(s, toplam) {
@@ -974,6 +1022,12 @@ function canliSatir(s, toplam) {
   return satir.li;
 }
 
+/** Yalnız yeri değişeni taşır: söküp takılan satırın yanması ve çubuğu baştan başlar. */
+function canliDiz(ul, satirlar) {
+  satirlar.forEach((li, i) => { if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null); });
+  while (ul.children.length > satirlar.length) ul.lastChild.remove();
+}
+
 /** Herkes sığana dek yazıyı küçültür; yine sığmayan "+N kişi daha" olur. */
 function canliSigdir() {
   const govde = $('canli');
@@ -983,14 +1037,25 @@ function canliSigdir() {
     b.querySelector('.canli-fazla').hidden = true;
   });
   const tasan = () => bolumler.filter((b) => { const u = b.querySelector('ul'); return u.scrollHeight > u.clientHeight + 1; });
-  // Önce ilerleme çubuklu rahat satır, kalabalıkta tek satırlık sıkı düzen.
-  for (const [siki, enBuyuk, enKucuk] of [[false, 15, 8], [true, 11, 6]]) {
+  const dar = (olcek) => [...canliSatirlari.values()].some(({ li, ad }) => (
+    li.scrollWidth > li.clientWidth + 1 || (ad.scrollWidth > ad.clientWidth + 1 && ad.clientWidth < 150 * olcek)));
+  const uygula = (siki, olcek) => {
     govde.classList.toggle('siki', siki);
+    govde.style.setProperty('--olcek', olcek / 10);
+  };
+  // Önce ilerleme çubuklu rahat satır, kalabalıkta tek satırlık sıkı düzen.
+  let sigan = null;
+  for (const [siki, enBuyuk, enKucuk] of [[false, 15, 8], [true, 11, 6]]) {
     for (let olcek = enBuyuk; olcek >= enKucuk; olcek -= 1) {
-      govde.style.setProperty('--olcek', olcek / 10);
-      if (!tasan().length) return;
+      uygula(siki, olcek);
+      if (!tasan().length) {
+        if (!dar(olcek / 10)) return;
+        sigan = sigan || [siki, olcek];
+      }
     }
   }
+  // Adları kısalmadan sığdıran ölçek yok: boyu sığanların en büyüğü.
+  if (sigan) { uygula(...sigan); return; }
   tasan().forEach((b) => {
     const u = b.querySelector('ul');
     const not = b.querySelector('.canli-fazla');
@@ -1005,60 +1070,100 @@ function canliSigdir() {
 }
 
 function canliCiz() {
-  if (!canliAcik) return;
-  const parkur = parkurBul(durum.seciliKod);
-  if (!parkur) { canliKapat(); return; }
-  const bugun = gunYaz(new Date(Date.now() + sunucuFarki));
-  const liste = sirala(parkur, gorunenSonuclar(parkur)
-    .filter((s) => gunYaz(new Date(s.basla + (kaymalar.get(s.id) || 0))) === bugun));
+  if (!canli) return;
+  const parkur = parkurBul(canli.kod);
+  const simdi = Date.now() + sunucuFarki;
+  const bugun = gunYaz(new Date(simdi));
+  const basi = (s) => s.basla + (kaymalar.get(s.id) || 0);
+  const liste = parkur ? sirala(parkur, gorunenSonuclar(parkur).filter((s) => simdi - basi(s) < CANLI_SINIR
+    || (s.durum !== 'kosuyor' && gunYaz(new Date(basi(s))) === bugun))) : [];
   const toplam = hedefleri(parkur).length;
-  const kosan = liste.filter((s) => s.durum === 'kosuyor' && kosuSuresi(s) < CANLI_SINIR);
+  const kosan = liste.filter((s) => s.durum === 'kosuyor');
   const biten = liste.filter((s) => s.durum === 'bitti');
   const birakan = liste.filter((s) => s.durum === 'birakti').length;
-  $('canli-ad').textContent = parkur.ad;
-  $('canli-alt').textContent = [durum.sinif || 'Tüm sınıflar', `Kod ${parkur.kod}`, birakan ? `${birakan} bırakan` : ''].filter(Boolean).join(' · ');
+  $('canli-ad').textContent = parkur ? parkur.ad : 'Canlı ekran';
+  $('canli-alt').textContent = [canli.sinif === null ? 'Tüm sınıflar' : canli.sinif || 'Sınıfı yazılmamış', `Kod ${canli.kod}`,
+    birakan ? `${birakan} bırakan` : ''].filter(Boolean).join(' · ');
   [['canli-kosan', kosan], ['canli-biten', biten]].forEach(([id, l]) => {
     const b = $(id);
-    b.hidden = !l.length;
+    // Bitiren sütunu koşu sürerken hep durur: ilk bitende ekran yer değiştirmesin.
+    b.hidden = !l.length && (id === 'canli-kosan' || !kosan.length);
+    b.style.flexGrow = Math.max(1, l.length);
     b.querySelector('h3 b').textContent = l.length;
-    b.querySelector('ul').replaceChildren(...l.map((s) => canliSatir(s, toplam)));
+    canliDiz(b.querySelector('ul'), l.map((s) => canliSatir(s, toplam)));
   });
+  $('canli-yok').hidden = biten.length > 0;
   const gorunen = new Set([...kosan, ...biten].map((s) => s.id));
   [...canliSatirlari.keys()].forEach((id) => { if (!gorunen.has(id)) canliSatirlari.delete(id); });
   $('canli-bos').hidden = gorunen.size > 0;
-  $('canli-bos').textContent = 'Koşucu bekleniyor. İlk BAŞLA okutulunca burada görünecek.';
+  $('canli-bos').textContent = parkur ? 'Koşucu bekleniyor. İlk BAŞLA okutulunca burada görünecek.'
+    : durum.parkurHazir ? 'Bu parkur silinmiş. Çıkmak için sağ üstteki düğmeyi basılı tut.' : 'Bağlanıyor…';
   canliBag();
   canliSigdir();
 }
 
 function canliBag() {
-  const kopuk = !navigator.onLine || mesajlar.has('d-sonuc');
+  const kopuk = !navigator.onLine || mesajlar.has('d-sonuc') || !durum.parkurHazir
+    || performance.now() - sonIletisim > 50000;
   $('canli-bag').textContent = kopuk ? 'Bağlantı bekleniyor' : 'Canlı';
   $('canli-bag').dataset.kopuk = String(kopuk);
 }
 
 setInterval(() => {
-  if (!canliAcik) return;
+  if (!canli) return;
   canliSatirlari.forEach(({ sure, sonuc }) => {
     const yeni = gecenSure(sonuc);
     if (sure.textContent !== yeni) sure.textContent = yeni;
   });
   canliBag();
 }, 200);
-setInterval(() => { if (canliAcik) { saatiOlc(); canliCiz(); } }, 60000);
-['online', 'offline'].forEach((o) => window.addEventListener(o, () => { if (canliAcik) canliBag(); }));
-window.addEventListener('resize', () => { if (canliAcik) canliSigdir(); });
-document.addEventListener('visibilitychange', () => { if (canliAcik && !document.hidden) { uyanikTut(); saatiOlc(); } });
-$('canli-ac').addEventListener('click', () => canliAc(true));
+setInterval(() => { if (canli) { saatiOlc(); uyanikTut(); } }, 20000);
+setInterval(() => { if (canli) canliCiz(); }, 60000);
+['online', 'offline'].forEach((o) => window.addEventListener(o, () => { if (canli) { canliBag(); saatiOlc(); } }));
+window.addEventListener('resize', () => { if (canli) canliSigdir(); });
+window.addEventListener('popstate', () => { if (canli) history.pushState(null, ''); });
+document.addEventListener('visibilitychange', () => { if (canli && !document.hidden) { uyanikTut(); saatiOlc(); } });
+$('canli-ac').addEventListener('click', () => {
+  if (parkurBul(durum.seciliKod)) canliAc({ uid: auth.currentUser.uid, kod: durum.seciliKod, sinif: durum.sinif }, true);
+});
 $('canli').addEventListener('click', (o) => { if (!$('canli-cik').contains(o.target)) { tamEkran(); uyanikTut(); } });
-// Tablet ortada durur: tek dokunuş panele döndürmez, basılı tutmak gerekir.
+$('canli').addEventListener('contextmenu', (o) => o.preventDefault());
+// Tablet ortada durur: tek dokunuş panele döndürmez. 1,5 sn basılı tutup bırakınca çıkılır;
+// parmak düğmeden kayarsa vazgeçilir.
 {
   const cik = $('canli-cik');
+  const YAZI = cik.textContent;
   let sayac = null;
-  const birak = () => { clearTimeout(sayac); sayac = null; cik.classList.remove('basili'); };
-  cik.addEventListener('pointerdown', () => { birak(); cik.classList.add('basili'); sayac = setTimeout(() => { birak(); canliKapat(); }, 1500); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach((o) => cik.addEventListener(o, birak));
-  cik.addEventListener('contextmenu', (o) => o.preventDefault());
+  let hazir = false;
+  const birak = () => {
+    clearTimeout(sayac);
+    sayac = null;
+    hazir = false;
+    cik.classList.remove('basili');
+    cik.textContent = YAZI;
+  };
+  cik.addEventListener('pointerdown', () => {
+    birak();
+    cik.style.minWidth = `${cik.offsetWidth}px`; // yazı değişince parmağın altından kaymasın
+    cik.classList.add('basili');
+    sayac = setTimeout(() => { hazir = true; cik.textContent = 'Bırak, çıkılsın'; }, 1500);
+  });
+  cik.addEventListener('pointermove', (o) => {
+    if (sayac === null) return;
+    const k = cik.getBoundingClientRect();
+    if (o.clientX < k.left || o.clientX > k.right || o.clientY < k.top || o.clientY > k.bottom) birak();
+  });
+  cik.addEventListener('pointerup', () => {
+    const cikilsin = hazir;
+    birak();
+    if (!cikilsin) return;
+    // Parmağın kalkışı, açılan panelde aynı yerdeki düğmeye basmasın.
+    const yut = (o) => { o.preventDefault(); o.stopPropagation(); };
+    window.addEventListener('click', yut, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', yut, true), 500);
+    canliKapat();
+  });
+  ['pointercancel', 'pointerleave'].forEach((o) => cik.addEventListener(o, birak));
   cik.addEventListener('click', (o) => { if (o.detail === 0) canliKapat(); }); // klavye
 }
 

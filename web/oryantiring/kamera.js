@@ -90,11 +90,15 @@ export async function kameraAc(video,geriCagri) {
     if (!iz || iz.readyState!=='live') { durdur(); return ac() }
     const n=++surum
     iz.enabled=true
-    try { await video.play() } catch {}
-    if (n!==surum) return
-    tara(n)
+    // Duraklatılan video son kareyi (önceki QR'ı) tutar: yeni kare gelmeden okunmaz.
+    let kare
+    if (video.requestVideoFrameCallback) kare=new Promise(r=>video.requestVideoFrameCallback(r))
+    else { video.srcObject=null; video.srcObject=akis }
     // Telefon kamerayı geri vermediyse (başka uygulama almışsa) baştan açılır.
     bekci=setTimeout(()=>{ if (n===surum && iz.muted) { durdur(); ac().catch(bildirHata) } },2500)
+    try { await video.play() } catch {}
+    await kare
+    if (n===surum) tara(n)
   }
   const bildirHata=e=>video.dispatchEvent(new CustomEvent('kamerahata',{detail:e.message}))
   function gorunur() {
