@@ -33,7 +33,7 @@ const m=await b2.newPage();izle(m,'kamera');await m.evaluateOnNewDocument(()=>{d
 await m.goto(T+'#p='+S);await m.waitForSelector('#ekran-katil:not([hidden])');assert.equal(await m.$eval('#kod',e=>e.value),S);await tas(m,'katil 375');await cek(m,'m1-katil')
 await m.type('#ad','Hızlı Tilki');await m.type('#sinif','5-B');await m.$eval('#katil-dugme',e=>e.click());await m.waitForSelector('#ekran-kosu:not([hidden])');await cek(m,'m2-kosu')
 const gor=[];await m.exposeFunction('_b',s=>gor.push(s));await m.evaluate(()=>new MutationObserver(()=>_b(document.getElementById('bildirim').textContent)).observe(document.getElementById('bildirim'),{childList:true}))
-await m.$eval('#kamera-ac',e=>e.click());await olsun(m,'bildirim','Hedef 1');await tas(m,'kosu 375');await cek(m,'m3-kamera');await m.waitForSelector('#ekran-sonuc:not([hidden])',{timeout:25000});await cek(m,'m4-sonuc');console.log('kamera bildirimleri:',gor.join(' | '));console.log(await yazi(m,'sonuc-ozet'))
+await m.$eval('#kamera-ac',e=>e.click());await olsun(m,'bildirim','bulundu!');await tas(m,'kosu 375');await cek(m,'m3-kamera');await m.waitForSelector('#ekran-sonuc:not([hidden])',{timeout:25000});await cek(m,'m4-sonuc');console.log('kamera bildirimleri:',gor.join(' | '));console.log(await yazi(m,'sonuc-ozet'))
 // 2) çevrimdışı takım, tablet yatay
 const ctx=await b.createBrowserContext();const t=await ctx.newPage();izle(t,'tablet');await t.setViewport({width:1024,height:768,hasTouch:true});await t.goto(T+'#p='+F);await t.evaluate(()=>navigator.serviceWorker.ready);await bekle(1500)
 await t.$eval('input[value=takim]',e=>e.click());await t.type('#ad','Şimşekler <b>');await t.type('#sinif','4-A');await t.click('#katil-dugme');await t.waitForSelector('#ekran-kosu:not([hidden])')
