@@ -1362,3 +1362,6 @@ input::placeholder {
 .okundu[data-tip="uyari"] .okundu-isaret { color: #B3261E; }
 .okundu-metin { margin: 0; font: 700 24px/1.25 var(--font-baslik); }
 @media (max-height: 600px) { .okundu-isaret { width: 72px; height: 72px; font-size: 46px; } .okundu-metin { font-size: 19px; } }
+
+.ogretmen-link { margin: 14px 0 0; text-align: center; font-weight: 700; font-size: 15px; color: #4B5262; }
+.ogretmen-link a { display: inline-block; padding: 12px 6px; color: #0B6B52; font-weight: 800; }
