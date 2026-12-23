@@ -16,15 +16,16 @@ assert.match(r0.headers.get('permissions-policy'),/camera=\(self\)/)
 const b=await puppeteer.launch({executablePath:C,headless:true})
 const o=await b.newPage();izle(o,'ogretmen');await o.setViewport({width:1280,height:800});await o.goto(T+'ogretmen/');await o.waitForSelector('#ekran-giris:not([hidden])');await cek(o,'o1-giris')
 await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
-await o.click('[data-sekme=noktalar]');await o.$eval('#n-adet',e=>e.value='4');await o.click('#nokta-toplu button');await o.waitForFunction(()=>document.querySelectorAll('#nokta-liste .nokta-jeton').length===6);await cek(o,'o2-noktalar')
-const j=await o.$$eval('#nokta-liste .nokta-jeton',a=>a.map(e=>e.textContent)); // basla,1..4,bitis
-await o.evaluate(()=>{window.print=()=>{}});for(const d of ['1','8','4']){await o.select('#baski-duzen',d);await o.click('#yazdir');await o.pdf({path:`cikti/baski-${d}.pdf`,format:'A4',printBackground:true})}
+const j=['S2URKJ5X','AAAAAAAA','BBBBBBBB','CCCCCCCC','DDDDDDDD','H33AV3YD'] // basla,1..4,bitis: önceden asılmış noktalar
+for(const [n,x] of j.entries()){const tur=n===0?'basla':n===5?'bitis':'hedef',no=tur==='hedef'?n:0;const r=await fetch('http://127.0.0.1:8080/v1/projects/demo-oryantiring/databases/(default)/documents/noktalar',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer owner'},body:JSON.stringify({fields:{sahip:{stringValue:'ogretmen1'},no:{integerValue:String(no)},ad:{stringValue:tur==='hedef'?'Hedef '+no:tur},tur:{stringValue:tur},jeton:{stringValue:x},olustu:{timestampValue:new Date().toISOString()}}})});assert.ok(r.ok)}
+await bekle(500)
 const parkur=async(ad,mod,n)=>{await o.click('[data-sekme=parkurlar]');await o.click('#parkur-yeni');await o.waitForSelector('#parkur-dialog[open]');await o.type('#p-ad',ad);await o.$eval(`input[name=mod][value=${mod}]`,e=>e.click());for(;await o.$('#p-sira .satir-sil');)await o.$eval('#p-sira .satir-sil',e=>e.click());const k=await o.$$('#p-noktalar input');for(const x of k.slice(0,n))await x.evaluate(e=>e.click());if(mod==='sirali')await cek(o,'o3-parkur');await o.click('#p-kaydet');await o.waitForFunction(()=>!document.getElementById('parkur-dialog').open);await bekle(500);return o.$$eval('#parkur-liste .parkur-kart',(a,ad)=>a.find(e=>e.textContent.includes(ad)).querySelector('.parkur-kod').textContent,ad)}
 const S=await parkur('Bahçe Turu','sirali',3),F=await parkur('Serbest Av','serbest',3);await cek(o,'o4-parkurlar')
 await o.click('#parkur-liste .parkur-kart button');await bekle(400);await cek(o,'o5-katilma');await o.click('#katilma-kapat')
+await o.evaluate(()=>{window.print=()=>{}});for(const d of ['1','8','4']){await o.evaluate(()=>[...document.querySelectorAll('.parkur-kart')].find(e=>e.textContent.includes('Bahçe Turu')).querySelector('.dugme-turuncu').click());await o.waitForSelector('#baski-secim[open]');await o.click(`#baski-secim [data-duzen="${d}"]`);await o.pdf({path:`cikti/baski-${d}.pdf`,format:'A4',printBackground:true})}
 // QR videosu: baski svg'lerinden
 const kareler=await o.$$eval('#baski .baski-qr svg',a=>a.map(s=>s.outerHTML));const q=await b.newPage();await q.setViewport({width:640,height:480})
-const dizi=[0,2,1,2,3,5];const liste=[]
+const dizi=[0,2,1,2,3,4];const liste=[]
 for(const [i,d] of dizi.entries()){await q.setContent(`<body style="margin:0;background:#998;display:grid;place-items:center;height:100vh"><div style="width:300px;transform:rotate(${i*7-15}deg)">${kareler[d]}`);await q.screenshot({path:`cikti/k${i}.png`});liste.push(`file 'k${i}.png'`,'duration 2')}
 liste.push(`file 'k5.png'`);writeFileSync('cikti/liste.txt',liste.join('\n'));execFileSync('ffmpeg',['-y','-loglevel','error','-f','concat','-i','cikti/liste.txt','-r','10','-pix_fmt','yuv420p','cikti/kam.y4m']);await q.close()
 // 1) kameralı öğrenci (jsQR yolu), telefon

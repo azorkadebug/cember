@@ -60,7 +60,6 @@
         <nav class="sekmeler" role="tablist" aria-label="Yönetim sekmeleri">
           <button type="button" role="tab" class="sekme-dugme" data-sekme="sonuclar" aria-selected="true">Sonuçlar</button>
           <button type="button" role="tab" class="sekme-dugme" data-sekme="parkurlar" aria-selected="false">Parkurlar</button>
-          <button type="button" role="tab" class="sekme-dugme" data-sekme="noktalar" aria-selected="false">Noktalar</button>
           <button type="button" role="tab" class="sekme-dugme" data-sekme="kullanim" aria-selected="false" hidden>Kullanım</button>
         </nav>
 
@@ -135,7 +134,7 @@
         <div class="bolum-bas">
           <div>
             <h2>Parkurlar</h2>
-            <p class="bolum-alt">Hedef sırasını belirle, katılma QR kodunu tahtaya yansıt.</p>
+            <p class="bolum-alt">Parkuru kur, QR’ları yazdırıp as, katılma kodunu tahtaya yansıt.</p>
           </div>
           <button id="parkur-yeni" type="button" class="dugme dugme-ana">+ Yeni Parkur</button>
         </div>
@@ -143,36 +142,7 @@
         <ul id="parkur-liste" class="parkur-liste"></ul>
       </section>
 
-      <!-- ====== SEKME 3: NOKTALAR ====== -->
-      <section id="sekme-noktalar" class="sekme" role="tabpanel" aria-label="Noktalar" hidden>
-        <div class="bolum-bas">
-          <div>
-            <h2>QR Noktaları</h2>
-            <p class="bolum-alt">Okula bir kez asılan kalıcı hedef kartları. Her parkurda yeniden kullanılır.</p>
-          </div>
-          <div class="baski-secim">
-            <label for="baski-duzen">Sayfada</label>
-            <select id="baski-duzen">
-              <option value="4" selected>4 QR</option>
-              <option value="8">8 QR (küçük)</option>
-              <option value="1">1 QR (büyük)</option>
-            </select>
-            <button id="yazdir" type="button" class="dugme dugme-turuncu">QR’ları Yazdır / PDF</button>
-          </div>
-        </div>
-
-        <form id="nokta-toplu" class="nokta-toplu">
-          <div class="nokta-toplu-alan">
-            <label for="n-adet">Eklenecek hedef sayısı</label>
-            <input id="n-adet" name="adet" type="number" min="1" max="40" value="10" inputmode="numeric" required>
-          </div>
-          <button type="submit" class="dugme dugme-ana">Nokta Üret</button>
-        </form>
-
-        <ul id="nokta-liste" class="nokta-liste"></ul>
-      </section>
-
-      <!-- ====== SEKME 4: KULLANIM (yalnız yönetici) ====== -->
+      <!-- ====== SEKME 3: KULLANIM (yalnız yönetici) ====== -->
       <section id="sekme-kullanim" class="sekme" role="tabpanel" aria-label="Kullanım" hidden>
         <div class="bolum-bas">
           <div>
@@ -279,6 +249,7 @@
       <details id="p-eski" class="eski-noktalar">
         <summary>Daha önce astığım noktalardan seç</summary>
         <ul id="p-noktalar" class="p-noktalar"></ul>
+        <button id="p-temizle" type="button" class="dugme dugme-tehlike-cizgi">Hiçbir parkurda olmayanları sil</button>
       </details>
 
       <p id="p-hata" class="hata-kutu" role="alert" aria-live="assertive"></p>
@@ -303,6 +274,20 @@
       <div id="katilma-qr" class="katilma-qr"></div>
       <div id="katilma-kod" class="katilma-kod"></div>
       <button id="katilma-kapat" type="button" class="dugme dugme-ikincil katilma-kapat">Kapat</button>
+    </div>
+  </dialog>
+
+  <!-- ============ BASKI DÜZENİ DİYALOĞU ============ -->
+  <dialog id="baski-secim" class="diyalog" aria-labelledby="baski-secim-baslik">
+    <h2 id="baski-secim-baslik" class="diyalog-baslik">QR’ları Yazdır</h2>
+    <p id="baski-secim-metin" class="diyalog-metin"></p>
+    <div class="baski-duzenler">
+      <button type="button" class="dugme dugme-turuncu" data-duzen="4">Sayfada 4 QR (önerilen)</button>
+      <button type="button" class="dugme dugme-ikincil" data-duzen="8">Sayfada 8 QR (küçük)</button>
+      <button type="button" class="dugme dugme-ikincil" data-duzen="1">Sayfada 1 QR (büyük)</button>
+    </div>
+    <div class="diyalog-eylem">
+      <button id="baski-vazgec" type="button" class="dugme dugme-ikincil">Vazgeç</button>
     </div>
   </dialog>
 

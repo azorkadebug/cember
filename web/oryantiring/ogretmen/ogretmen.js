@@ -302,7 +302,6 @@ function durdur() {
   mesajlar.clear();
   mesaj('islem', '');
   document.querySelectorAll('dialog[open]').forEach(kapat);
-  $('nokta-liste').replaceChildren();
   $('parkur-liste').replaceChildren();
   $('baski').replaceChildren();
   $('kullanim-tablo').tBodies[0].replaceChildren();
@@ -327,7 +326,7 @@ function baslat() {
     const sira = { basla: 0, hedef: 1, bitis: 2 };
     durum.noktalar = belgeler.map((b) => ({ ...b.data(), id: b.id }))
       .sort((a, b) => (sira[a.tur] - sira[b.tur]) || (a.no - b.no));
-    noktalariCiz();
+    formHedefleriCiz();
   }));
   durum.dinleyiciler.push(dinle('d-parkur', benimkiler('parkurlar'), 'Parkurlar', (belgeler) => {
     const zaman = (p) => (p.olustu && p.olustu.toMillis ? p.olustu.toMillis() : Date.now());
@@ -802,13 +801,42 @@ async function acKapat(kod, b) {
   b.disabled = false;
 }
 
+/** Verilen hedef noktalardan hiçbir parkurda kullanılmayanlar (liste sunucudan). */
+async function kullanilmayanlar(noktalar) {
+  const parkurlar = (await getDocsFromServer(benimkiler('parkurlar'))).docs;
+  const dolu = new Set();
+  await Promise.all(parkurlar.flatMap((b) => {
+    const olan = new Set(hedefleri(b.data()).map((h) => h.o));
+    return noktalar.map(async (n) => { if (olan.has(await ozet(b.id, n.jeton))) dolu.add(n.id); });
+  }));
+  return noktalar.filter((n) => n.tur === 'hedef' && !dolu.has(n.id));
+}
+
+const noktalariSil = (noktalar) => islem('Noktaları silme',
+  () => partilerleSil(noktalar.map((n) => ({ ref: doc(db, 'noktalar', n.id) }))));
+
+$('p-temizle').addEventListener('click', async () => {
+  const form = durum.form;
+  if (!form) return;
+  let bos = [];
+  if (!await islem('Noktaları denetleme', async () => {
+    bos = await kullanilmayanlar(durum.noktalar.filter((n) => !form.secili.some((h) => h.id === n.id)));
+  }, formHatasi)) return;
+  if (!bos.length) { formHatasi('Silinecek nokta yok; hepsi bir parkurda kullanılıyor ya da bu listede seçili.'); return; }
+  if (await onayla('Noktalar silinsin mi?',
+    `Hiçbir parkurda olmayan ${bos.length} nokta silinecek: ${bos.map((n) => n.no).join(', ')}. Basılı QR’ları bir daha kullanılamaz.`)) await noktalariSil(bos);
+});
+
 async function parkurSil(kod) {
   const p = parkurBul(kod);
   if (!p) return;
   let sayi = 0;
   if (!await islem('Sonuç sayısını alma', async () => { sayi = (await sonucBelgeleri(kod)).length; })) return;
   if (!await onayla('Parkur silinsin mi?', `“${p.ad}” (${kod}) ve ${sayi} sonucu kalıcı olarak silinecek.`)) return;
-  await islem('Parkuru silme', async () => {
+  const harita = await ozetler(kod);
+  const noktalar = hedefleri(p).map((h) => harita.get(h.o)).filter(Boolean);
+  let bos = [];
+  const silindi = await islem('Parkuru silme', async () => {
     const ref = doc(db, 'parkurlar', kod);
     // Önce geçmiş tarihle kapat ki silerken yeni sonuç gelmesin; yarıda
     // kalırsa parkur listede durur ve yeniden silinebilir.
@@ -816,6 +844,10 @@ async function parkurSil(kod) {
     await partilerleSil(await sonucBelgeleri(kod));
     await deleteDoc(ref);
   });
+  if (!silindi) return;
+  if (!await islem('Noktaları denetleme', async () => { bos = await kullanilmayanlar(noktalar); }) || !bos.length) return;
+  if (await onayla('QR noktaları da silinsin mi?',
+    `Bu parkurun ${bos.length} noktası başka parkurda yok: ${bos.map((n) => n.no).join(', ')}. Astığınız QR’ları yeniden kullanacaksanız “Vazgeç”e basın.`)) await noktalariSil(bos);
 }
 
 function formHatasi(metin) {
@@ -966,11 +998,23 @@ function siraCiz() {
   $('p-sayi').textContent = String(form.secili.length);
   $('p-sira').replaceChildren(...form.secili.map((h, i) => {
     const li = el('li');
-    const ad = h.ad === `Hedef ${h.no}` ? 'Hedef' : h.ad;
+    const varsayilan = `Hedef ${h.no}`;
     const metin = el('span', 'ad');
-    metin.append(el('strong', '', String(h.no)), ` : ${ad}${h.id ? '' : ' (QR’ı silinmiş)'}`);
+    metin.append(el('strong', '', String(h.no)));
     li.append(el('span', 'sira-no', `#${i + 1}`), metin);
-    if (form.kilitli) return li;
+    if (form.kilitli) {
+      metin.append(` : ${h.ad === varsayilan ? 'Hedef' : h.ad}`);
+      return li;
+    }
+    const girdi = el('input', 'nokta-adi');
+    girdi.type = 'text';
+    girdi.maxLength = 40;
+    girdi.placeholder = 'Yeri';
+    girdi.value = h.ad === varsayilan ? '' : h.ad;
+    girdi.setAttribute('aria-label', `${h.no} numaralı noktanın yeri`);
+    girdi.addEventListener('input', () => { h.ad = girdi.value.trim() || varsayilan; });
+    girdi.addEventListener('keydown', (o) => { if (o.key === 'Enter') { o.preventDefault(); girdi.blur(); } });
+    metin.append(girdi);
     const tutamac = el('span', 'tutamac', '⠿');
     tutamac.setAttribute('aria-hidden', 'true');
     tutamac.addEventListener('pointerdown', (o) => surukle(o, li, h));
@@ -1067,6 +1111,7 @@ async function parkurKaydet() {
   // Güncel liste sunucudan: eski listeyle ikinci bir başlangıç ya da aynı numara üretilmesin.
   const mevcut = (await getDocsFromServer(benimkiler('noktalar'))).docs.map((b) => ({ ...b.data(), id: b.id }));
   const yeniNoktalar = [];
+  const adlar = [];
   const ucNokta = (tur, isim) => {
     const var_ = mevcut.find((n) => n.tur === tur);
     if (var_) return var_;
@@ -1078,7 +1123,8 @@ async function parkurKaydet() {
   const bitis = ucNokta('bitis', 'Bitiş');
   const secilenler = form.secili.map((h) => {
     const n = mevcut.find((x) => x.id === h.id && x.tur === 'hedef');
-    if (n || !h.yeni) return n;
+    if (n && n.ad !== h.ad) adlar.push({ id: n.id, ad: h.ad });
+    if (n || !h.yeni) return n && { ...n, ad: h.ad };
     if (mevcut.some((x) => x.no === h.no)) throw new Error(`${h.no} numarası başka bir noktada var; ✕ ile çıkarıp yenisini ekleyin.`);
     const taslak = { id: h.id, no: h.no, ad: h.ad, tur: 'hedef', jeton: h.jeton };
     yeniNoktalar.push(taslak);
@@ -1103,6 +1149,7 @@ async function parkurKaydet() {
       if ((await t.get(ref)).exists()) return false;
       t.set(ref, veri);
       yeniNoktalar.forEach(({ id, ...n }) => t.set(doc(db, 'noktalar', id), { sahip: uid, ...n, olustu: serverTimestamp() }));
+      adlar.forEach(({ id, ad: yeniAd }) => t.update(doc(db, 'noktalar', id), { ad: yeniAd }));
       return true;
     });
     if (yazildi) return;
@@ -1131,98 +1178,12 @@ if ($('p-kaydet').type !== 'submit' || $('p-kaydet').form !== $('parkur-form')) 
   });
 }
 
-/* ---------- noktalar ---------- */
+/* ---------- baskı ---------- */
 
 const noktaBasligi = (n) => (n.tur === 'basla' ? 'BAŞLA' : n.tur === 'bitis' ? 'BİTİŞ' : String(n.no));
 
-function noktalariCiz() {
-  const liste = $('nokta-liste');
-  $('yazdir').disabled = !durum.noktalar.length;
-  // Ad yazılırken liste yeniden kurulmaz; odak çıkınca çizilir.
-  if (liste.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-  if (!durum.noktalar.length) {
-    liste.replaceChildren(el('li', 'bos-durum', 'Henüz nokta yok. Hedef sayısını yazıp üretin.'));
-    return;
-  }
-  liste.replaceChildren(...durum.noktalar.map((n) => {
-    const li = el('li');
-    li.dataset.tur = n.tur;
-    const girdi = el('input');
-    girdi.type = 'text';
-    girdi.maxLength = 40;
-    girdi.value = n.ad;
-    girdi.setAttribute('aria-label', `${noktaBasligi(n)} noktasının adı`);
-    let kayitli = n.ad;
-    girdi.addEventListener('change', async () => {
-      const ad = girdi.value.trim();
-      if (!ad) { girdi.value = kayitli; return; }
-      if (await islem('Ad değiştirme', () => updateDoc(doc(db, 'noktalar', n.id), { ad }))) kayitli = ad;
-    });
-    girdi.addEventListener('keydown', (o) => { if (o.key === 'Enter') { o.preventDefault(); girdi.blur(); } });
-    li.append(el('span', 'nokta-no', noktaBasligi(n)), girdi, el('span', 'nokta-jeton', n.jeton),
-      dugme('Sil', () => noktaSil(n.id), 'dugme dugme-tehlike-cizgi'));
-    return li;
-  }));
-}
-
-$('nokta-liste').addEventListener('focusout', (o) => {
-  if (o.target.tagName === 'INPUT') setTimeout(noktalariCiz, 0);
-});
-
-async function noktaSil(id) {
-  const n = durum.noktalar.find((x) => x.id === id);
-  if (!n) return;
-  const kullanan = [];
-  for (const p of durum.parkurlar) {
-    const o = await ozet(p.kod, n.jeton);
-    if (p.basla === o || p.bitis === o || hedefleri(p).some((h) => h.o === o)) kullanan.push(`“${p.ad}” (${p.kod})`);
-  }
-  const uyari = kullanan.length
-    ? ` DİKKAT: bu nokta şu parkurlarda kullanılıyor: ${kullanan.join(', ')}. Silerseniz yerine üretilen QR bu parkurlarda geçmez.`
-    : '';
-  if (!await onayla('Nokta silinsin mi?',
-    `${noktaBasligi(n)} — ${n.ad}. Basılı QR kâğıdı artık yeni parkurlarda kullanılamaz.${uyari}`)) return;
-  await islem('Nokta silme', () => deleteDoc(doc(db, 'noktalar', id)));
-}
-
-$('nokta-toplu').addEventListener('submit', async (olay) => {
-  olay.preventDefault();
-  const gonder = olay.target.querySelector('[type=submit], button:not([type])');
-  if (gonder && gonder.disabled) return;
-  const adet = Number($('n-adet').value || 0);
-  if (!Number.isInteger(adet) || adet < 0 || adet > 100) {
-    mesaj('islem', 'Hedef sayısı 0–100 arasında bir tam sayı olmalı.');
-    return;
-  }
-  if (gonder) gonder.disabled = true;
-  await islem('Nokta üretme', async () => {
-    // Güncel liste sunucudan: çevrimdışı eski listeyle ikinci bir başlangıç üretilmesin.
-    const mevcut = (await getDocsFromServer(benimkiler('noktalar'))).docs.map((b) => b.data());
-    const jetonlar = new Set(mevcut.map((n) => n.jeton));
-    const yeniler = [];
-    const ekle = (no, ad, tur) => {
-      let jeton;
-      do { jeton = jetonUret(8); } while (jetonlar.has(jeton));
-      jetonlar.add(jeton);
-      yeniler.push({ sahip: auth.currentUser.uid, no, ad, tur, jeton, olustu: serverTimestamp() });
-    };
-    if (!mevcut.some((n) => n.tur === 'basla')) ekle(0, 'Başlangıç', 'basla');
-    if (!mevcut.some((n) => n.tur === 'bitis')) ekle(0, 'Bitiş', 'bitis');
-    numaraUret(adet, mevcut.map((n) => n.no)).sort((a, b) => a - b)
-      .forEach((no) => ekle(no, `Hedef ${no}`, 'hedef'));
-    const parti = writeBatch(db);
-    yeniler.forEach((n) => parti.set(doc(collection(db, 'noktalar')), n));
-    await parti.commit();
-    $('nokta-toplu').reset();
-  });
-  if (gonder) gonder.disabled = false;
-});
-
-/* ---------- baskı ---------- */
-
 /** Sayfada 1: tam sayfa afiş; 4 ya da 8: kesilip kaplanacak kartlar. */
-function baskiyiDoldur(noktalar = durum.noktalar) {
-  const adet = Number($('baski-duzen').value);
+function baskiyiDoldur(noktalar, adet) {
   const kartlar = noktalar.map((n) => {
     const kart = el('article', adet === 1 ? 'baski-sayfa' : 'baski-kart');
     kart.dataset.tur = n.tur;
@@ -1255,11 +1216,15 @@ async function parkurYazdir(kod) {
     mesaj('islem', 'Bu parkurun bazı noktaları silinmiş; QR seti eksiksiz basılamıyor.');
     return;
   }
-  baskiyiDoldur(noktalar);
-  window.print();
+  baskiNoktalari = noktalar;
+  $('baski-secim-metin').textContent = `“${p.ad}”: başlangıç, ${noktalar.length - 2} hedef ve bitiş. Yazdırma penceresinden PDF olarak da kaydedebilirsiniz.`;
+  ac($('baski-secim'));
 }
 
-$('yazdir').addEventListener('click', () => {
-  baskiyiDoldur();
+let baskiNoktalari = [];
+document.querySelectorAll('#baski-secim [data-duzen]').forEach((b) => b.addEventListener('click', () => {
+  baskiyiDoldur(baskiNoktalari, Number(b.dataset.duzen));
+  kapat($('baski-secim'));
   window.print();
-});
+}));
+$('baski-vazgec').addEventListener('click', () => kapat($('baski-secim')));
