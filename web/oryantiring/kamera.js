@@ -1,0 +1,81 @@
+let yukleme
+async function okuyucu() {
+  try {
+    const d = new BarcodeDetector({formats:['qr_code']})
+    if ((await BarcodeDetector.getSupportedFormats()).includes('qr_code'))
+      return async video => (await d.detect(video))[0]?.rawValue
+  } catch {}
+  if (!window.jsQR) {
+    yukleme ??= new Promise((resolve,reject)=>{
+      const s=document.createElement('script')
+      s.src='/oryantiring/kutuphane/jsQR.js'
+      s.onload=resolve
+      s.onerror=()=>{ yukleme=null; reject(Error('desteklenmiyor')) }
+      document.head.append(s)
+    })
+    await yukleme
+  }
+  const c=document.createElement('canvas')
+  const ctx=c.getContext('2d',{willReadFrequently:true})
+  return v=>{
+    const oran=Math.min(1,800/Math.max(v.videoWidth,v.videoHeight))
+    const w=c.width=Math.round(v.videoWidth*oran)
+    const h=c.height=Math.round(v.videoHeight*oran)
+    ctx.drawImage(v,0,0,w,h)
+    return window.jsQR(ctx.getImageData(0,0,w,h).data,w,h)?.data
+  }
+}
+export async function kameraAc(video,geriCagri) {
+  if (!navigator.mediaDevices?.getUserMedia) throw Error('desteklenmiyor')
+  const oku=await okuyucu()
+  let timer,akis,surum=0
+  let son=null,sonGorus=0
+  async function tara(n) {
+    if (n!==surum) return
+    try {
+      const kod=video.readyState>=2 && await oku(video)
+      const t=Date.now()
+      if (n===surum && kod) {
+        // Her görüşte tazelenir: QR kadrajda tutuldukça ikinci kez sayılmaz.
+        // Araya başka QR girerse hemen yeniden okunabilir.
+        const yeni=kod!==son || t-sonGorus>=2500
+        son=kod
+        sonGorus=t
+        if (yeni) geriCagri(kod)
+      }
+    } catch {}
+    if (n===surum) timer=setTimeout(()=>tara(n),125)
+  }
+  const dur=a=>a?.getTracks().forEach(t=>t.stop())
+  function durdur() {
+    surum++
+    clearTimeout(timer)
+    dur(akis)
+    if (video.srcObject===akis) video.srcObject=null
+  }
+  async function ac() {
+    const n=++surum
+    try {
+      const a=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}})
+      if (n!==surum) return dur(a)
+      akis=a
+      video.playsInline=true
+      video.muted=true
+      video.srcObject=a
+      await video.play()
+      tara(n)
+    } catch(e) {
+      if (n!==surum) return
+      durdur()
+      throw Error(({NotAllowedError:'izin-yok',SecurityError:'izin-yok',NotFoundError:'kamera-yok'})[e.name] ?? 'mesgul')
+    }
+  }
+  function gorunur() {
+    if (document.hidden) durdur()
+    else ac().catch(e=>video.dispatchEvent(new CustomEvent('kamerahata',{detail:e.message})))
+  }
+  document.addEventListener('visibilitychange',gorunur)
+  try { if (!document.hidden) await ac() }
+  catch(e) { document.removeEventListener('visibilitychange',gorunur); throw e }
+  return {kapat(){ document.removeEventListener('visibilitychange',gorunur); durdur() }}
+}

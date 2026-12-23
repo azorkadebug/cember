@@ -1,0 +1,42 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet} from '../../web/oryantiring/cekirdek.js'
+const p={basla:'s',bitis:'b',mod:'sirali',hedefler:[{o:'x'},{o:'y'}]}
+const ilk=yeniKosu({kod:'ABCDE',ad:'Ali',tur:'birey'})
+const k=okut(p,ilk,'s',100).kosu
+test('sıra yanlışı, yabancı, tekrar ve değişmezlik',()=>{
+  assert.equal(okut(p,ilk,'x',0).olay,'once-basla')
+  const r=okut(p,k,'y',200)
+  assert.equal(r.olay,'sira-yanlis')
+  assert.equal(r.kosu.yanlis,1)
+  assert.equal(okut(p,k,'z',200).kosu.yanlis,0)
+  const a=okut(p,k,'x',300).kosu
+  assert.equal(okut(p,a,'x',400).olay,'tekrar')
+  assert.deepEqual(k.okutma,[])
+})
+test('serbest mod ve kısa aralar',()=>{
+  const f={...p,mod:'serbest'}
+  const a=okut(f,k,'y',5100).kosu
+  const b=okut(f,a,'x',6000).kosu
+  assert.deepEqual(b.okutma.map(a=>a.i),[1,0])
+  assert.deepEqual(supheli(f,b),[1])
+})
+test('eksik bitiş, kapanmış koşu ve eşit süre',()=>{
+  assert.equal(okut(p,k,'b',300).olay,'bitis-eksik')
+  const b=okut(p,k,'b',300,{eksikleBitir:true}).kosu
+  assert.equal(okut(p,b,'x',400).olay,'kosu-kapali')
+  assert.deepEqual(sirala(p,[k,b,b,{...b,bitis:201}]).map(a=>a.sira),[1,1,3,undefined])
+  assert.equal(sureYaz(3729000),'1:02:09')
+})
+test('alan adı, küçük harf ve özet',async()=>{
+  assert.equal(qrOku('https://evil.org/oryantiring/#q=abcdefgh'),null)
+  assert.equal(qrOku('https://cember.org/oryantiring/#q=abcdefgh').jeton,'ABCDEFGH')
+  assert.equal(qrOku('#p=abcde').kod,'ABCDE')
+  assert.equal((await ozet('ABCDE','ABCDEFGH')).length,24)
+})
+test('CSV formül koruması',()=>{
+  for(const s of '=+-@') {
+    const c=csv(p,[{...k,ad:s+'1',sinif:'  '+s+'2'}])
+    assert.ok(c.startsWith('\uFEFF') && c.includes("'"+s+'1') && c.includes("'  "+s+'2'))
+  }
+})

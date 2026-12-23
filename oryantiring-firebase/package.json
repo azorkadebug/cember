@@ -1,0 +1,13 @@
+{
+  "name": "cember-oryantiring-kural-testleri",
+  "private": true,
+  "type": "module",
+  "description": "Oryantiring Firestore kurallarının emülatör testleri",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-oryantiring \"node --test test/kurallar.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.19.0"
+  }
+}

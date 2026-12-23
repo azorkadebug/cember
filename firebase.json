@@ -93,6 +93,16 @@
         "_comment": "Bir gün, immutable YOK: ikon adlarında hash yok ve logo değişince aynı adla değişiyorlar (3 Eki 2026 yeni logo; önceki 1 yıllık immutable yüzünden eski logo 2027'ye kadar kalabiliyordu, denetim #5 O2). Önbellekte kalmış eskileri atlatmak için manifest.json/index.html'deki ?v=N'yi artır."
       },
       {
+        "source": "/oryantiring/**",
+        "_comment": "QR okutmak için kamera YALNIZ burada açık; genel kural (camera=()) yukarıda, aynı başlıkta sonraki eşleşme kazanır — bu blok ondan SONRA kalmalı.",
+        "headers": [
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(self), microphone=(), geolocation=(), payment=()"
+          }
+        ]
+      },
+      {
         "source": "/cakabey/**",
         "headers": [
           {

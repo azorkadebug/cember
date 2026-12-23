@@ -1,0 +1,50 @@
+import puppeteer from 'puppeteer-core';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {writeFileSync,mkdirSync} from 'node:fs'
+const T='http://127.0.0.1:5055/oryantiring/',C='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const hatalar=[];const bekle=ms=>new Promise(r=>setTimeout(r,ms))
+const izle=(p,ad)=>{p.on('console',m=>['error'].includes(m.type())&&hatalar.push(ad+': '+m.text()));p.on('pageerror',e=>hatalar.push(ad+' PAGEERROR '+e.message))}
+const yazi=(p,id)=>p.$eval('#'+id,e=>e.hidden?'':e.textContent)
+const olsun=(p,id,s)=>p.waitForFunction((i,s)=>{const e=document.getElementById(i);return e&&!e.hidden&&e.textContent.includes(s)},{timeout:12000},id,s)
+const cek=(p,ad,o={})=>p.screenshot({path:'cikti/'+ad+'.png',...o})
+const tas=async(p,ad)=>{const d=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.documentElement.scrollHeight-innerHeight]);console.log('taşma',ad,'yatay',d[0],'dikey',d[1])}
+const t0=Date.now();const acik=[];const L=puppeteer.launch.bind(puppeteer);puppeteer.launch=async o=>{const b=await L(o);acik.push(b);return b}
+const son=async k=>{await Promise.all(acik.map(b=>b.close().catch(()=>{})));process.exit(k)}
+setTimeout(()=>{console.log('SÜRE AŞILDI (60 sn)');son(3)},60000)
+process.on('uncaughtException',e=>{console.log('HATA',e.stack);son(1)});process.on('unhandledRejection',e=>{console.log('HATA',e.stack);son(1)})
+await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-oryantiring/accounts',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer owner'},body:JSON.stringify({localId:'ogretmen1',email:'o@test.org',password:'deneme123'})}).then(async r=>{if(!r.ok)console.log(await r.text())})
+const r0=await fetch(T);console.log('başlık öğrenci:',r0.headers.get('permissions-policy'),'| kök:',(await fetch('http://127.0.0.1:5055/')).headers.get('permissions-policy'))
+assert.match(r0.headers.get('permissions-policy'),/camera=\(self\)/)
+const b=await puppeteer.launch({executablePath:C,headless:true})
+const o=await b.newPage();izle(o,'ogretmen');await o.setViewport({width:1280,height:800});await o.goto(T+'ogretmen/');await o.waitForSelector('#ekran-giris:not([hidden])');await cek(o,'o1-giris')
+await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
+await o.click('[data-sekme=noktalar]');await o.$eval('#n-adet',e=>e.value='4');await o.click('#nokta-toplu button');await o.waitForFunction(()=>document.querySelectorAll('#nokta-liste .nokta-jeton').length===6);await cek(o,'o2-noktalar')
+const j=await o.$$eval('#nokta-liste .nokta-jeton',a=>a.map(e=>e.textContent)); // basla,1..4,bitis
+await o.evaluate(()=>{window.print=()=>{}});await o.click('#yazdir');await o.pdf({path:'cikti/baski.pdf',format:'A4',printBackground:true})
+const parkur=async(ad,mod,n)=>{await o.click('[data-sekme=parkurlar]');await o.click('#parkur-yeni');await o.waitForSelector('#parkur-dialog[open]');await o.type('#p-ad',ad);await o.$eval(`input[name=mod][value=${mod}]`,e=>e.click());const k=await o.$$('#p-noktalar input');for(const x of k.slice(0,n))await x.evaluate(e=>e.click());if(mod==='sirali')await cek(o,'o3-parkur');await o.click('#p-kaydet');await o.waitForFunction(()=>!document.getElementById('parkur-dialog').open);await bekle(500);return o.$$eval('#parkur-liste .parkur-kart',(a,ad)=>a.find(e=>e.textContent.includes(ad)).querySelector('.parkur-kod').textContent,ad)}
+const S=await parkur('Bahçe Turu','sirali',3),F=await parkur('Serbest Av','serbest',3);await cek(o,'o4-parkurlar')
+await o.click('#parkur-liste .parkur-kart button');await bekle(400);await cek(o,'o5-katilma');await o.click('#katilma-kapat')
+// QR videosu: baski svg'lerinden
+const kareler=await o.$$eval('#baski .baski-qr svg',a=>a.map(s=>s.outerHTML));const q=await b.newPage();await q.setViewport({width:640,height:480})
+const dizi=[0,2,1,2,3,5];const liste=[]
+for(const [i,d] of dizi.entries()){await q.setContent(`<body style="margin:0;background:#998;display:grid;place-items:center;height:100vh"><div style="width:300px;transform:rotate(${i*7-15}deg)">${kareler[d]}`);await q.screenshot({path:`cikti/k${i}.png`});liste.push(`file 'k${i}.png'`,'duration 2')}
+liste.push(`file 'k5.png'`);writeFileSync('cikti/liste.txt',liste.join('\n'));execFileSync('ffmpeg',['-y','-loglevel','error','-f','concat','-i','cikti/liste.txt','-r','10','-pix_fmt','yuv420p','cikti/kam.y4m']);await q.close()
+// 1) kameralı öğrenci (jsQR yolu), telefon
+const b2=await puppeteer.launch({executablePath:C,headless:true,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+process.cwd()+'/cikti/kam.y4m']})
+const m=await b2.newPage();izle(m,'kamera');await m.evaluateOnNewDocument(()=>{delete window.BarcodeDetector});await m.setViewport({width:375,height:667,isMobile:true,hasTouch:true,deviceScaleFactor:2})
+await m.goto(T+'#p='+S);await m.waitForSelector('#ekran-katil:not([hidden])');assert.equal(await m.$eval('#kod',e=>e.value),S);await tas(m,'katil 375');await cek(m,'m1-katil')
+await m.type('#ad','Hızlı Tilki');await m.type('#sinif','5-B');await m.$eval('#katil-dugme',e=>e.click());await m.waitForSelector('#ekran-kosu:not([hidden])');await cek(m,'m2-kosu')
+const gor=[];await m.exposeFunction('_b',s=>gor.push(s));await m.evaluate(()=>new MutationObserver(()=>_b(document.getElementById('bildirim').textContent)).observe(document.getElementById('bildirim'),{childList:true}))
+await m.$eval('#kamera-ac',e=>e.click());await olsun(m,'bildirim','Hedef 1');await tas(m,'kosu 375');await cek(m,'m3-kamera');await m.waitForSelector('#ekran-sonuc:not([hidden])',{timeout:25000});await cek(m,'m4-sonuc');console.log('kamera bildirimleri:',gor.join(' | '));console.log(await yazi(m,'sonuc-ozet'))
+// 2) çevrimdışı takım, tablet yatay
+const ctx=await b.createBrowserContext();const t=await ctx.newPage();izle(t,'tablet');await t.setViewport({width:1024,height:768,hasTouch:true});await t.goto(T+'#p='+F);await t.evaluate(()=>navigator.serviceWorker.ready);await bekle(1500)
+await t.$eval('input[value=takim]',e=>e.click());await t.type('#ad','Şimşekler <b>');await t.type('#sinif','4-A');await t.click('#katil-dugme');await t.waitForSelector('#ekran-kosu:not([hidden])')
+const okut=async s=>{await t.type('#elle-kod',s);await t.click('#elle-form button');await bekle(350)}
+await okut(j[1]);assert.match(await yazi(t,'bildirim'),/Önce başlangıcı/);await okut(j[0]);await bekle(1000);await cek(t,'t1-kosu');await tas(t,'kosu 1024')
+await t.setOfflineMode(true);await okut(j[3].toLowerCase());await okut(j[4]);console.log('yabancı:',await yazi(t,'bildirim'),'| bağlantı:',await yazi(t,'baglanti'))
+await t.reload();await t.waitForSelector('#ekran-kosu:not([hidden])');await bekle(800);assert.equal(await yazi(t,'sayac'),'1/3');await okut(j[1]);await okut(j[5]);await t.waitForSelector('#onay[open]');await cek(t,'t2-eksik');await t.click('#onay-evet');await t.waitForSelector('#ekran-sonuc:not([hidden])');console.log('çevrimdışı bitti:',await yazi(t,'baglanti'));await cek(t,'t3-cevrimdisi')
+await t.setOfflineMode(false);await olsun(t,'baglanti','Gönderildi');console.log('internet gelince: Gönderildi')
+// 3) panel
+await o.click('[data-sekme=sonuclar]');for(const [k,ad] of [[S,'Hızlı Tilki'],[F,'Şimşekler <b>']]){await o.select('#sonuc-parkur',k);await o.waitForFunction(a=>document.querySelector('#sonuc-tablo tbody').textContent.includes(a),{timeout:8000},ad);console.log(await o.$eval('#sonuc-tablo tbody',e=>e.innerText.replace(/\s+/g,' ')));await cek(o,'o6-sonuc-'+(k===S?'sirali':'serbest'))}
+await o.click('#sonuc-tablo tbody tr td.ad');await bekle(400);await cek(o,'o7-ayrinti');await o.$eval('#ayrinti',d=>d.close())
+await o.setViewport({width:375,height:667,isMobile:true});await bekle(300);await tas(o,'panel 375');await cek(o,'o8-telefon',{fullPage:true})
+await t.click('#yeni-kosu');for(const [w,h] of [[320,568],[768,1024]]){await t.setViewport({width:w,height:h});await bekle(200);await tas(t,'katil '+w)}
+console.log('KONSOL HATALARI:',hatalar.length?hatalar.join('\n'):'yok');await b.close();await b2.close();console.log('toplam sn',(Date.now()-t0)/1000);process.exit(0)
