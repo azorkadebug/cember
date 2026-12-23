@@ -1285,7 +1285,6 @@ select {
   }
   .p-sira li { gap: 4px; padding: 4px 6px; }
   .p-sira button { min-width: 44px; padding: 4px; }
-  .p-sira .satir-ok { display: none; } /* telefonda sıra tutamaçla değişir */
   .p-sira .sira-no { min-width: 28px; font-size: 13px; }
 }
 
@@ -1660,3 +1659,6 @@ select {
 .p-sira .ad { display: flex; align-items: center; gap: 8px; }
 .p-sira .nokta-adi { flex: 1; min-width: 0; width: 100%; min-height: 44px; padding: 6px 10px; font-size: 16px; }
 .eski-noktalar #p-temizle { width: 100%; margin: 4px 0 10px; }
+.mod-secenek input:disabled + span { opacity: 0.5; cursor: not-allowed; }
+.yer-not { font-size: 0.9rem; color: var(--murekkep-ikincil); }
+@media (max-width: 640px) { .p-sira .nokta-adi { padding: 6px 8px; } .p-sira .nokta-adi::placeholder { font-size: 14px; } }
