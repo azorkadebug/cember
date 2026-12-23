@@ -134,13 +134,14 @@ describe('parkurlar', () => {
   });
 });
 
-describe('parkur hedefleri sabit', () => {
-  it('ad, minAra, açık/kapalı değişir; hedef ve düzen değişmez', async () => {
+describe('parkur düzenleme', () => {
+  it('sahibi ad, hedef ve düzeni değiştirir; sahipliği devredemez', async () => {
     const ref = doc(ogretmen(), 'parkurlar/ABCDE');
     await assertSucceeds(updateDoc(ref, { ad: 'Yeni', minAra: 3 }));
     await assertSucceeds(updateDoc(ref, { acik: false, kapandi: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { hedefler: [{ no: 2, ad: 'Kale', o: 'd'.repeat(24) }] }));
-    for (const ek of [{ mod: 'sirali' }, { basla: 'e'.repeat(24) }, { bitis: 'e'.repeat(24) }]) await assertFails(updateDoc(ref, ek));
+    await assertSucceeds(updateDoc(ref, { mod: 'sirali', hedefler: [{ no: 2, ad: 'Kale', o: 'd'.repeat(24) }] }));
+    await assertFails(updateDoc(ref, { sahip: 'baskasi' }));
+    for (const db of Object.values(yabancilar())) await assertFails(updateDoc(doc(db, 'parkurlar/ABCDE'), { mod: 'serbest' }));
   });
 });
 

@@ -858,6 +858,10 @@ function formHatasi(metin) {
 const ozetler = async (kod) => new Map(await Promise.all(
   durum.noktalar.map(async (n) => [await ozet(kod, n.jeton), n])));
 
+// Sonuçlar hedefi SIRASIYLA saklar: koşu varken sıra ya da nokta değişirse sonuçlar kayar.
+const kosuVar = async (kod) => (await getCountFromServer(
+  query(benimkiler('sonuclar'), where('p', '==', kod)))).data().count > 0;
+
 let formAciliyor = false;
 
 async function parkurFormuAc(kod, kopya) {
@@ -866,7 +870,11 @@ async function parkurFormuAc(kod, kopya) {
   try {
     const p = kod ? parkurBul(kod) : null;
     if (kod && !p) return;
-    const form = { kod: p && !kopya ? kod : null, kilitli: !!p && !kopya, secili: [] };
+    const form = { kod: p && !kopya ? kod : null, kilitli: false, secili: [], fazla: [] };
+    let baglantiYok = false;
+    if (form.kod) {
+      try { form.kilitli = await kosuVar(kod); } catch { form.kilitli = true; baglantiYok = true; }
+    }
     if (p) {
       const harita = await ozetler(kod);
       form.secili = hedefleri(p).map((h) => {
@@ -886,12 +894,14 @@ async function parkurFormuAc(kod, kopya) {
     });
     $('p-minara').value = p && Number.isFinite(p.minAra) ? p.minAra : 5;
     $('p-kaydet').disabled = false;
-    formHatasi(form.kilitli ? 'Yalnız ad ve en kısa ara değiştirilebilir; hedefler koşan çocukların sonucu bozulmasın diye sabittir. Başka hedefler için “Kopyala” kullanın.' : '');
+    formHatasi(!form.kilitli ? ''
+      : baglantiYok ? 'Koşu kaydı olup olmadığı denetlenemedi; noktaları düzenlemek için bağlantıyı denetleyip yeniden açın.'
+        : 'Bu parkurda koşu kaydı var; sonuçlar bozulmasın diye noktalar kilitli. Düzenlemek için önce Sonuçlar bölümünden bu parkurun sonuçlarını silin ya da “Kopyala” ile yenisini açın.');
     $('p-uret').hidden = form.kilitli;
     $('p-ekle').hidden = form.kilitli;
     $('p-eski').open = false;
-    $('p-adet').value = 10;
-    if (!p) rastgeleKur(Number($('p-adet').value));
+    if (!p) form.secili = taslakNoktalar(10);
+    $('p-adet').value = form.secili.length;
     formHedefleriCiz();
     ac($('parkur-dialog'));
   } finally {
@@ -911,24 +921,43 @@ function satirEkle(kap, oge) {
 
 /** Kaydedilince noktaya dönüşecek taslak; kimliği baştan belli, yeniden denemede çoğalmaz. */
 function taslakNoktalar(adet) {
-  const dolu = [...durum.noktalar, ...durum.form.secili].map((n) => n.no);
+  const dolu = [...durum.noktalar, ...durum.form.secili, ...durum.form.fazla].map((n) => n.no);
   return numaraUret(adet, dolu).map((no) => ({
     id: doc(collection(db, 'noktalar')).id, yeni: true, no, ad: `Hedef ${no}`, jeton: jetonUret(8),
   }));
 }
 
-/** Yeni noktaları `adet` kadar baştan üretir; önceden asılmış seçili noktalar kalır. */
-function rastgeleKur(adet) {
+const adetUygun = (n) => Number.isInteger(n) && n >= 1 && n <= EN_COK_HEDEF;
+const ADET_HATASI = `Nokta sayısı 1–${EN_COK_HEDEF} arasında bir tam sayı olmalı.`;
+
+/** Liste yazılan sayıya hemen uyar. Çıkan noktalar saklanır: "12" yazarken "1"de adlar kaybolmaz. */
+function adetUygula() {
   const form = durum.form;
   if (!form || form.kilitli) return;
-  const eski = form.secili.filter((h) => !h.yeni);
-  if (!Number.isInteger(adet) || adet < 1 || adet + eski.length > EN_COK_HEDEF) {
-    formHatasi(`Nokta sayısı 1–${EN_COK_HEDEF - eski.length} arasında bir tam sayı olmalı.`);
+  const adet = Number($('p-adet').value);
+  if (!adetUygun(adet)) {
+    formHatasi($('p-adet').value ? ADET_HATASI : '');
     return;
   }
-  form.secili = eski;
-  form.secili = [...eski, ...taslakNoktalar(adet)];
+  if (adet < form.secili.length) form.fazla.unshift(...form.secili.splice(adet));
+  form.fazla = form.fazla.filter((h) => !form.secili.some((x) => x.id === h.id)
+    && (h.yeni || durum.noktalar.some((n) => n.id === h.id)));
+  form.secili.push(...form.fazla.splice(0, adet - form.secili.length));
+  form.secili.push(...taslakNoktalar(adet - form.secili.length));
   formHatasi('');
+  formHedefleriCiz();
+}
+
+/** Yeni noktalara başka numara verir; yer adları, sıra ve önceden asılmış noktalar kalır. */
+function numaralariYenile() {
+  const form = durum.form;
+  if (!form || form.kilitli) return;
+  const taze = taslakNoktalar(form.secili.filter((h) => h.yeni).length);
+  form.secili = form.secili.map((h) => {
+    if (!h.yeni) return h;
+    const t = taze.shift();
+    return h.ad === `Hedef ${h.no}` ? t : { ...t, ad: h.ad };
+  });
   formHedefleriCiz();
 }
 
@@ -946,10 +975,9 @@ function noktaEkle(sira) {
   if (li) li.scrollIntoView({ block: 'nearest' });
 }
 
-$('p-uret-dugme').addEventListener('click', () => rastgeleKur(Number($('p-adet').value)));
-$('p-adet').addEventListener('keydown', (o) => {
-  if (o.key === 'Enter') { o.preventDefault(); rastgeleKur(Number($('p-adet').value)); }
-});
+$('p-uret-dugme').addEventListener('click', numaralariYenile);
+$('p-adet').addEventListener('input', adetUygula);
+$('p-adet').addEventListener('keydown', (o) => { if (o.key === 'Enter') o.preventDefault(); });
 $('p-ekle').addEventListener('click', () => durum.form && noktaEkle(durum.form.secili.length));
 
 function formHedefleriCiz() {
@@ -996,6 +1024,7 @@ function siraCiz() {
     if (b) b.focus();
   };
   $('p-sayi').textContent = String(form.secili.length);
+  if (Number($('p-adet').value) !== form.secili.length) $('p-adet').value = form.secili.length;
   $('p-sira').replaceChildren(...form.secili.map((h, i) => {
     const li = el('li');
     const varsayilan = `Hedef ${h.no}`;
@@ -1106,6 +1135,7 @@ async function parkurKaydet() {
   const secilenMod = document.querySelector('#parkur-form input[name=mod]:checked');
   if (!secilenMod) throw new Error('Sıralı ya da serbest modunu seçin.');
   if (!form.secili.length) throw new Error('En az bir nokta ekleyin.');
+  if (Number($('p-adet').value) !== form.secili.length) throw new Error(ADET_HATASI);
   if (form.secili.length > EN_COK_HEDEF) throw new Error(`En çok ${EN_COK_HEDEF} hedef olabilir.`);
   const uid = auth.currentUser.uid;
   // Güncel liste sunucudan: eski listeyle ikinci bir başlangıç ya da aynı numara üretilmesin.
@@ -1132,6 +1162,20 @@ async function parkurKaydet() {
   });
   if (secilenler.some((n) => !n)) throw new Error('Listede QR’ı silinmiş hedef var; ✕ ile çıkarın.');
   const ortak = { ad, mod: secilenMod.value, minAra };
+  const noktalariYaz = (t) => {
+    yeniNoktalar.forEach(({ id, ...n }) => t.set(doc(db, 'noktalar', id), { sahip: uid, ...n, olustu: serverTimestamp() }));
+    adlar.forEach(({ id, ad: yeniAd }) => t.update(doc(db, 'noktalar', id), { ad: yeniAd }));
+  };
+
+  if (form.kod) {
+    const alanlar = { ...ortak, ...await ozetliAlanlar(form.kod, basla, bitis, secilenler) };
+    if (await kosuVar(form.kod)) throw new Error('Siz düzenlerken bu parkurda koşu başladı; noktalar artık değiştirilemez. “Kopyala” ile yeni parkur açın.');
+    const toplu = writeBatch(db);
+    toplu.update(doc(db, 'parkurlar', form.kod), alanlar);
+    noktalariYaz(toplu);
+    await toplu.commit();
+    return;
+  }
 
   for (let deneme = 0; deneme < 5; deneme += 1) {
     const kod = jetonUret(5);
@@ -1148,8 +1192,7 @@ async function parkurKaydet() {
     const yazildi = await runTransaction(db, async (t) => {
       if ((await t.get(ref)).exists()) return false;
       t.set(ref, veri);
-      yeniNoktalar.forEach(({ id, ...n }) => t.set(doc(db, 'noktalar', id), { sahip: uid, ...n, olustu: serverTimestamp() }));
-      adlar.forEach(({ id, ad: yeniAd }) => t.update(doc(db, 'noktalar', id), { ad: yeniAd }));
+      noktalariYaz(t);
       return true;
     });
     if (yazildi) return;
