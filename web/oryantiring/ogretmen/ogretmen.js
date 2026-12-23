@@ -899,6 +899,7 @@ async function parkurFormuAc(kod, kopya) {
         : 'Bu parkurda koşu kaydı var; sonuçlar bozulmasın diye noktalar kilitli. Düzenlemek için önce Sonuçlar bölümünden bu parkurun sonuçlarını silin ya da “Kopyala” ile yenisini açın.');
     $('p-uret').hidden = form.kilitli;
     $('p-ekle').hidden = form.kilitli;
+    $('p-yer-not').hidden = form.kilitli;
     $('p-eski').open = false;
     if (!p) form.secili = taslakNoktalar(10);
     $('p-adet').value = form.secili.length;
@@ -1017,11 +1018,11 @@ function siraCiz() {
   const form = durum.form;
   const tasi = (i, yon) => {
     const j = i + yon;
+    if (j < 0 || j >= form.secili.length) return;
     [form.secili[i], form.secili[j]] = [form.secili[j], form.secili[i]];
     siraCiz();
     const yeni = $('p-sira').children[j];
-    const b = yeni && [...yeni.querySelectorAll('button')].find((x) => !x.disabled);
-    if (b) b.focus();
+    if (yeni) yeni.querySelector('.tutamac').focus();
   };
   $('p-sayi').textContent = String(form.secili.length);
   if (Number($('p-adet').value) !== form.secili.length) $('p-adet').value = form.secili.length;
@@ -1038,22 +1039,23 @@ function siraCiz() {
     const girdi = el('input', 'nokta-adi');
     girdi.type = 'text';
     girdi.maxLength = 40;
-    girdi.placeholder = 'Yeri';
+    girdi.placeholder = 'ör. Kantin';
     girdi.value = h.ad === varsayilan ? '' : h.ad;
     girdi.setAttribute('aria-label', `${h.no} numaralı noktanın yeri`);
     girdi.addEventListener('input', () => { h.ad = girdi.value.trim() || varsayilan; });
     girdi.addEventListener('keydown', (o) => { if (o.key === 'Enter') { o.preventDefault(); girdi.blur(); } });
     metin.append(girdi);
     const tutamac = el('span', 'tutamac', '⠿');
-    tutamac.setAttribute('aria-hidden', 'true');
+    tutamac.tabIndex = 0;
+    tutamac.setAttribute('role', 'button');
+    tutamac.setAttribute('aria-label', `${h.no}: sırasını değiştir (sürükle ya da yukarı/aşağı ok tuşu)`);
+    tutamac.addEventListener('keydown', (o) => {
+      if (o.key !== 'ArrowUp' && o.key !== 'ArrowDown') return;
+      o.preventDefault();
+      tasi(i, o.key === 'ArrowUp' ? -1 : 1);
+    });
     tutamac.addEventListener('pointerdown', (o) => surukle(o, li, h));
     li.prepend(tutamac);
-    const yukari = dugme('↑', () => tasi(i, -1), 'satir-ok');
-    yukari.setAttribute('aria-label', `${h.no}: yukarı taşı`);
-    yukari.disabled = i === 0;
-    const asagi = dugme('↓', () => tasi(i, 1), 'satir-ok');
-    asagi.setAttribute('aria-label', `${h.no}: aşağı taşı`);
-    asagi.disabled = i === form.secili.length - 1;
     const ekle = dugme('+', () => noktaEkle(i + 1), 'satir-ekle');
     ekle.setAttribute('aria-label', `${h.no} altına yeni nokta ekle`);
     const cikar = dugme('✕', () => {
@@ -1061,7 +1063,7 @@ function siraCiz() {
       formHedefleriCiz();
     }, 'satir-sil');
     cikar.setAttribute('aria-label', `${h.no}: listeden çıkar`);
-    li.append(yukari, asagi, ekle, cikar);
+    li.append(ekle, cikar);
     return li;
   }));
 }
