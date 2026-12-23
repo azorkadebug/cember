@@ -24,7 +24,7 @@ import {
   where,
 } from 'firebase/firestore';
 
-const OGRETMEN = 'OGRETMEN_UID_YER_TUTUCU';
+const OGRETMEN = 'W6aLqx2wBxXLcSetevzdzE2pAQx1'; // firestore.rules → ogretmenUid()
 const ID = '0123456789abcdef0123';
 const YOL = `sonuclar/${ID}`;
 const GUN = 24 * 60 * 60 * 1000;

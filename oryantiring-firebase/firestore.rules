@@ -9,7 +9,7 @@ service cloud.firestore {
     // (Firebase konsolu → Authentication → Users). Yer tutucu kaldıkça
     // hiçbir hesap öğretmen sayılmaz.
     function ogretmenUid() {
-      return 'OGRETMEN_UID_YER_TUTUCU';
+      return 'W6aLqx2wBxXLcSetevzdzE2pAQx1';
     }
 
     function ogretmen() {

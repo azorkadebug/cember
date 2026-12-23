@@ -1,7 +1,8 @@
 {
   "firestore": {
     "rules": "firestore.rules",
-    "location": "eur3"
+    "location": "eur3",
+    "database": "(default)"
   },
   "emulators": {
     "firestore": {
@@ -16,5 +17,10 @@
       "enabled": false
     },
     "singleProjectMode": true
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true
+    }
   }
 }

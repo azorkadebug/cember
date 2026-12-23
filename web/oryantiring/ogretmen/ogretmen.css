@@ -1576,13 +1576,10 @@ select {
     background: #FFFFFF;
     color: #000000;
     display: grid;
-    grid-template-columns: 44mm 1fr;
-    grid-template-rows: 44mm auto 1fr auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: 30mm auto 1fr auto;
     grid-template-areas:
-      "isaret no"
-      "ad     ad"
-      "qr     qr"
-      "jeton  jeton";
+      "no" "ad" "qr" "jeton";
     align-items: center;
     justify-items: center;
     gap: 5mm 8mm;
@@ -1595,31 +1592,6 @@ select {
   .baski-sayfa:last-child {
     break-after: auto;
     page-break-after: auto;
-  }
-
-  /* Köşegen turuncu-beyaz oryantiring hedef bayrağı (siyah-beyaz yazıcıda
-     da beyaz / gri kontrastı ve kalın siyah köşegen çizgisiyle ayrışır) */
-  .baski-sayfa .isaret {
-    grid-area: isaret;
-    width: 44mm;
-    height: 44mm;
-    border: 1.8mm solid #000000;
-    border-radius: 3mm;
-    background: linear-gradient(
-      135deg,
-      #FFFFFF 0% 48.2%,
-      #000000 48.2% 51.8%,
-      #FF5A1F 51.8% 100%
-    );
-    overflow: hidden;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  .baski-sayfa .isaret svg {
-    display: block;
-    width: 100%;
-    height: 100%;
   }
 
   /* Dev hedef numarası / BAŞLA / BİTİŞ */
@@ -1655,15 +1627,13 @@ select {
     display: none;
   }
 
-  /* En az 11 cm QR + her yönde 10 mm saf beyaz sessiz alan */
+  /* QR, oryantiring bayrağının ortasında; sessiz alan (4 modül) SVG'nin içinde */
   .baski-sayfa .baski-qr {
     grid-area: qr;
-    width: 136mm;
-    height: 136mm;
-    padding: 0; /* sessiz alan (4 modül) SVG'nin içinde */
-    background: #FFFFFF;
-    border: 0.8mm solid #000000;
-    border-radius: 3mm;
+    width: 152mm;
+    height: 152mm;
+    box-sizing: border-box;
+    border: 1mm solid #000000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1671,8 +1641,8 @@ select {
 
   .baski-sayfa .baski-qr svg {
     display: block;
-    width: 134mm;
-    height: 134mm;
+    width: 126mm;
+    height: 126mm;
     shape-rendering: crispEdges;
   }
 
@@ -1702,4 +1672,94 @@ select {
     font-weight: 800;
     letter-spacing: 0.14em;
   }
+
+  /* 4'lü ve 8'li kartlar: kesikli çizgiden kesilir, kaplanır */
+  .baski-yaprak {
+    width: 190mm;
+    height: 276mm;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 95mm 95mm;
+    break-inside: avoid;
+    break-after: page;
+    page-break-after: always;
+  }
+  .baski-yaprak:last-child { break-after: auto; page-break-after: auto; }
+  .yaprak-4 { grid-template-rows: repeat(2, 138mm); }
+  .yaprak-8 { grid-template-rows: repeat(4, 69mm); }
+
+  .baski-kart {
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 4mm;
+    border: 0.3mm dashed #777777;
+    background: #FFFFFF;
+    color: #000000;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    text-align: center;
+  }
+  .baski-kart .baski-no {
+    grid-area: no;
+    font-family: var(--font-baslik);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .baski-kart .baski-ad {
+    grid-area: ad;
+    max-width: 100%;
+    font-family: var(--font-govde);
+    font-weight: 800;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .baski-kart .baski-qr { grid-area: qr; box-sizing: border-box; border: 0.6mm solid #000000; }
+  .baski-qr {
+    background: linear-gradient(135deg, #FFFFFF 0% 49.6%, #000000 49.6% 50.4%, #FF5A1F 50.4% 100%);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .baski-kart .baski-qr svg { display: block; width: 100%; height: 100%; }
+  .baski-kart .baski-jeton {
+    grid-area: jeton;
+    font-family: var(--font-kod);
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .yaprak-4 .baski-kart {
+    grid-template-columns: 1fr;
+    grid-template-rows: 17mm 12mm 87mm 8mm;
+    grid-template-areas: "no" "ad" "qr" "jeton";
+    align-content: space-between;
+  }
+  .yaprak-4 .baski-no { font-size: 40pt; }
+  .yaprak-4 .baski-ad { font-size: 13pt; }
+  .yaprak-4 .baski-qr { width: 87mm; height: 87mm; padding: 8mm; }
+  .yaprak-4 .baski-jeton { font-size: 16pt; letter-spacing: 0.2em; }
+
+  .yaprak-8 .baski-kart {
+    padding: 3mm;
+    grid-template-columns: 62mm 1fr;
+    grid-template-rows: 22mm 1fr 10mm;
+    grid-template-areas: "qr no" "qr ad" "qr jeton";
+  }
+  .yaprak-8 .baski-no { font-size: 20pt; }
+  .yaprak-8 [data-tur="hedef"] .baski-no { font-size: 40pt; }
+  .yaprak-8 .baski-ad { font-size: 9.5pt; }
+  .yaprak-8 .baski-qr { width: 62mm; height: 62mm; padding: 5mm; }
+  .yaprak-8 .baski-jeton { font-size: 11pt; letter-spacing: 0; }
+}
+
+.baski-secim { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.baski-secim label { font-weight: 800; }
+.baski-secim select {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 2px solid #1F2430;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #1F2430;
+  font: 700 1rem var(--font-govde);
 }

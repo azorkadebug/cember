@@ -922,18 +922,29 @@ $('nokta-toplu').addEventListener('submit', async (olay) => {
 
 /* ---------- baskı ---------- */
 
+/** Sayfada 1: tam sayfa afiş; 4 ya da 8: kesilip kaplanacak kartlar. */
 function baskiyiDoldur() {
-  $('baski').replaceChildren(...durum.noktalar.map((n) => {
-    const sayfa = el('article', 'baski-sayfa');
-    sayfa.dataset.tur = n.tur;
+  const adet = Number($('baski-duzen').value);
+  const kartlar = durum.noktalar.map((n) => {
+    const kart = el('article', adet === 1 ? 'baski-sayfa' : 'baski-kart');
+    kart.dataset.tur = n.tur;
     const kare = el('div', 'baski-qr');
     kare.append(qrSvg(`${ADRES}#q=${n.jeton}`, `${noktaBasligi(n)} noktasının QR kodu`));
-    const isaret = el('div', 'isaret');
-    isaret.setAttribute('aria-hidden', 'true');
-    sayfa.append(isaret, el('div', 'baski-no', noktaBasligi(n)), el('div', 'baski-ad', n.ad),
+    kart.append(el('div', 'baski-no', noktaBasligi(n)), el('div', 'baski-ad', n.ad),
       kare, el('div', 'baski-jeton', n.jeton));
-    return sayfa;
-  }));
+    return kart;
+  });
+  if (adet === 1) {
+    $('baski').replaceChildren(...kartlar);
+    return;
+  }
+  const yapraklar = [];
+  for (let i = 0; i < kartlar.length; i += adet) {
+    const yaprak = el('div', `baski-yaprak yaprak-${adet}`);
+    yaprak.append(...kartlar.slice(i, i + adet));
+    yapraklar.push(yaprak);
+  }
+  $('baski').replaceChildren(...yapraklar);
 }
 
 $('yazdir').addEventListener('click', () => {

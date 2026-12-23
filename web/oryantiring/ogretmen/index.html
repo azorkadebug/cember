@@ -144,7 +144,15 @@
             <h2>QR Noktaları</h2>
             <p class="bolum-alt">Okula bir kez asılan kalıcı hedef kartları. Her parkurda yeniden kullanılır.</p>
           </div>
-          <button id="yazdir" type="button" class="dugme dugme-turuncu">A4 Kartları Yazdır</button>
+          <div class="baski-secim">
+            <label for="baski-duzen">Sayfada</label>
+            <select id="baski-duzen">
+              <option value="4" selected>4 QR</option>
+              <option value="8">8 QR (küçük)</option>
+              <option value="1">1 QR (büyük)</option>
+            </select>
+            <button id="yazdir" type="button" class="dugme dugme-turuncu">QR’ları Yazdır / PDF</button>
+          </div>
         </div>
 
         <form id="nokta-toplu" class="nokta-toplu">
