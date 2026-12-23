@@ -37,12 +37,14 @@ async function gonder({id,p,sahip,ad,tur,sinif,basla,okutma,yanlis,bitis,durum})
   if (r.ok) return 'gonderildi'
   if ([400,403].includes(r.status)) {
     const kontrol = await istek(url)
+    // Kural reddi kalıcıdır: aynısı sunucuda yoksa sonsuza dek denenmez, kullanıcıya söylenir.
     if (kontrol.status === 404) return 'reddedildi'
     if (kontrol.ok) {
       const s = ac({mapValue:await kontrol.json()})
       if (s.durum===durum && s.bitis===bitis && s.yanlis===yanlis &&
           s.okutma.length===okutma.length && okutma.every(({i,t},j)=>s.okutma[j].i===i && s.okutma[j].t===t))
         return 'gonderildi'
+      return 'reddedildi'
     }
   }
   throw Error()
@@ -75,6 +77,9 @@ export function esitleyici(hata,degisti=()=>{}) {
       }
       return yaz('kosu',k)
     })
+  }
+  function reddedileniSil(id) {
+    return kilit(()=>yaz('kuyruk',kuyruk().filter(k=>!(k.id===id && k.reddedildi))))
   }
   let calisiyor=false
   async function dene(zorla=false) {
@@ -112,5 +117,5 @@ export function esitleyici(hata,degisti=()=>{}) {
     setInterval(()=>dene(),15000)
     dene()
   }
-  return {oku,yaz,kaydet,kuyruk,dene,baslat}
+  return {oku,yaz,kaydet,kuyruk,reddedileniSil,dene,baslat}
 }

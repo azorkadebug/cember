@@ -1350,3 +1350,6 @@ input::placeholder {
     transform: none;
   }
 }
+
+/* <dialog> bilmeyen eski Safari: kapalıyken görünmesin */
+.diyalog:not([open]) { display: none; }

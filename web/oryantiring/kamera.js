@@ -1,12 +1,12 @@
 let yukleme
-async function okuyucu() {
-  try {
+async function okuyucu(yedek=false) {
+  if (!yedek) try {
     const d = new BarcodeDetector({formats:['qr_code']})
     if ((await BarcodeDetector.getSupportedFormats()).includes('qr_code'))
       return async video => (await d.detect(video))[0]?.rawValue
   } catch {}
   if (!window.jsQR) {
-    yukleme ??= new Promise((resolve,reject)=>{
+    if (!yukleme) yukleme=new Promise((resolve,reject)=>{
       const s=document.createElement('script')
       s.src='/oryantiring/kutuphane/jsQR.js'
       s.onload=resolve
@@ -27,13 +27,14 @@ async function okuyucu() {
 }
 export async function kameraAc(video,geriCagri) {
   if (!navigator.mediaDevices?.getUserMedia) throw Error('desteklenmiyor')
-  const oku=await okuyucu()
+  let oku=await okuyucu(),hata=0
   let timer,akis,surum=0
   let son=null,sonGorus=0
   async function tara(n) {
     if (n!==surum) return
     try {
       const kod=video.readyState>=2 && await oku(video)
+      hata=0
       const t=Date.now()
       if (n===surum && kod) {
         // Her görüşte tazelenir: QR kadrajda tutuldukça ikinci kez sayılmaz.
@@ -43,7 +44,11 @@ export async function kameraAc(video,geriCagri) {
         sonGorus=t
         if (yeni) geriCagri(kod)
       }
-    } catch {}
+    } catch {
+      // Cihazın kendi okuyucusu art arda bozulursa jsQR'a geçilir.
+      if (++hata===5) try { oku=await okuyucu(true) }
+      catch(e) { video.dispatchEvent(new CustomEvent('kamerahata',{detail:e.message})) }
+    }
     if (n===surum) timer=setTimeout(()=>tara(n),125)
   }
   const dur=a=>a?.getTracks().forEach(t=>t.stop())

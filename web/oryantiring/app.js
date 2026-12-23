@@ -1,4 +1,4 @@
-import {qrOku,ozet,yeniKosu,okut,siradaki,araSureler,sureYaz} from './cekirdek.js'
+import {qrOku,ozet,yeniKosu,okut,siradaki,araSureler,sureYaz,saatKur} from './cekirdek.js'
 import {esitleyici,parkurAl} from './esitle.js'
 import {kameraAc} from './kamera.js'
 
@@ -19,6 +19,13 @@ const depo=esitleyici(()=>{
   yaz('baglanti','Cihaz kaydı başarısız. Depolama alanını kontrol et.')
 },yenile)
 const etkin=()=>k?.durum==='kosuyor'
+let saatim=saatKur(Date.now,()=>performance.now(),Number(depo.oku('saat')) || 0)
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) saatim.gizlen() })
+function simdi() {
+  const once=saatim.duzelt(),t=saatim.simdi()
+  if (saatim.duzelt()!==once) depo.yaz('saat',saatim.duzelt())
+  return t
+}
 function bildir(s,tip='uyari') {
   el('bildirim').dataset.tip=tip
   yaz('bildirim',s)
@@ -41,7 +48,7 @@ async function uyanik() {
 document.addEventListener('visibilitychange',uyanik)
 function sesAc() {
   try {
-    ses ??= new (window.AudioContext || window.webkitAudioContext)()
+    if (!ses) ses=new (window.AudioContext || window.webkitAudioContext)()
     if (ses.state==='suspended') ses.resume().catch(()=>{})
   } catch {}
 }
@@ -84,7 +91,7 @@ el('kamera-ac').addEventListener('click',async()=>{
   finally { el('kamera-ac').disabled=false }
 })
 function saat() {
-  if (etkin()) yaz('sure',sureYaz(k.basla==null ? 0 : Date.now()-k.basla))
+  if (etkin()) yaz('sure',sureYaz(k.basla==null ? 0 : simdi()-k.basla))
 }
 setInterval(saat,250)
 function yenile() {
@@ -103,10 +110,11 @@ function yenile() {
   k=kayit?.id && Array.isArray(kayit.okutma) && Array.isArray(parkur?.hedefler) ? kayit : null
   p=parkur
   const q=depo.kuyruk()
-  const durum=q.some(a=>a.reddedildi) ? 'reddedildi' : !navigator.onLine ? 'cevrimdisi' :
-    q.length ? 'bekliyor' : 'gonderildi'
+  const red=k ? q.some(a=>a.reddedildi && a.id===k.id) : q.some(a=>a.reddedildi)
+  const durum=red ? 'reddedildi' : !navigator.onLine ? 'cevrimdisi' :
+    q.some(a=>!a.reddedildi) ? 'bekliyor' : 'gonderildi'
   el('baglanti').dataset.durum=durum
-  if (!hata) yaz('baglanti',({reddedildi:'Gönderilemeyen kayıt var',cevrimdisi:'Çevrimdışı',
+  if (!hata) yaz('baglanti',({reddedildi:'Gönderilemedi · dokun',cevrimdisi:'Çevrimdışı',
     bekliyor:'Gönderim bekliyor',gonderildi:k?.gonderildi ? 'Gönderildi' : 'Bağlı'})[durum])
   el('ekran-katil').hidden=!!k
   el('ekran-kosu').hidden=!etkin()
@@ -170,11 +178,22 @@ el('birak').addEventListener('click',()=>{
   sor('Koşuyu bırak','Koşuyu bırakmak istiyor musun?',()=>kaydet(eski.basla==null ? null :
     {...eski,durum:'birakti',surum:eski.surum+1,gonderildi:false},eski))
 })
-el('yeni-kosu').addEventListener('click',()=>kaydet(null,k))
+el('yeni-kosu').addEventListener('click',async()=>{
+  if (!await kaydet(null,k)) return
+  // Ortak tablet: sıradaki çocuk öncekinin adıyla koşmasın.
+  depo.yaz('kimlik',null)
+  kimlikDoldur(null)
+})
+el('baglanti').addEventListener('click',()=>{
+  const r=depo.kuyruk().find(a=>a.reddedildi && (!k || a.id===k.id))
+  if (r) sor('Sonuç gönderilemedi',r.ad+(r.sinif ? ' · '+r.sinif : '')+' koşusu sunucuya alınmadı; parkur kapanmış ya da silinmiş olabilir. '+
+    r.okutma.length+' hedef, süre '+(r.bitis==null ? '—' : sureYaz(r.bitis))+'. Önce öğretmenine göster. Bu cihazdan silinsin mi?',
+    async()=>{ await depo.reddedileniSil(r.id); yenile() })
+})
 let zincir=Promise.resolve()
-function tara(metin) {
+function tara(metin,elle=false) {
   if (!etkin() || el('onay').hasAttribute('open')) return
-  const id=k.id,t=Date.now()
+  const id=k.id,t=simdi()
   zincir=zincir.then(async()=>{
     if (!etkin() || k.id!==id || el('onay').hasAttribute('open')) return
     const qr=qrOku(metin)
@@ -182,7 +201,7 @@ function tara(metin) {
     const o=await ozet(k.kod,qr.jeton)
     if (!etkin() || k.id!==id) return
     const eski=k
-    const r=okut(p,k,o,t)
+    const r=okut(p,k,o,t,{elle})
     if (r.olay==='bitis-eksik') {
       const son=okut(p,k,o,t,{eksikleBitir:true}).kosu
       return sor('Eksik hedef',r.eksik+' hedef kaldı. Yine de bitirilsin mi?',async()=>{
@@ -201,19 +220,21 @@ function tara(metin) {
 }
 el('elle-form').onsubmit=e=>{
   e.preventDefault()
-  tara(el('elle-kod').value)
+  tara(el('elle-kod').value,true)
   el('elle-kod').value=''
 }
-const kimlik=depo.oku('kimlik')
-el('ad').value=kimlik?.ad ?? ''
-el('sinif').value=kimlik?.sinif ?? ''
 const tur=()=>document.querySelector('input[name=tur]:checked')?.value ?? 'birey'
 const etiket=()=>yaz('ad-etiket',tur()==='takim' ? 'Takım adı' : 'Takma ad')
-for (const r of document.querySelectorAll('input[name=tur]')) {
-  r.checked=r.value===(kimlik?.tur ?? 'birey')
-  r.onchange=etiket
+function kimlikDoldur(kimlik) {
+  el('ad').value=kimlik?.ad ?? ''
+  el('sinif').value=kimlik?.sinif ?? ''
+  for (const r of document.querySelectorAll('input[name=tur]')) {
+    r.checked=r.value===(kimlik?.tur ?? 'birey')
+    r.onchange=etiket
+  }
+  etiket()
 }
-etiket()
+kimlikDoldur(depo.oku('kimlik'))
 el('katil-form').onsubmit=async e=>{
   e.preventDefault()
   const kod=qrOku('#p='+el('kod').value.trim())?.kod
@@ -230,6 +251,8 @@ el('katil-form').onsubmit=async e=>{
       return yaz('katil-hata','Parkur kapalı veya bulunamadı. Kodu ve bağlantını kontrol et.')
     if (!depo.yaz('parkur.'+kod,parkur)) return
     depo.yaz('kimlik',bilgi)
+    saatim=saatKur(Date.now,()=>performance.now())
+    depo.yaz('saat',0)
     await kaydet(yeniKosu({kod,sahip:parkur.sahip,...bilgi}),null)
   } catch { yaz('katil-hata','Katılım başarısız. Tekrar dene.') }
   finally { el('katil-dugme').disabled=false }
@@ -252,4 +275,31 @@ yenile()
 baglanti()
 addEventListener('hashchange',baglanti)
 depo.baslat()
-navigator.serviceWorker?.register('/oryantiring/sw.js',{scope:'/oryantiring/'}).catch(()=>{})
+// Yeni sürüm koşunun ya da form doldurmanın ortasında devreye girmez.
+const sw=navigator.serviceWorker
+if (sw) {
+  const eskiVar=!!sw.controller
+  const bos=()=>!k && !el('ad').value
+  const gec=w=>{ if (eskiVar && w && bos()) w.postMessage('gec') }
+  // Olay dinleyicisinden önce de devreye girmiş olabilir: sayfa kendi sürümünü denetler.
+  async function surumDenetle() {
+    const html=await (await fetch('/oryantiring/')).text()
+    const yeni=(html.match(/name="surum" content="(\w+)"/) || [])[1]
+    if (!yeni || yeni===document.querySelector('meta[name=surum]').content || !bos()) return
+    if (sessionStorage.getItem('ory.surum')===yeni) return
+    sessionStorage.setItem('ory.surum',yeni)
+    if (el('kod').value) history.replaceState(null,'','#p='+el('kod').value)
+    location.reload()
+  }
+  if (eskiVar) {
+    sw.addEventListener('controllerchange',()=>surumDenetle().catch(()=>{}))
+    surumDenetle().catch(()=>{})
+  }
+  sw.register('/oryantiring/sw.js',{scope:'/oryantiring/',updateViaCache:'none'}).then(r=>{
+    // Sayfa açıldığında yeni sürüm bekliyor, kuruluyor ya da henüz bulunmamış olabilir.
+    const izle=w=>w?.addEventListener('statechange',()=>{ if (w.state==='installed') gec(w) })
+    gec(r.waiting)
+    izle(r.installing)
+    r.addEventListener('updatefound',()=>izle(r.installing))
+  }).catch(()=>{})
+}
