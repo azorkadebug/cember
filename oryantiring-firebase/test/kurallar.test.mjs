@@ -134,6 +134,32 @@ describe('parkurlar', () => {
   });
 });
 
+describe('profil', () => {
+  const profil = { ad: 'Ayşe', okul: 'Okul', siniflar: ['5A'], adet: 7, mod: 'sirali', minAra: 5 };
+  it('öğretmen yalnız kendi profilini yazar, okur, siler', async () => {
+    const ref = doc(giris('ogretmen2', 'google.com'), 'profiller/ogretmen2');
+    await assertSucceeds(setDoc(ref, profil));
+    await assertSucceeds(getDoc(ref));
+    await assertFails(getDoc(doc(ogretmen(), 'profiller/ogretmen2')));
+    await assertFails(getDocs(collection(ogretmen(), 'profiller')));
+    await assertFails(setDoc(doc(ogretmen(), 'profiller/ogretmen2'), profil));
+    await assertFails(getDoc(doc(anonim(), 'profiller/ogretmen2')));
+    await assertFails(setDoc(doc(giris('baskasi', 'password'), 'profiller/baskasi'), profil));
+    await assertSucceeds(deleteDoc(ref));
+  });
+  it('parkurun okul ve sınıf alanları denetlenir', async () => {
+    const ref = doc(ogretmen(), 'parkurlar/PRFLA');
+    const p = { sahip: OGRETMEN, ad: 'P', hedefler: [], acik: true };
+    await assertSucceeds(setDoc(ref, p));
+    await assertSucceeds(updateDoc(ref, { okul: 'Okul', siniflar: Array(30).fill('12345678901Ş') }));
+    for (const ek of [{ okul: 'x'.repeat(61) }, { okul: {} }, { siniflar: ['x'.repeat(13)] }, { siniflar: 'x' }]) await assertFails(updateDoc(ref, ek));
+  });
+  it('bozuk profil yazılmaz', async () => {
+    const ref = doc(ogretmen(), `profiller/${OGRETMEN}`);
+    for (const ek of [{ ad: 'x'.repeat(61) }, { okul: 5 }, { siniflar: Array(31).fill('5A') }, { siniflar: ['x'.repeat(13)] }, { siniflar: [''] }, { siniflar: [{ a: 1 }] }, { adet: 0 }, { adet: 41 }, { mod: 'x' }, { minAra: -1 }, { fazla: 1 }]) await assertFails(setDoc(ref, { ...profil, ...ek }));
+  });
+});
+
 describe('parkur düzenleme', () => {
   it('sahibi ad, hedef ve düzeni değiştirir; sahipliği devredemez', async () => {
     const ref = doc(ogretmen(), 'parkurlar/ABCDE');

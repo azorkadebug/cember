@@ -1357,3 +1357,11 @@ input::placeholder {
   .baglanti { padding: 4px 8px; }
 }
 @media (max-width: 350px) { .marka-yazi { font-size: 13px; } }
+.kod-bilgi { overflow-wrap: anywhere; font-size: 15px; font-weight: 600; text-align: center; color: var(--turkuaz-koyu); }
+select { width: 100%; min-height: 48px; padding: 10px 14px; border: var(--kenar); border-radius: var(--yaricap-kucuk); background: var(--yuzey); color: var(--murekkep); font: 600 17px/1.3 var(--font-govde); }
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 42px;
+  background: var(--yuzey) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312302A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") right 14px center / 20px no-repeat;
+}

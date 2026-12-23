@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Oryantiring">
   <meta name="description" content="Okul bahçesinde QR kodlu oryantiring koşusu — Çember">
-  <meta name="surum" content="cd1bd005a8e1">
+  <meta name="surum" content="b394288e75ab">
   <title>Oryantiring · Çember</title>
   <link rel="icon" type="image/svg+xml" href="/oryantiring/simge.svg">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -54,6 +54,7 @@
               spellcheck="false"
               enterkeyhint="next"
               placeholder="5 karakterli kod">
+            <p id="kod-bilgi" class="kod-bilgi" role="status" hidden></p>
           </div>
 
           <fieldset class="tur-secim">
@@ -85,7 +86,7 @@
           </div>
 
           <div class="alan">
-            <label for="sinif">Sınıf <span class="istege-bagli">(isteğe bağlı)</span></label>
+            <label id="sinif-etiket" for="sinif">Sınıf <span id="istege-bagli" class="istege-bagli">(isteğe bağlı)</span></label>
             <input
               id="sinif"
               name="sinif"
@@ -94,6 +95,7 @@
               autocomplete="off"
               enterkeyhint="go"
               placeholder="Örn. 5-B">
+            <select id="sinif-sec" hidden></select>
           </div>
 
           <p id="katil-hata" class="hata-kutu" role="alert" aria-live="assertive"></p>

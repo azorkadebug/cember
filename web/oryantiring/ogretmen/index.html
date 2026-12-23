@@ -43,7 +43,7 @@
 
       <p class="giris-veya" aria-hidden="true">ya da</p>
       <button id="google-giris" type="button" class="dugme dugme-google"><img src="/oryantiring/ogretmen/google.svg" alt="" width="22" height="22">Google ile giriş yap</button>
-      <p class="giris-not">Öğretmenler Google ile girer, ilk girişte hesap kendiliğinden açılır. E-posta adresin, giriş zamanların, günlük açılış sayın ve parkur/koşu sayıların kaydedilir; bunları panel yöneticisi görür. Öğrenci sonuçlarını yalnız sen görürsün.</p>
+      <p class="giris-not">Öğretmenler Google ile girer, ilk girişte hesap kendiliğinden açılır. E-posta adresin, giriş zamanların, günlük açılış sayın ve parkur/koşu sayıların kaydedilir; bunları panel yöneticisi görür. Öğrenci sonuçlarını yalnız sen görürsün. Profiline yazdığın ad, okul, sınıflar ve ayarlar da kaydedilir; adını yalnız sen görürsün, okul adı ve sınıf listesi parkur kodunu bilen herkese görünür. Hesabını Profil bölümünden silebilirsin.</p>
     </div>
   </section>
 
@@ -61,10 +61,8 @@
           <button type="button" role="tab" class="sekme-dugme" data-sekme="sonuclar" aria-selected="true">Sonuçlar</button>
           <button type="button" role="tab" class="sekme-dugme" data-sekme="parkurlar" aria-selected="false">Parkurlar</button>
           <button type="button" role="tab" class="sekme-dugme" data-sekme="kullanim" aria-selected="false" hidden>Kullanım</button>
+          <button type="button" role="tab" class="sekme-dugme" data-sekme="profil" aria-selected="false">Profil</button>
         </nav>
-
-        <button id="google-bagla" type="button" class="dugme dugme-cikis" hidden></button>
-        <button id="cikis" type="button" class="dugme dugme-cikis">Çıkış</button>
       </div>
     </header>
 
@@ -169,9 +167,33 @@
         </table>
       </section>
 
-      <footer class="panel-alt">
-        <button id="hesap-sil" type="button" class="dugme dugme-tehlike-cizgi" hidden>Hesabımı sil</button>
-      </footer>
+      <!-- ====== SEKME 4: PROFİL ====== -->
+      <section id="sekme-profil" class="sekme profil" role="tabpanel" aria-label="Profil" hidden>
+        <div class="profil-bas">
+          <span id="pf-harf" class="profil-harf" aria-hidden="true"></span>
+          <div>
+            <h2 id="pf-ad"></h2>
+            <p id="pf-okul" class="bolum-alt"></p>
+          </div>
+        </div>
+        <div class="profil-sayilar">
+          <div class="profil-sayi"><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M15.500 6H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H8.500"/></svg><strong id="pf-parkur">–</strong><span>Parkur</span></div>
+          <div class="profil-sayi"><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M10 2.500h4"/></svg><strong id="pf-kosu">–</strong><span>Koşu</span></div>
+          <div class="profil-sayi"><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.500 3.500L17 12H6"/></svg><strong id="pf-biten">–</strong><span>Bitiren</span></div>
+        </div>
+        <ul class="menu">
+          <li><button id="pf-hesap" type="button" class="menu-satir"><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 20.5c0-4 3.6-6 8-6s8 2 8 6z"/></svg><span class="menu-ad">Adım ve okulum</span><span class="menu-ok" aria-hidden="true">›</span></button></li>
+          <li><button id="pf-sinif" type="button" class="menu-satir"><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V17c0 1 2.3 2.5 5 2.5s5-1.500 5-2.500v-5.500"/><path d="M21 9v6"/></svg><span class="menu-ad">Sınıflarım</span><span id="pf-sinif-ozet" class="menu-deger"></span><span class="menu-ok" aria-hidden="true">›</span></button></li>
+          <li><button id="pf-ayar" type="button" class="menu-satir"><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg><span class="menu-ad">Parkur ayarlarım</span><span id="pf-ayar-ozet" class="menu-deger"></span><span class="menu-ok" aria-hidden="true">›</span></button></li>
+          <li><button id="google-bagla" type="button" class="menu-satir" hidden><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17"/></svg><span class="menu-ad"><span id="google-bagla-yazi"></span></span><span class="menu-ok" aria-hidden="true">›</span></button></li>
+        </ul>
+        <button id="pf-tavsiye" type="button" class="tavsiye"><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><circle cx="18" cy="18.500" r="2.500"/><path d="M8.200 10.800l7.500-4.200M8.200 13.200l7.500 4.200"/></svg><span><strong>Arkadaşına tavsiye et</strong><span>Başka bir öğretmen de kendi parkurunu kursun</span></span></button>
+        <ul class="menu">
+          <li><button id="cikis" type="button" class="menu-satir"><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M7 6.500a8 8 0 1 0 10 0"/></svg><span class="menu-ad">Çıkış yap</span></button></li>
+          <li><button id="hesap-sil" type="button" class="menu-satir menu-tehlike" hidden><svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/></svg><span class="menu-ad">Hesabımı sil</span></button></li>
+        </ul>
+        <p id="pf-eposta" class="profil-eposta"></p>
+      </section>
     </main>
   </section>
 
@@ -213,7 +235,7 @@
 
         <div class="alan">
           <label for="p-minara">En kısa ara süre (sn)</label>
-          <input id="p-minara" name="minAra" type="number" min="0" max="300" value="5" inputmode="numeric">
+          <input id="p-minara" name="minAra" type="number" min="0" max="3600" value="5" inputmode="numeric">
         </div>
       </div>
 
@@ -268,6 +290,7 @@
         <span class="bayrak bayrak-buyuk" aria-hidden="true"></span>
         <div>
           <h2>Parkura Katıl</h2>
+          <p id="katilma-okul"></p>
           <p>QR kodu okut ya da kodu gir</p>
         </div>
       </div>
@@ -288,6 +311,48 @@
     </div>
     <div class="diyalog-eylem">
       <button id="baski-vazgec" type="button" class="dugme dugme-ikincil">Vazgeç</button>
+    </div>
+  </dialog>
+
+  <!-- ============ PROFİL DİYALOĞU ============ -->
+  <dialog id="profil-dialog" class="diyalog" aria-labelledby="pd-baslik">
+    <h2 id="pd-baslik" class="diyalog-baslik" tabindex="-1"></h2>
+    <form id="profil-form" class="parkur-form" novalidate>
+      <div data-bolum="hesap" class="parkur-form">
+        <div class="alan"><label for="pd-ad">Adın</label><input id="pd-ad" type="text" maxlength="60" autocomplete="name" placeholder="ör. Ayşe Öğretmen"></div>
+        <div class="alan"><label for="pd-okul">Okulun</label><input id="pd-okul" type="text" maxlength="60" autocomplete="organization" placeholder="ör. Atatürk Ortaokulu"></div>
+        <p class="yer-not">Okul adı öğrencinin katılma ekranında ve QR kartlarında görünür. Adını yalnız sen görürsün; boş bırakırsan Google adın yazar.</p>
+      </div>
+      <div data-bolum="sinif" class="parkur-form">
+        <p class="yer-not">Öğrenci katılırken sınıfını bu listeden seçer, listede yoksa bunu işaretler. Liste boşsa sınıfını kendisi yazar.</p>
+        <ul id="pd-siniflar" class="sinif-liste"></ul>
+        <div class="alan"><label for="pd-sinif">Sınıf ekle</label>
+          <div class="sinif-ekle"><input id="pd-sinif" type="text" maxlength="200" autocomplete="off" placeholder="ör. 5A, 5B, 6C"><button id="pd-sinif-ekle" type="button" class="dugme dugme-ikincil">Ekle</button></div></div>
+      </div>
+      <div data-bolum="ayar" class="parkur-form">
+        <p class="yer-not">“Yeni Parkur” dediğinde form bu değerlerle açılır.</p>
+        <div class="alan"><label for="pd-adet">Nokta sayısı</label><input id="pd-adet" type="number" min="1" max="40" inputmode="numeric"></div>
+        <div class="alan"><label for="pd-mod">Koşu düzeni</label><select id="pd-mod"><option value="sirali">Sıralı (listedeki sırayla)</option><option value="serbest">Serbest (istediğin sıra)</option></select></div>
+        <div class="alan"><label for="pd-minara">En kısa ara süre (sn)</label><input id="pd-minara" type="number" min="0" max="3600" inputmode="numeric"></div>
+      </div>
+      <p id="pd-hata" class="hata-kutu" role="alert" hidden></p>
+      <div class="diyalog-eylem">
+        <button id="pd-vazgec" type="button" class="dugme dugme-ikincil">Vazgeç</button>
+        <button id="pd-kaydet" type="submit" class="dugme dugme-ana">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ TAVSİYE DİYALOĞU ============ -->
+  <dialog id="tavsiye-dialog" class="diyalog" aria-labelledby="tavsiye-baslik">
+    <h2 id="tavsiye-baslik" class="diyalog-baslik">Arkadaşına tavsiye et</h2>
+    <p class="diyalog-metin">Yanındaysa QR’ı okutsun, değilse bağlantıyı gönder.</p>
+    <div id="tavsiye-qr" class="tavsiye-qr"></div>
+    <div class="tavsiye-eylem">
+      <button id="tavsiye-paylas" type="button" class="dugme dugme-ana" hidden>Paylaş</button>
+      <a id="tavsiye-wa" class="dugme dugme-ana" target="_blank" rel="noopener noreferrer">WhatsApp ile gönder</a>
+      <button id="tavsiye-kopya" type="button" class="dugme dugme-ikincil">Metni kopyala</button>
+      <button id="tavsiye-kapat" type="button" class="dugme dugme-ikincil">Kapat</button>
     </div>
   </dialog>
 

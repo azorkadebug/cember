@@ -1,4 +1,4 @@
-import {qrOku,ozet,yeniKosu,okut,siradaki,araSureler,sureYaz,saatKur} from './cekirdek.js'
+import {sinifOzu,sinifListesi,qrOku,ozet,yeniKosu,okut,siradaki,araSureler,sureYaz,saatKur} from './cekirdek.js'
 import {esitleyici,parkurAl} from './esitle.js'
 import {kameraAc} from './kamera.js'
 
@@ -248,6 +248,8 @@ const etiket=()=>yaz('ad-etiket',tur()==='takim' ? 'Takım adı' : 'Takma ad')
 function kimlikDoldur(kimlik) {
   el('ad').value=kimlik?.ad ?? ''
   el('sinif').value=kimlik?.sinif ?? ''
+  el('sinif-sec').value=kimlik?.sinif ?? ''
+  if (el('sinif-sec').selectedIndex<0) el('sinif-sec').selectedIndex=0
   for (const r of document.querySelectorAll('input[name=tur]')) {
     r.checked=r.value===(kimlik?.tur ?? 'birey')
     r.onchange=etiket
@@ -255,6 +257,45 @@ function kimlikDoldur(kimlik) {
   etiket()
 }
 kimlikDoldur(depo.oku('kimlik'))
+// Öğretmen sınıf listesi girdiyse öğrenci yazmaz, seçer.
+let bakilan='',siniflar=[]
+const LISTEDE_YOK='-'
+const listeden=s=>s ? siniflar.find(x=>sinifOzu(x)===sinifOzu(s)) || '' : ''
+function parkurGoster(x) {
+  const sec=el('sinif-sec')
+  if (!sec.hidden && sec.value && sec.value!==LISTEDE_YOK) el('sinif').value=sec.value
+  const yok=!sec.hidden && sec.value===LISTEDE_YOK
+  siniflar=sinifListesi(x?.siniflar)
+  const var_=!!siniflar.length
+  yaz('kod-bilgi',!x ? '' : !x.acik ? 'Bu parkur kapalı.' :
+    [x.ad,x.okul].filter(s=>s && typeof s==='string').map(s=>s.slice(0,80)).join(' · '))
+  sec.replaceChildren(...['',...siniflar,LISTEDE_YOK].map(s=>{
+    const o=oge('option','',s==='' ? 'Sınıfını seç' : s===LISTEDE_YOK ? 'Sınıfım listede yok' : s)
+    o.value=s
+    return o
+  }))
+  sec.value=listeden(el('sinif').value.trim()) || (var_ && yok ? LISTEDE_YOK : '')
+  sec.hidden=!var_
+  el('sinif').hidden=var_
+  el('istege-bagli').hidden=var_
+  el('sinif-etiket').htmlFor=var_ ? 'sinif-sec' : 'sinif'
+}
+async function kodBak() {
+  const kod=qrOku('#p='+el('kod').value.trim())?.kod || ''
+  if (kod===bakilan) return
+  bakilan=kod
+  parkurGoster(null) // yanıt gelene dek önceki parkurun bilgisi kalmasın
+  let x=null,ulasilamadi=false
+  if (kod) {
+    try { x=await parkurAl(kod) }
+    catch { x=depo.oku('parkur.'+kod); ulasilamadi=true }
+  }
+  if (kod!==bakilan) return
+  parkurGoster(x)
+  if (ulasilamadi) bakilan=''
+}
+addEventListener('online',kodBak)
+el('kod').addEventListener('input',kodBak)
 el('katil-form').onsubmit=async e=>{
   e.preventDefault()
   const kod=qrOku('#p='+el('kod').value.trim())?.kod
@@ -269,6 +310,13 @@ el('katil-form').onsubmit=async e=>{
     catch { parkur=depo.oku('parkur.'+kod) }
     if (!parkur?.acik || !Array.isArray(parkur.hedefler))
       return yaz('katil-hata','Parkur kapalı veya bulunamadı. Kodu ve bağlantını kontrol et.')
+    // Liste her zaman katılınan parkurdan kurulur; başka parkurun sınıfı geçmez.
+    parkurGoster(parkur)
+    if (siniflar.length) {
+      bilgi.sinif=el('sinif-sec').value
+      if (!bilgi.sinif) return yaz('katil-hata','Sınıfını listeden seç.')
+      if (bilgi.sinif===LISTEDE_YOK) bilgi.sinif=''
+    }
     if (!depo.yaz('parkur.'+kod,parkur)) return
     depo.yaz('kimlik',bilgi)
     saatim=saatKur(Date.now,()=>performance.now())
@@ -282,7 +330,7 @@ function baglanti() {
   if (!/^#[qp]=/i.test(hash)) return
   const qr=qrOku(hash)
   yenile()
-  if (qr?.tur==='parkur') el('kod').value=qr.kod
+  if (qr?.tur==='parkur') { el('kod').value=qr.kod; kodBak() }
   else if (etkin()) tara(hash)
   else if (k) {
     onceKatil=true
