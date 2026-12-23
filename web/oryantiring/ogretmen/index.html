@@ -84,6 +84,7 @@
           </div>
 
           <div class="arac-eylemler">
+            <button id="canli-ac" type="button" class="dugme dugme-ana">Canlı Ekran</button>
             <button id="csv-indir" type="button" class="dugme dugme-ikincil">CSV İndir</button>
             <button id="sonuclari-sil" type="button" class="dugme dugme-tehlike-cizgi">Sonuçları Sil</button>
           </div>
@@ -313,6 +314,21 @@
       <button id="baski-vazgec" type="button" class="dugme dugme-ikincil">Vazgeç</button>
     </div>
   </dialog>
+
+  <!-- ============ CANLI EKRAN (tablet / projeksiyon) ============ -->
+  <section id="canli" class="canli" hidden aria-label="Canlı ekran">
+    <header class="canli-ust">
+      <span class="bayrak bayrak-buyuk" aria-hidden="true"></span>
+      <div class="canli-baslik"><h2 id="canli-ad"></h2><p id="canli-alt"></p></div>
+      <p id="canli-bag" class="canli-bag" role="status"></p>
+      <button id="canli-cik" type="button" class="canli-cik" aria-label="Canlı ekrandan çık: basılı tut">Çıkmak için basılı tut</button>
+    </header>
+    <div class="canli-govde">
+      <section class="canli-bolum" id="canli-kosan"><h3>Koşan <b></b></h3><ul></ul><p class="canli-fazla" hidden></p></section>
+      <section class="canli-bolum" id="canli-biten"><h3>Bitiren <b></b></h3><ul></ul><p class="canli-fazla" hidden></p></section>
+    </div>
+    <p id="canli-bos" class="canli-bos" hidden></p>
+  </section>
 
   <!-- ============ PROFİL DİYALOĞU ============ -->
   <dialog id="profil-dialog" class="diyalog" aria-labelledby="pd-baslik">

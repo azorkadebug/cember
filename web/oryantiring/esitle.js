@@ -86,9 +86,11 @@ export function esitleyici(hata,degisti=()=>{}) {
   function reddedileniSil(id) {
     return kilit(()=>yaz('kuyruk',kuyruk().filter(k=>!(k.id===id && k.reddedildi))))
   }
-  let calisiyor=false
+  let calisiyor=false,yeniden=false
   async function dene(zorla=false) {
-    if (calisiyor || navigator.onLine===false) return
+    // Gönderim sürerken gelen okutma sıradaki 15 saniyelik turu beklemez.
+    if (calisiyor) { yeniden=yeniden || {}; yeniden.zorla=yeniden.zorla || zorla; return }
+    if (navigator.onLine===false) return
     calisiyor=true
     try {
       for (const k of kuyruk()) {
@@ -113,7 +115,11 @@ export function esitleyici(hata,degisti=()=>{}) {
           yaz('kuyruk',q)
         })
       }
-    } finally { calisiyor=false; degisti() }
+    } finally {
+      calisiyor=false
+      degisti()
+      if (yeniden) { const {zorla:z}=yeniden; yeniden=false; dene(z) }
+    }
   }
   function baslat() {
     addEventListener('online',()=>dene(true))

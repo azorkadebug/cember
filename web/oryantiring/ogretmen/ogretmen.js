@@ -14,7 +14,7 @@ import {
   serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { FIREBASE, YONETICI } from '/oryantiring/ayar.js';
-import { jetonUret, numaraUret, ozet, sirala, sinifListesi, sinifOzu, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
+import { jetonUret, numaraUret, ozet, saatKaymasi, sirala, sinifListesi, sinifOzu, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
 import { qrcode } from '/oryantiring/kutuphane/qrcode.mjs';
 
 const ADRES = 'https://cember.org/oryantiring/';
@@ -223,6 +223,7 @@ $('giris-form').addEventListener('submit', async (olay) => {
 });
 
 $('cikis').addEventListener('click', () => {
+  canliKapat();
   signOut(auth).catch((hata) => mesaj('islem', 'Çıkış yapılamadı. ' + hataMetni(hata)));
 });
 
@@ -290,6 +291,7 @@ onAuthStateChanged(auth, (gelen) => {
   $('ekran-panel').hidden = !kullanici;
   if (kullanici) {
     sekmeAc('sonuclar');
+    saatiOlc();
     baslat();
     profilDinle(kullanici);
     girisKaydet(kullanici);
@@ -308,6 +310,8 @@ function durdur() {
   durum.sinif = null;
   durum.form = null;
   durum.profil = { ...VARSAYILAN };
+  canliKapat(false);
+  kaymalar.clear();
   durum.profilHazir = false;
   profilCiz();
   ['pf-ad', 'pf-harf', 'pf-okul', 'pf-eposta'].forEach((id) => { $(id).textContent = ''; });
@@ -350,6 +354,7 @@ function baslat() {
     parkurlariCiz();
     parkurSecimiCiz();
     profilCiz();
+    canliGeriAc();
   }));
 }
 
@@ -728,8 +733,21 @@ function gorunenSonuclar(parkur) {
     .filter((s) => durum.sinif === null || s.sinif === durum.sinif);
 }
 
+/* Süre, telefonun ve bu cihazın saat hatasından arındırılır. */
+let sunucuFarki = 0;           // sunucu saati - bu cihazın saati
+const kaymalar = new Map();    // koşu kimliği -> telefonun saat kayması
+async function saatiOlc() {
+  try {
+    const once = Date.now();
+    const y = await fetch(`/oryantiring/simge.svg?saat=${once}`, { method: 'HEAD', cache: 'no-store' });
+    const fark = Date.parse(y.headers.get('date')) + 500 - (once + Date.now()) / 2;
+    if (Number.isFinite(fark)) sunucuFarki = Math.abs(fark) > 1500 ? fark : 0;
+  } catch { /* çevrimdışı: son ölçüm kalır */ }
+}
+const kosuSuresi = (s) => Math.max(0, Date.now() + sunucuFarki - s.basla - (kaymalar.get(s.id) || 0));
+
 function gecenSure(s) {
-  if (s.durum === 'kosuyor') return sureYaz(Math.max(0, Date.now() - s.basla));
+  if (s.durum === 'kosuyor') return sureYaz(kosuSuresi(s));
   if (s.bitis !== null) return sureYaz(s.bitis);
   return '—';
 }
@@ -766,6 +784,11 @@ function parkurSec(kod) {
   durum.sonucDinleyici = dinle('d-sonuc', query(benimkiler('sonuclar'), where('p', '==', kod)),
     'Sonuçlar', (belgeler) => {
       durum.sonuclar = belgeler.map((b) => ({ ...b.data(), id: b.id }));
+      durum.sonuclar.forEach((h) => {
+        const s = temizle(h, parkurBul(kod));
+        const k = saatKaymasi(s, h.z && h.z.toMillis ? h.z.toMillis() : NaN);
+        if (k < (kaymalar.get(h.id) || 0)) kaymalar.set(h.id, k);
+      });
       sonuclariCiz();
     });
 }
@@ -817,6 +840,7 @@ function sonuclariCiz() {
   $('sonuc-bos').textContent = !parkur ? 'Henüz parkur yok.'
     : durum.sinif === null ? 'Bu parkurda henüz sonuç yok.' : 'Bu sınıfta sonuç yok.';
   $('sonuc-bos').hidden = sirali.length > 0;
+  $('canli-ac').disabled = !parkur;
   $('csv-indir').disabled = !liste.length;
   $('sonuclari-sil').disabled = !durum.sonuclar.length;
 
@@ -858,11 +882,185 @@ function sonuclariCiz() {
     if (satir) satir.focus({ preventScroll: true });
   }
   if ($('ayrinti').open) ayrintiCiz();
+  canliCiz();
 }
 
 setInterval(() => {
   sureHucreleri.forEach(({ hucre, sonuc }) => { hucre.textContent = gecenSure(sonuc); });
 }, 1000);
+
+/* ---------- canlı ekran ---------- */
+
+const CANLI_ANAHTAR = 'ory.canli';
+const CANLI_SINIR = 3 * 3600000; // telefonu kapanmış eski koşu ekranda kalmasın
+let canliAcik = false;
+let uyanikKilidi = null;
+const canliSatirlari = new Map(); // id -> {li, sure, sonuc, sayi}
+
+async function uyanikTut() {
+  if (!canliAcik || document.hidden || uyanikKilidi || !navigator.wakeLock) return;
+  try {
+    const kilit = await navigator.wakeLock.request('screen');
+    if (!canliAcik) { kilit.release(); return; }
+    uyanikKilidi = kilit;
+    kilit.addEventListener('release', () => { if (uyanikKilidi === kilit) uyanikKilidi = null; });
+  } catch { /* pil tasarrufu: sonraki dokunuşta yeniden denenir */ }
+}
+function tamEkran() {
+  const e = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  const iste = e.requestFullscreen || e.webkitRequestFullscreen;
+  if (iste) Promise.resolve(iste.call(e)).catch(() => {});
+}
+
+function canliAc(dokunusla) {
+  if (!parkurBul(durum.seciliKod)) return;
+  canliAcik = true;
+  $('canli').hidden = false;
+  $('ekran-panel').hidden = true;
+  try { localStorage.setItem(CANLI_ANAHTAR, JSON.stringify({ kod: durum.seciliKod, sinif: durum.sinif })); } catch { /* özel pencere */ }
+  if (dokunusla) tamEkran();
+  uyanikTut();
+  saatiOlc();
+  canliCiz();
+}
+
+function canliKapat(unut = true) {
+  if (unut) { try { localStorage.removeItem(CANLI_ANAHTAR); } catch { /* özel pencere */ } }
+  if (!canliAcik) return;
+  canliAcik = false;
+  $('canli').hidden = true;
+  $('ekran-panel').hidden = !auth.currentUser;
+  canliSatirlari.clear();
+  document.querySelectorAll('#canli ul').forEach((u) => u.replaceChildren());
+  if (uyanikKilidi) uyanikKilidi.release().catch(() => {});
+  uyanikKilidi = null;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+}
+
+/** Tablet yenilenir ya da kapanıp açılırsa canlı ekran kaldığı yerden döner. */
+function canliGeriAc() {
+  let kayit = null;
+  try { kayit = JSON.parse(localStorage.getItem(CANLI_ANAHTAR)); } catch { /* bozuk kayıt */ }
+  if (canliAcik || !kayit || !parkurBul(kayit.kod)) return;
+  if (durum.seciliKod !== kayit.kod) { $('sonuc-parkur').value = kayit.kod; parkurSec(kayit.kod); }
+  durum.sinif = typeof kayit.sinif === 'string' ? kayit.sinif : null;
+  sonuclariCiz();
+  canliAc(false);
+}
+
+function canliSatir(s, toplam) {
+  let satir = canliSatirlari.get(s.id);
+  if (!satir) {
+    const li = el('li', 'canli-satir');
+    satir = { li, sira: el('span', 'c-sira'), ad: el('span', 'c-ad'), sinif: el('span', 'c-sinif'), cubuk: el('span', 'c-cubuk'), sayac: el('span', 'c-sayac'), sure: el('span', 'c-sure'), sayi: null };
+    satir.cubuk.append(el('i'));
+    li.append(satir.sira, satir.ad, satir.sinif, satir.sure, satir.cubuk, satir.sayac);
+    li.addEventListener('animationend', () => li.classList.remove('yeni'));
+    canliSatirlari.set(s.id, satir);
+  }
+  const sayi = `${s.durum}${s.okutma.length}`;
+  if (satir.sayi !== null && satir.sayi !== sayi) satir.li.classList.add('yeni');
+  satir.sayi = sayi;
+  satir.sonuc = s;
+  satir.li.dataset.durum = s.durum;
+  satir.sira.textContent = s.durum === 'bitti' ? String(s.sira) : '';
+  satir.ad.textContent = s.ad;
+  satir.sinif.textContent = durum.sinif === null ? s.sinif : '';
+  satir.cubuk.firstChild.style.width = `${toplam ? (100 * s.okutma.length) / toplam : 0}%`;
+  satir.sayac.textContent = s.durum === 'bitti' && s.okutma.length >= toplam ? '' : `${s.okutma.length}/${toplam}`;
+  satir.sure.textContent = gecenSure(s);
+  return satir.li;
+}
+
+/** Herkes sığana dek yazıyı küçültür; yine sığmayan "+N kişi daha" olur. */
+function canliSigdir() {
+  const govde = $('canli');
+  const bolumler = [...document.querySelectorAll('.canli-bolum')].filter((b) => !b.hidden);
+  bolumler.forEach((b) => {
+    [...b.querySelector('ul').children].forEach((li) => { li.hidden = false; });
+    b.querySelector('.canli-fazla').hidden = true;
+  });
+  const tasan = () => bolumler.filter((b) => { const u = b.querySelector('ul'); return u.scrollHeight > u.clientHeight + 1; });
+  // Önce ilerleme çubuklu rahat satır, kalabalıkta tek satırlık sıkı düzen.
+  for (const [siki, enBuyuk, enKucuk] of [[false, 15, 8], [true, 11, 6]]) {
+    govde.classList.toggle('siki', siki);
+    for (let olcek = enBuyuk; olcek >= enKucuk; olcek -= 1) {
+      govde.style.setProperty('--olcek', olcek / 10);
+      if (!tasan().length) return;
+    }
+  }
+  tasan().forEach((b) => {
+    const u = b.querySelector('ul');
+    const not = b.querySelector('.canli-fazla');
+    not.hidden = false;
+    let gizli = 0;
+    for (let i = u.children.length - 1; i > 0 && u.scrollHeight > u.clientHeight + 1; i -= 1) {
+      u.children[i].hidden = true;
+      gizli += 1;
+      not.textContent = `+${gizli} kişi daha`;
+    }
+  });
+}
+
+function canliCiz() {
+  if (!canliAcik) return;
+  const parkur = parkurBul(durum.seciliKod);
+  if (!parkur) { canliKapat(); return; }
+  const bugun = gunYaz(new Date(Date.now() + sunucuFarki));
+  const liste = sirala(parkur, gorunenSonuclar(parkur)
+    .filter((s) => gunYaz(new Date(s.basla + (kaymalar.get(s.id) || 0))) === bugun));
+  const toplam = hedefleri(parkur).length;
+  const kosan = liste.filter((s) => s.durum === 'kosuyor' && kosuSuresi(s) < CANLI_SINIR);
+  const biten = liste.filter((s) => s.durum === 'bitti');
+  const birakan = liste.filter((s) => s.durum === 'birakti').length;
+  $('canli-ad').textContent = parkur.ad;
+  $('canli-alt').textContent = [durum.sinif || 'Tüm sınıflar', `Kod ${parkur.kod}`, birakan ? `${birakan} bırakan` : ''].filter(Boolean).join(' · ');
+  [['canli-kosan', kosan], ['canli-biten', biten]].forEach(([id, l]) => {
+    const b = $(id);
+    b.hidden = !l.length;
+    b.querySelector('h3 b').textContent = l.length;
+    b.querySelector('ul').replaceChildren(...l.map((s) => canliSatir(s, toplam)));
+  });
+  const gorunen = new Set([...kosan, ...biten].map((s) => s.id));
+  [...canliSatirlari.keys()].forEach((id) => { if (!gorunen.has(id)) canliSatirlari.delete(id); });
+  $('canli-bos').hidden = gorunen.size > 0;
+  $('canli-bos').textContent = 'Koşucu bekleniyor. İlk BAŞLA okutulunca burada görünecek.';
+  canliBag();
+  canliSigdir();
+}
+
+function canliBag() {
+  const kopuk = !navigator.onLine || mesajlar.has('d-sonuc');
+  $('canli-bag').textContent = kopuk ? 'Bağlantı bekleniyor' : 'Canlı';
+  $('canli-bag').dataset.kopuk = String(kopuk);
+}
+
+setInterval(() => {
+  if (!canliAcik) return;
+  canliSatirlari.forEach(({ sure, sonuc }) => {
+    const yeni = gecenSure(sonuc);
+    if (sure.textContent !== yeni) sure.textContent = yeni;
+  });
+  canliBag();
+}, 200);
+setInterval(() => { if (canliAcik) { saatiOlc(); canliCiz(); } }, 60000);
+['online', 'offline'].forEach((o) => window.addEventListener(o, () => { if (canliAcik) canliBag(); }));
+window.addEventListener('resize', () => { if (canliAcik) canliSigdir(); });
+document.addEventListener('visibilitychange', () => { if (canliAcik && !document.hidden) { uyanikTut(); saatiOlc(); } });
+$('canli-ac').addEventListener('click', () => canliAc(true));
+$('canli').addEventListener('click', (o) => { if (!$('canli-cik').contains(o.target)) { tamEkran(); uyanikTut(); } });
+// Tablet ortada durur: tek dokunuş panele döndürmez, basılı tutmak gerekir.
+{
+  const cik = $('canli-cik');
+  let sayac = null;
+  const birak = () => { clearTimeout(sayac); sayac = null; cik.classList.remove('basili'); };
+  cik.addEventListener('pointerdown', () => { birak(); cik.classList.add('basili'); sayac = setTimeout(() => { birak(); canliKapat(); }, 1500); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((o) => cik.addEventListener(o, birak));
+  cik.addEventListener('contextmenu', (o) => o.preventDefault());
+  cik.addEventListener('click', (o) => { if (o.detail === 0) canliKapat(); }); // klavye
+}
 
 function ayrintiAc(id) {
   durum.ayrintiId = id;

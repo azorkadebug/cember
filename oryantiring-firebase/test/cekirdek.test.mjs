@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet,saatKur,numaraUret,sinifOzu,sinifListesi} from '../../web/oryantiring/cekirdek.js'
+import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet,saatKur,numaraUret,sinifOzu,sinifListesi,saatKaymasi} from '../../web/oryantiring/cekirdek.js'
 const p={basla:'s',bitis:'b',mod:'sirali',hedefler:[{o:'x'},{o:'y'}]}
 const ilk=yeniKosu({kod:'ABCDE',ad:'Ali',tur:'birey'})
 const k=okut(p,ilk,'s',100).kosu
@@ -75,4 +75,11 @@ test('sınıf adları: yazım farkı aynı, 10-1 ile 101 ayrı; bozuk liste süz
   assert.notEqual(sinifOzu('5S'),sinifOzu('5Ş'))
   assert.deepEqual(sinifListesi([5,null,{},'','5A','x'.repeat(13)]),['5A'])
   assert.deepEqual(sinifListesi('5A'),[])
+})
+
+test('ileri telefon saati düzeltilir, gecikmeli gönderim saat hatası sayılmaz',()=>{
+  const r={basla:1000000,bitis:null,okutma:[{i:0,t:20000}]}
+  assert.equal(saatKaymasi(r,1020500-300000),-299500)
+  assert.equal(saatKaymasi(r,1020500+90000),0)
+  assert.equal(saatKaymasi(r,NaN),0)
 })

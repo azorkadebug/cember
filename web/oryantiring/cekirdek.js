@@ -92,6 +92,13 @@ export function saatKur(tarih,sayac,duzelt=0) {
     }
   }
 }
+// Telefonun saati ileriyse sunucunun "geldi" anı, telefonun "okuttum" anından önce görünür.
+// Aradaki fark (<=0) başlangıca eklenir; gecikmeli gönderim (>0) saat hatası sayılmaz.
+export function saatKaymasi(k,sunucuMs) {
+  if (!Number.isFinite(sunucuMs)) return 0
+  const son = Math.max(0,k.bitis ?? 0,...k.okutma.map(o => o.t))
+  return Math.min(0,sunucuMs-k.basla-son)
+}
 export function sureYaz(ms) {
   const s = Math.floor(Math.max(0,ms)/1000)
   const iki = n => String(n).padStart(2,'0')
