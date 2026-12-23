@@ -13,8 +13,8 @@ export function qrOku(metin) {
   const parkur = s.match(/^#P=([A-HJ-NP-Z2-9]{5})$/)
   return parkur ? {tur:'parkur', kod:parkur[1]} : null
 }
-export function yeniKosu({kod,ad,tur,sinif=''}) {
-  return {id:hex(rastgele(10)), kod, p:kod, ad,tur,sinif, basla:null,
+export function yeniKosu({kod,sahip,ad,tur,sinif=''}) {
+  return {id:hex(rastgele(10)), kod, p:kod, sahip, ad,tur,sinif, basla:null,
     okutma:[], yanlis:0, bitis:null, durum:'kosuyor', gonderildi:false, surum:0}
 }
 export function siradaki(p,k) {

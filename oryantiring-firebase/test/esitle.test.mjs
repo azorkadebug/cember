@@ -9,7 +9,7 @@ beforeEach(()=>{
   Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}})
   hata=0
   a=esitleyici(()=>hata++)
-  k={...yeniKosu({kod:'ABCDE',tur:'birey',ad:'A'}),basla:100,surum:1}
+  k={...yeniKosu({kod:'ABCDE',sahip:'o1',tur:'birey',ad:'A'}),basla:100,surum:1}
 })
 test('çevrimdışı kuyruk ve kayıp yanıt sonrası tekrar',async()=>{
   await a.kaydet(k,null)

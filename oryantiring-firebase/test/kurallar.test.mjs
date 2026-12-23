@@ -16,7 +16,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocs,
+  getDocs, getCountFromServer,
   query,
   serverTimestamp,
   setDoc,
@@ -46,8 +46,10 @@ after(async () => {
   await ortam?.cleanup();
 });
 
-const giris = (uid, saglayici) =>
-  ortam.authenticatedContext(uid, { firebase: { sign_in_provider: saglayici } }).firestore();
+const giris = (uid, saglayici, dogrulanmis = true) =>
+  ortam.authenticatedContext(uid, {
+    email: `${uid}@test.org`, email_verified: dogrulanmis, firebase: { sign_in_provider: saglayici },
+  }).firestore();
 const ogretmen = () => giris(OGRETMEN, 'password');
 const anonim = () => ortam.unauthenticatedContext().firestore();
 /** Öğretmen OLMAYAN ya da yanlış yolla girmiş kullanıcılar ve anonim. */
@@ -55,18 +57,20 @@ const yabancilar = () => ({
   'girişsiz': anonim(),
   'başka girişli kullanıcı': giris('baskasi', 'password'),
   'anonim auth': giris('anon1', 'anonymous'),
-  'doğru uid, Google girişi': giris(OGRETMEN, 'google.com'),
+  'başka öğretmen (Google)': giris('ogretmen2', 'google.com'),
+  'e-postası doğrulanmamış Google': giris('ogretmen3', 'google.com', false),
+  'doğru uid, izinsiz sağlayıcı': giris(OGRETMEN, 'custom'),
 });
 
 const parkur = (ek = {}) => ({
-  ad: 'Bahçe', mod: 'serbest', basla: 'a'.repeat(24), bitis: 'b'.repeat(24),
+  sahip: OGRETMEN, ad: 'Bahçe', mod: 'serbest', basla: 'a'.repeat(24), bitis: 'b'.repeat(24),
   hedefler: [{ no: 1, ad: 'Pota', o: 'c'.repeat(24) }],
   minAra: 5, acik: true, kapandi: null, olustu: Timestamp.now(), ...ek,
 });
 const kapali = (once) => parkur({ acik: false, kapandi: Timestamp.fromMillis(Date.now() - once) });
 
 const sonuc = (ek = {}) => ({
-  p: 'ABCDE', ad: 'Kartallar', tur: 'takim', sinif: '5/A', basla: Date.now(),
+  p: 'ABCDE', sahip: OGRETMEN, ad: 'Kartallar', tur: 'takim', sinif: '5/A', basla: Date.now(),
   okutma: [], yanlis: 0, bitis: null, durum: 'kosuyor', z: serverTimestamp(), ...ek,
 });
 const okutmalar = (n) => Array.from({ length: n }, (_, i) => ({ i, t: (i + 1) * 1000 }));
@@ -78,7 +82,7 @@ async function yerlestir(yol, veri) {
 beforeEach(async () => {
   await ortam.clearFirestore();
   await yerlestir('parkurlar/ABCDE', parkur());
-  await yerlestir('noktalar/n1', { no: 1, ad: 'Pota', tur: 'hedef', jeton: 'ABCD2345' });
+  await yerlestir('noktalar/n1', { sahip: OGRETMEN, no: 1, ad: 'Pota', tur: 'hedef', jeton: 'ABCD2345' });
 });
 
 const yaz = (veri, db = anonim(), yol = YOL) => setDoc(doc(db, yol), veri);
@@ -87,16 +91,21 @@ describe('noktalar', () => {
   it('öğretmen okur, listeler, yazar, siler', async () => {
     const db = ogretmen();
     await assertSucceeds(getDoc(doc(db, 'noktalar/n1')));
-    await assertSucceeds(getDocs(collection(db, 'noktalar')));
-    await assertSucceeds(setDoc(doc(db, 'noktalar/n2'), { no: 2 }));
+    await assertSucceeds(getDocs(query(collection(db, 'noktalar'), where('sahip', '==', OGRETMEN))));
+    await assertSucceeds(setDoc(doc(db, 'noktalar/n2'), { sahip: OGRETMEN, no: 2 }));
     await assertSucceeds(updateDoc(doc(db, 'noktalar/n1'), { ad: 'Yeni' }));
     await assertSucceeds(deleteDoc(doc(db, 'noktalar/n1')));
+  });
+  it('öğretmene bağlı Google hesabı (aynı uid) da girer', async () => {
+    const db = giris(OGRETMEN, 'google.com');
+    await assertSucceeds(getDocs(query(collection(db, 'noktalar'), where('sahip', '==', OGRETMEN))));
+    await assertSucceeds(updateDoc(doc(db, 'noktalar/n1'), { ad: 'Yeni' }));
   });
   it('başkaları hiçbir şey yapamaz', async () => {
     for (const db of Object.values(yabancilar())) {
       await assertFails(getDoc(doc(db, 'noktalar/n1')));
       await assertFails(getDocs(collection(db, 'noktalar')));
-      await assertFails(setDoc(doc(db, 'noktalar/n2'), { no: 2 }));
+      await assertFails(setDoc(doc(db, 'noktalar/n2'), { sahip: OGRETMEN, no: 2 }));
       await assertFails(deleteDoc(doc(db, 'noktalar/n1')));
     }
   });
@@ -118,7 +127,7 @@ describe('parkurlar', () => {
   });
   it('öğretmen listeler, oluşturur, kapatır, siler', async () => {
     const db = ogretmen();
-    await assertSucceeds(getDocs(collection(db, 'parkurlar')));
+    await assertSucceeds(getDocs(query(collection(db, 'parkurlar'), where('sahip', '==', OGRETMEN))));
     await assertSucceeds(setDoc(doc(db, 'parkurlar/FGHJK'), parkur()));
     await assertSucceeds(updateDoc(doc(db, 'parkurlar/ABCDE'), { acik: false, kapandi: serverTimestamp() }));
     await assertSucceeds(deleteDoc(doc(db, 'parkurlar/ABCDE')));
@@ -166,6 +175,7 @@ describe('sonuç oluşturma', () => {
     'bitis metin': { durum: 'bitti', bitis: '5' },
     'z istemci saati': { z: Timestamp.fromMillis(Date.now() - 1000) },
     'kod biçimi': { p: 'abc' },
+    'sahip parkurunkiyle uyuşmaz': { sahip: 'ogretmen2' },
   };
   for (const [ad, ek] of Object.entries(bozuk)) {
     it(`reddedilir: ${ad}`, async () => {
@@ -240,6 +250,7 @@ describe('sonuç güncelleme', () => {
   });
   for (const [ad, ek] of Object.entries({
     'p değişir': { p: 'FGHJK' },
+    'sahip değişir': { sahip: 'ogretmen2' },
     'ad değişir': { ad: 'Başkası' },
     'tur değişir': { tur: 'birey' },
     'sinif değişir': { sinif: '6/B' },
@@ -273,7 +284,7 @@ describe('sonuç güncelleme', () => {
 
 describe('sonuç okuma ve silme', () => {
   beforeEach(() => yerlestir(YOL, sonuc({ z: Timestamp.now() })));
-  const sorgu = (db) => query(collection(db, 'sonuclar'), where('p', '==', 'ABCDE'));
+  const sorgu = (db) => query(collection(db, 'sonuclar'), where('sahip', '==', OGRETMEN), where('p', '==', 'ABCDE'));
 
   it('kimliği bilen get yapar', async () => {
     await assertSucceeds(getDoc(doc(anonim(), YOL)));
@@ -293,5 +304,82 @@ describe('sonuç okuma ve silme', () => {
   it('tanımsız koleksiyon kapalıdır', async () => {
     await assertFails(getDoc(doc(ogretmen(), 'baska/x')));
     await assertFails(setDoc(doc(anonim(), 'baska/x'), { a: 1 }));
+  });
+});
+
+describe('öğretmenler birbirinden ayrı', () => {
+  const iki = () => giris('ogretmen2', 'google.com');
+  it('ikinci öğretmen kendi noktasını, parkurunu, sonucunu yönetir', async () => {
+    const db = iki();
+    const s = { sahip: 'ogretmen2' };
+    await assertSucceeds(setDoc(doc(db, 'noktalar/m1'), { ...s, no: 1 }));
+    await assertSucceeds(setDoc(doc(db, 'parkurlar/KLMNP'), parkur(s)));
+    await assertSucceeds(yaz(sonuc({ ...s, p: 'KLMNP' })));
+    for (const c of ['noktalar', 'parkurlar', 'sonuclar']) {
+      const q = query(collection(db, c), where('sahip', '==', 'ogretmen2'));
+      await assertSucceeds(getDocs(q));
+      await assertSucceeds(getCountFromServer(q));
+    }
+    await assertSucceeds(deleteDoc(doc(db, YOL)));
+  });
+  it('yönetici bile başkasının verisini listeleyemez, değiştiremez', async () => {
+    await yerlestir('noktalar/m1', { sahip: 'ogretmen2', no: 1 });
+    await yerlestir('parkurlar/KLMNP', parkur({ sahip: 'ogretmen2' }));
+    await yerlestir(YOL, sonuc({ sahip: 'ogretmen2', p: 'KLMNP', z: Timestamp.now() }));
+    const db = ogretmen();
+    for (const c of ['noktalar', 'parkurlar', 'sonuclar']) {
+      await assertFails(getDocs(query(collection(db, c), where('sahip', '==', 'ogretmen2'))));
+    }
+    await assertFails(updateDoc(doc(db, 'parkurlar/KLMNP'), { ad: 'x' }));
+    await assertFails(deleteDoc(doc(db, 'noktalar/m1')));
+  });
+  it('sahiplik devredilemez, başkası adına yazılamaz', async () => {
+    await assertFails(updateDoc(doc(ogretmen(), 'noktalar/n1'), { sahip: 'ogretmen2' }));
+    await assertFails(updateDoc(doc(iki(), 'noktalar/n1'), { sahip: 'ogretmen2' }));
+    await assertFails(setDoc(doc(iki(), 'parkurlar/ABCDE'), parkur({ sahip: 'ogretmen2' })));
+  });
+});
+
+describe('kullanım kaydı', () => {
+  const iki = () => giris('ogretmen2', 'google.com');
+  const kisi = (ek = {}) => ({ eposta: 'ogretmen2@test.org', ilk: serverTimestamp(), son: serverTimestamp(), parkur: 1, kosu: 2, ...ek });
+  const gun = (ek = {}) => ({ u: 'ogretmen2', gun: '2026-12-23', sayi: 1, son: serverTimestamp(), ...ek });
+  const K = 'kullanicilar/ogretmen2'; const G = 'girisler/ogretmen2_2026-12-23';
+
+  it('öğretmen kendi satırını yazar, okur, siler; ilk giriş değişmez', async () => {
+    const db = iki();
+    await assertSucceeds(getDoc(doc(db, K)));
+    await assertSucceeds(setDoc(doc(db, K), kisi()));
+    const ilk = (await getDoc(doc(db, K))).data().ilk;
+    await assertSucceeds(setDoc(doc(db, K), kisi({ ilk, kosu: 9 })));
+    await assertFails(setDoc(doc(db, K), kisi({ ilk: Timestamp.fromMillis(0) })));
+    await assertSucceeds(deleteDoc(doc(db, K)));
+  });
+  it('başkasının e-postası, fazla alan ya da başka uid yazılamaz', async () => {
+    const db = iki();
+    await assertFails(setDoc(doc(db, K), kisi({ eposta: 'sahte@test.org' })));
+    await assertFails(setDoc(doc(db, K), kisi({ fazla: 1 })));
+    await assertFails(setDoc(doc(db, `kullanicilar/${OGRETMEN}`), kisi()));
+  });
+  it('gün sayacı 1 ile başlar, birer artar', async () => {
+    const db = iki();
+    await assertSucceeds(getDoc(doc(db, G)));
+    await assertFails(setDoc(doc(db, G), gun({ sayi: 5 })));
+    await assertSucceeds(setDoc(doc(db, G), gun()));
+    await assertSucceeds(setDoc(doc(db, G), gun({ sayi: 2 })));
+    await assertFails(setDoc(doc(db, G), gun({ sayi: 9 })));
+    await assertFails(setDoc(doc(db, 'girisler/ogretmen2_2026-12-24'), gun()));
+    await assertSucceeds(getDocs(query(collection(db, 'girisler'), where('u', '==', 'ogretmen2'))));
+  });
+  it('hepsini yalnız yönetici okur', async () => {
+    await yerlestir(K, kisi()); await yerlestir(G, gun());
+    await assertSucceeds(getDocs(collection(ogretmen(), 'kullanicilar')));
+    await assertSucceeds(getDocs(query(collection(ogretmen(), 'girisler'), where('gun', '>', '2026-01-01'))));
+    for (const db of [giris('ogretmen4', 'google.com'), giris('baskasi', 'password'), anonim()]) {
+      await assertFails(getDocs(collection(db, 'kullanicilar')));
+      await assertFails(getDoc(doc(db, K)));
+      await assertFails(getDocs(collection(db, 'girisler')));
+      await assertFails(getDoc(doc(db, G)));
+    }
   });
 });

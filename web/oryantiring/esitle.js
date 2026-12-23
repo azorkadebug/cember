@@ -27,10 +27,10 @@ export async function parkurAl(kod) {
   }
   return ac({mapValue:await r.json()})
 }
-async function gonder({id,p,ad,tur,sinif,basla,okutma,yanlis,bitis,durum}) {
+async function gonder({id,p,sahip,ad,tur,sinif,basla,okutma,yanlis,bitis,durum}) {
   const url = kok+'/sonuclar/'+id
   const name = url.slice(url.indexOf('projects/'))
-  const {fields} = paket({p,ad,tur,sinif,basla,okutma,yanlis,bitis,durum}).mapValue
+  const {fields} = paket({p,sahip,ad,tur,sinif,basla,okutma,yanlis,bitis,durum}).mapValue
   const writes = [{update:{name,fields},updateTransforms:[{fieldPath:'z',setToServerValue:'REQUEST_TIME'}]}]
   const r = await istek(kok+':commit',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({writes})})
