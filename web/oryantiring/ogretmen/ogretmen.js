@@ -13,8 +13,8 @@ import {
   getDocFromServer, getDocsFromServer, getCountFromServer, updateDoc, deleteDoc, writeBatch, runTransaction,
   serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { FIREBASE, YONETICI } from '/oryantiring/ayar.js';
-import { jetonUret, numaraUret, ozet, saatKaymasi, sirala, sinifListesi, sinifOzu, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
+import { FIREBASE, YONETICI } from '/oryantiring/ogretmen/ortak/ayar.js';
+import { jetonUret, numaraUret, ozet, saatKaymasi, sirala, sinifListesi, sinifOzu, supheli, sureYaz, csv } from '/oryantiring/ogretmen/ortak/cekirdek.js';
 import { qrcode } from '/oryantiring/kutuphane/qrcode.mjs';
 
 const ADRES = 'https://cember.org/oryantiring/';
