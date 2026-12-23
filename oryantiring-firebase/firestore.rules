@@ -45,10 +45,8 @@ service cloud.firestore {
       allow get: if true;
       allow list, delete: if benim();
       allow create: if benimKalir();
-      // Hedefler sabittir: internetsiz koşan çocuğun sonucu hedefin SIRASINI taşır.
-      allow update: if benim() && benimKalir()
-        && !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['mod', 'basla', 'bitis', 'hedefler']);
+      // Koşu varken hedefleri panel kilitler (sonuç hedefin SIRASINI taşır).
+      allow update: if benim() && benimKalir();
     }
 
     // Kullanım kaydı: öğretmen yalnız kendi satırını yazar, yönetici hepsini okur.
