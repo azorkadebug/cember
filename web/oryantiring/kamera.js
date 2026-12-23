@@ -75,12 +75,38 @@ export async function kameraAc(video,geriCagri) {
       throw Error(({NotAllowedError:'izin-yok',SecurityError:'izin-yok',NotFoundError:'kamera-yok'})[e.name] ?? 'mesgul')
     }
   }
+  // Akış kapatılmaz, yalnız susturulur: yeniden getUserMedia çağrılırsa
+  // iPhone her seferinde kamera izni sorar.
+  let duruk=false,bekci
+  function sustur() {
+    surum++
+    clearTimeout(timer)
+    clearTimeout(bekci)
+    akis?.getTracks().forEach(t=>{ t.enabled=false })
+    video.pause()
+  }
+  async function uyandir() {
+    const iz=akis?.getVideoTracks()[0]
+    if (!iz || iz.readyState!=='live') { durdur(); return ac() }
+    const n=++surum
+    iz.enabled=true
+    try { await video.play() } catch {}
+    if (n!==surum) return
+    tara(n)
+    // Telefon kamerayı geri vermediyse (başka uygulama almışsa) baştan açılır.
+    bekci=setTimeout(()=>{ if (n===surum && iz.muted) { durdur(); ac().catch(bildirHata) } },2500)
+  }
+  const bildirHata=e=>video.dispatchEvent(new CustomEvent('kamerahata',{detail:e.message}))
   function gorunur() {
-    if (document.hidden) durdur()
-    else ac().catch(e=>video.dispatchEvent(new CustomEvent('kamerahata',{detail:e.message})))
+    if (document.hidden) sustur()
+    else if (!duruk) uyandir().catch(bildirHata)
   }
   document.addEventListener('visibilitychange',gorunur)
   try { if (!document.hidden) await ac() }
   catch(e) { document.removeEventListener('visibilitychange',gorunur); throw e }
-  return {kapat(){ document.removeEventListener('visibilitychange',gorunur); durdur() }}
+  return {
+    duraklat() { duruk=true; sustur() },
+    surdur() { duruk=false; return document.hidden ? undefined : uyandir().catch(bildirHata) },
+    kapat() { document.removeEventListener('visibilitychange',gorunur); clearTimeout(bekci); durdur() }
+  }
 }

@@ -1353,3 +1353,12 @@ input::placeholder {
 
 /* <dialog> bilmeyen eski Safari: kapalıyken görünmesin */
 .diyalog:not([open]) { display: none; }
+
+/* Okuma sonrası: kamera susar, büyük işaret görünür */
+.okundu { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; background: #0B6B52; color: #FFFFFF; }
+.okundu[hidden] { display: none; }
+.okundu[data-tip="uyari"] { background: #FFD84D; color: #1F2430; }
+.okundu-isaret { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: #FFFFFF; color: #0B6B52; font: 700 68px/1 var(--font-baslik); }
+.okundu[data-tip="uyari"] .okundu-isaret { color: #B3261E; }
+.okundu-metin { margin: 0; font: 700 24px/1.25 var(--font-baslik); }
+@media (max-height: 600px) { .okundu-isaret { width: 72px; height: 72px; font-size: 46px; } .okundu-metin { font-size: 19px; } }
