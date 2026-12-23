@@ -301,5 +301,7 @@ if (sw) {
     gec(r.waiting)
     izle(r.installing)
     r.addEventListener('updatefound',()=>izle(r.installing))
+    // Günlerce açık kalan sekme eski sürümde kalmasın.
+    document.addEventListener('visibilitychange',()=>{ if (!document.hidden) { gec(r.waiting); r.update().catch(()=>{}) } })
   }).catch(()=>{})
 }

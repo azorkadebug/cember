@@ -28,6 +28,11 @@ export async function parkurAl(kod) {
   return ac({mapValue:await r.json()})
 }
 async function gonder({id,p,sahip,ad,tur,sinif,basla,okutma,yanlis,bitis,durum}) {
+  // İlk sürümün kayıtlarında öğretmen (sahip) yoktu; parkurdan tamamlanır.
+  if (!sahip) {
+    sahip = (await parkurAl(p))?.sahip
+    if (!sahip) return 'reddedildi'
+  }
   const url = kok+'/sonuclar/'+id
   const name = url.slice(url.indexOf('projects/'))
   const {fields} = paket({p,sahip,ad,tur,sinif,basla,okutma,yanlis,bitis,durum}).mapValue
@@ -87,7 +92,8 @@ export function esitleyici(hata,degisti=()=>{}) {
     calisiyor=true
     try {
       for (const k of kuyruk()) {
-        if (k.reddedildi || (!zorla && k.sonra>Date.now())) continue
+        const kurtar = k.reddedildi && !k.sahip && !k.kurtarildi
+        if ((k.reddedildi && !kurtar) || (!zorla && k.sonra>Date.now())) continue
         let durum
         try { durum=await gonder(k) } catch { durum='bekliyor' }
         await kilit(()=>{
@@ -102,7 +108,7 @@ export function esitleyici(hata,degisti=()=>{}) {
             const aktif=oku('kosu')
             if (ayni(aktif) && !yaz('kosu',{...aktif,[durum]:true})) return
             if (durum==='gonderildi') q.splice(j,1)
-            else q[j].reddedildi=true
+            else Object.assign(q[j],{reddedildi:true,kurtarildi:true})
           }
           yaz('kuyruk',q)
         })

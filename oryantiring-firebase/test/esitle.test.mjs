@@ -112,3 +112,18 @@ test('sunucuda eski hâli duran koşu kural reddinde sonsuza dek denenmez, silin
   const once=n; await a.dene(true); assert.equal(n,once)
   await a.reddedileniSil(k.id); assert.deepEqual(a.kuyruk(),[])
 })
+test('ilk sürümün sahipsiz reddedilmiş koşusu parkurdan tamamlanıp gönderilir',async()=>{
+  const {sahip,...eski}=k
+  const kur=()=>localStorage.setItem('ory.kuyruk',JSON.stringify([{...eski,durum:'bitti',bitis:500,reddedildi:true}]))
+  kur()
+  let giden,n=0
+  globalThis.fetch=async (url,o)=>{ n++
+    if (url.endsWith(':commit')) { giden=JSON.parse(o.body).writes[0].update.fields; return {ok:true,status:200} }
+    assert.ok(url.endsWith('/parkurlar/'+eski.p)); return {ok:true,status:200,json:async()=>({fields:{sahip:{stringValue:'ogretmen'}}})} }
+  await a.dene(true)
+  assert.equal(giden.sahip.stringValue,'ogretmen'); assert.deepEqual(a.kuyruk(),[])
+  // parkur silinmişse bir kez denenir, kayıt cihazda kalır
+  kur(); n=0; globalThis.fetch=async()=>{ n++; return {ok:false,status:404} }
+  await a.dene(true); await a.dene(true)
+  assert.equal(n,1); assert.ok(a.kuyruk()[0].reddedildi)
+})
