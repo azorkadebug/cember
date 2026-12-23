@@ -102,3 +102,13 @@ test('ortak tablette iki sonuç ve 400 sonrası sunucudaki eşleşen kayıt',asy
   assert.deepEqual(a.kuyruk(),[])
   assert.ok(a.oku('kosu').gonderildi)
 })
+test('sunucuda eski hâli duran koşu kural reddinde sonsuza dek denenmez, silinebilir',async()=>{
+  await a.kaydet({...k,durum:'bitti',bitis:500},null)
+  let n=0
+  globalThis.fetch=async url=>{ n++; return url.endsWith(':commit') ? {status:403} :
+    {ok:true,status:200,json:async()=>({fields:{durum:{stringValue:'kosuyor'},bitis:{nullValue:null},yanlis:{integerValue:'0'},okutma:{arrayValue:{}}}})} }
+  await a.dene(true)
+  assert.ok(a.kuyruk()[0].reddedildi)
+  const once=n; await a.dene(true); assert.equal(n,once)
+  await a.reddedileniSil(k.id); assert.deepEqual(a.kuyruk(),[])
+})

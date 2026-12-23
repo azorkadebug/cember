@@ -9,7 +9,7 @@ import {
   reauthenticateWithPopup, deleteUser,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import {
-  getFirestore, connectFirestoreEmulator, collection, doc, query, where, limit, onSnapshot,
+  getFirestore, connectFirestoreEmulator, collection, doc, query, where, onSnapshot,
   getDocsFromServer, getCountFromServer, updateDoc, deleteDoc, writeBatch, runTransaction,
   serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
@@ -306,6 +306,7 @@ function durdur() {
   $('parkur-liste').replaceChildren();
   $('baski').replaceChildren();
   $('kullanim-tablo').tBodies[0].replaceChildren();
+  $('sonuc-parkur').replaceChildren();
   $('gun-tablo').tBodies[0].replaceChildren();
   sonuclariCiz();
 }
@@ -486,7 +487,7 @@ function temizle(ham, parkur) {
     if (o && Number.isInteger(o.i) && o.i >= 0 && o.i < hedefSayisi
         && Number.isFinite(o.t) && o.t >= 0 && !gorulen.has(o.i)) {
       gorulen.add(o.i);
-      okutma.push({ i: o.i, t: o.t });
+      okutma.push(o.e === 1 ? { i: o.i, t: o.t, e: 1 } : { i: o.i, t: o.t });
     } else {
       bozuk = true;
     }
@@ -581,6 +582,8 @@ function uyariMetni(parkur, s) {
   const kisa = supheli(parkur, s).length;
   if (kisa) uyari.push(`${kisa} kısa ara`);
   if (s.durum === 'bitti' && s.okutma.length < hedefleri(parkur).length) uyari.push('eksik hedef');
+  const elle = s.okutma.filter((o) => o.e === 1).length;
+  if (elle) uyari.push(`${elle} kod elle`);
   if (s.bozuk) uyari.push('bozuk kayıt');
   return uyari.join(', ');
 }
@@ -668,7 +671,7 @@ function ayrintiCiz() {
   let onceki = 0;
   const satirlar = s.okutma.map((o, k) => {
     const hedef = hedefleri(parkur)[o.i];
-    const li = satir(String(hedef.no), hedef.ad, `${sureYaz(Math.max(0, o.t - onceki))} (${sureYaz(o.t)})`, kisalar.has(k));
+    const li = satir(String(hedef.no), o.e === 1 ? `${hedef.ad} ✍ elle yazıldı` : hedef.ad, `${sureYaz(Math.max(0, o.t - onceki))} (${sureYaz(o.t)})`, kisalar.has(k));
     onceki = o.t;
     return li;
   });
@@ -819,9 +822,6 @@ function formHatasi(metin) {
   $('p-hata').hidden = !metin;
 }
 
-const sonucVarMi = async (kod) => !(await getDocsFromServer(
-  query(benimkiler('sonuclar'), where('p', '==', kod), limit(1)))).empty;
-
 const ozetler = async (kod) => new Map(await Promise.all(
   durum.noktalar.map(async (n) => [await ozet(kod, n.jeton), n])));
 
@@ -833,8 +833,7 @@ async function parkurFormuAc(kod, kopya) {
   try {
     const p = kod ? parkurBul(kod) : null;
     if (kod && !p) return;
-    const form = { kod: p && !kopya ? kod : null, kilitli: false, secili: [] };
-    if (form.kod && !await islem('Parkuru açma', async () => { form.kilitli = await sonucVarMi(kod); })) return;
+    const form = { kod: p && !kopya ? kod : null, kilitli: !!p && !kopya, secili: [] };
     if (p) {
       const harita = await ozetler(kod);
       form.secili = hedefleri(p).map((h) => {
@@ -854,7 +853,7 @@ async function parkurFormuAc(kod, kopya) {
     });
     $('p-minara').value = p && Number.isFinite(p.minAra) ? p.minAra : 5;
     $('p-kaydet').disabled = false;
-    formHatasi(form.kilitli ? 'Bu parkurda sonuç var: yalnız ad ve en kısa ara değiştirilebilir. Hedefler için “Kopyala” kullanın.' : '');
+    formHatasi(form.kilitli ? 'Yalnız ad ve en kısa ara değiştirilebilir; hedefler koşan çocukların sonucu bozulmasın diye sabittir. Başka hedefler için “Kopyala” kullanın.' : '');
     formHedefleriCiz();
     ac($('parkur-dialog'));
   } finally {
@@ -954,10 +953,6 @@ async function parkurKaydet() {
   if (!Number.isInteger(minAra) || minAra < 0 || minAra > 3600) {
     throw new Error('En kısa ara 0–3600 saniye arasında bir tam sayı olmalı.');
   }
-  // Form açıkken ilk koşu gelmiş olabilir.
-  if (form.kod && !form.kilitli && await sonucVarMi(form.kod)) {
-    throw new Error('Bu parkura az önce sonuç geldi. Pencereyi kapatıp yeniden açın.');
-  }
   if (form.kilitli) {
     await updateDoc(doc(db, 'parkurlar', form.kod), { ad, minAra });
     return;
@@ -973,11 +968,6 @@ async function parkurKaydet() {
   if (secilenler.length > EN_COK_HEDEF) throw new Error(`En çok ${EN_COK_HEDEF} hedef olabilir.`);
   const ortak = { ad, mod: secilenMod.value, minAra };
 
-  if (form.kod) {
-    await updateDoc(doc(db, 'parkurlar', form.kod),
-      { ...ortak, ...await ozetliAlanlar(form.kod, basla, bitis, secilenler) });
-    return;
-  }
   for (let deneme = 0; deneme < 5; deneme += 1) {
     const kod = jetonUret(5);
     if (!KOD_DESENI.test(kod)) throw new Error('Geçersiz parkur kodu üretildi.');

@@ -20,7 +20,7 @@ export function yeniKosu({kod,sahip,ad,tur,sinif=''}) {
 export function siradaki(p,k) {
   return p.mod === 'sirali' ? p.hedefler[k.okutma.length] ?? null : null
 }
-export function okut(p,k,o,simdi,{eksikleBitir=false}={}) {
+export function okut(p,k,o,simdi,{eksikleBitir=false,elle=false}={}) {
   const ayni = (olay,ek={}) => ({kosu:k,olay,...ek})
   const degis = (olay,fark,ek={}) => ({olay,...ek,
     kosu:{...k,...fark,surum:k.surum+1,gonderildi:false}})
@@ -39,7 +39,7 @@ export function okut(p,k,o,simdi,{eksikleBitir=false}={}) {
   if (k.okutma.some(a => a.i === i)) return ayni('tekrar',{hedef})
   const beklenen = siradaki(p,k)
   if (beklenen && hedef !== beklenen) return degis('sira-yanlis',{yanlis:k.yanlis+1},{hedef,beklenen})
-  return degis('dogru',{okutma:[...k.okutma,{i,t}]},{hedef})
+  return degis('dogru',{okutma:[...k.okutma,elle ? {i,t,e:1} : {i,t}]},{hedef})
 }
 export function araSureler(p,k) {
   const liste = k.okutma.map(({i,t}) => ({...p.hedefler[i],i,t}))
@@ -60,6 +60,22 @@ export function sirala(p,sonuclar) {
     return {...k,sira}
   })
 }
+// Cihaz saati koşu sırasında değişirse süreyi korur. `tarih` Date.now, `sayac`
+// performance.now. Sayaç uykuda durabildiği için ileri sıçrama yalnız sayfa hiç
+// gizlenmediyse saat değişikliği sayılır; gizlendiyse geçen süre gerçektir.
+export function saatKur(tarih,sayac,duzelt=0) {
+  let t=tarih()+duzelt,s=sayac(),gizlendi=false
+  return {
+    gizlen() { gizlendi=true },
+    duzelt:()=>duzelt,
+    simdi() {
+      const s2=sayac(),beklenen=t+(s2-s),ham=tarih()+duzelt
+      if (ham<beklenen-1000 || (ham>beklenen+3000 && !gizlendi)) duzelt+=beklenen-ham
+      t=Math.round(Math.max(t,tarih()+duzelt)); s=s2; gizlendi=false
+      return t
+    }
+  }
+}
 export function sureYaz(ms) {
   const s = Math.floor(Math.max(0,ms)/1000)
   const iki = n => String(n).padStart(2,'0')
@@ -70,10 +86,10 @@ const DURUM = {kosuyor:'Koşuyor',bitti:'Bitirdi',birakti:'Bıraktı'}
 export function csv(p,sonuclar) {
   function hucre(x) {
     const s = String(x ?? '')
-    return '"' + (/^\s*[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"','""') + '"'
+    return '"' + (/^\s*[=+@-]/.test(s) ? "'" : '') + s.replace(/"/g,'""') + '"'
   }
-  const satirlar = [['Sıra','Ad','Sınıf','Durum','Bulunan','Süre','Yanlış','Şüpheli ara sayısı'],
+  const satirlar = [['Sıra','Ad','Sınıf','Durum','Bulunan','Süre','Yanlış','Şüpheli ara sayısı','Elle yazılan kod'],
     ...sirala(p,sonuclar).map(k => [k.sira,k.ad,k.sinif,DURUM[k.durum] ?? k.durum,k.okutma.length,
-      k.bitis == null ? '' : sureYaz(k.bitis),k.yanlis,supheli(p,k).length])]
+      k.bitis == null ? '' : sureYaz(k.bitis),k.yanlis,supheli(p,k).length,k.okutma.filter(a=>a.e===1).length])]
   return '\uFEFF'+satirlar.map(r => r.map(hucre).join(';')).join('\r\n')
 }

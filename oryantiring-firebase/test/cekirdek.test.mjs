@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet} from '../../web/oryantiring/cekirdek.js'
+import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet,saatKur} from '../../web/oryantiring/cekirdek.js'
 const p={basla:'s',bitis:'b',mod:'sirali',hedefler:[{o:'x'},{o:'y'}]}
 const ilk=yeniKosu({kod:'ABCDE',ad:'Ali',tur:'birey'})
 const k=okut(p,ilk,'s',100).kosu
@@ -39,4 +39,25 @@ test('CSV formül koruması',()=>{
     const c=csv(p,[{...k,ad:s+'1',sinif:'  '+s+'2'}])
     assert.ok(c.startsWith('\uFEFF') && c.includes("'"+s+'1') && c.includes("'  "+s+'2'))
   }
+})
+test('elle yazılan kod işaretlenir ve CSV içinde sayılır',()=>{
+  const e=okut(p,k,'x',300,{elle:true}).kosu
+  assert.deepEqual(e.okutma,[{i:0,t:200,e:1}])
+  assert.deepEqual(okut(p,k,'x',300).kosu.okutma,[{i:0,t:200}])
+  assert.ok(csv(p,[e]).endsWith(';"1"'))
+})
+test('saat değişse de süre doğru; uykuda geçen süre sayılır',()=>{
+  let d=1e12,s=0
+  const saat=saatKur(()=>d,()=>s),gec=(ms,kay=0,uyku=0)=>{ d+=ms+kay+uyku; s+=ms }
+  const t0=saat.simdi()
+  gec(1000); assert.equal(saat.simdi()-t0,1000)
+  gec(1000,-300000); assert.equal(saat.simdi()-t0,2000)
+  gec(1000,600000); assert.equal(saat.simdi()-t0,3000)
+  saat.gizlen(); gec(1000,0,60000); assert.equal(saat.simdi()-t0,64000)
+  // yenileme: düzeltme saklanır, yeni sayaçla sürer
+  s=0; const yeni=saatKur(()=>d,()=>s,saat.duzelt()); assert.equal(yeni.simdi()-t0,64000)
+})
+test('sw.js sürümü kabuk dosyalarıyla uyumlu',async()=>{
+  const {execFileSync}=await import('node:child_process')
+  execFileSync(process.execPath,[new URL('../surum.mjs',import.meta.url).pathname,'--denetle'])
 })
