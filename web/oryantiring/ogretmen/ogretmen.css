@@ -1031,104 +1031,6 @@ select {
 }
 
 /* ==========================================================================
-   SEKME 3: NOKTALAR (#nokta-toplu, #nokta-liste)
-   ========================================================================== */
-.nokta-toplu {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--yaricap);
-  border: var(--kenar);
-  background: var(--yuzey);
-  box-shadow: var(--golge);
-}
-
-.nokta-toplu-alan {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  flex: 1 1 200px;
-  max-width: 280px;
-}
-
-.nokta-toplu-alan label {
-  font-size: 14.5px;
-  font-weight: 800;
-}
-
-.nokta-liste {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 12px;
-}
-
-.nokta-liste li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 15px;
-  border: var(--kenar);
-  background: var(--yuzey);
-  box-shadow: var(--golge-kucuk);
-}
-
-.nokta-liste .no,
-.nokta-liste .nokta-no {
-  min-width: 52px;
-  height: 44px;
-  padding: 0 9px;
-  border-radius: 11px;
-  border: 2px solid var(--murekkep);
-  background: var(--turuncu);
-  color: var(--murekkep);
-  font-family: var(--font-baslik);
-  font-size: 16.5px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.nokta-liste li[data-tur="basla"] .no,
-.nokta-liste li[data-tur="basla"] .nokta-no {
-  background: var(--cimen);
-  color: #FFFFFF;
-}
-
-.nokta-liste li[data-tur="bitis"] .no,
-.nokta-liste li[data-tur="bitis"] .nokta-no {
-  background: var(--murekkep);
-  color: #FFFFFF;
-}
-
-.nokta-liste input[type="text"] {
-  flex: 1 1 130px;
-  min-height: 48px;
-}
-
-.nokta-liste .jeton,
-.nokta-liste .nokta-jeton,
-.nokta-liste code {
-  font-family: var(--font-kod);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--murekkep);
-  background: var(--yuzey-yumusak);
-  border: 1.5px solid var(--cizgi-acik);
-  padding: 5px 9px;
-  border-radius: 8px;
-}
-
-/* ==========================================================================
    DİYALOGLAR (#ayrinti, #parkur-dialog, #katilma, #onay)
    ========================================================================== */
 .diyalog {
@@ -1776,14 +1678,7 @@ select {
   #kullanim-tablo td::before { content: attr(data-etiket); font-weight: 600; color: #4B5262; text-align: left; }
 }
 
-.baski-secim { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.baski-secim label { font-weight: 800; }
-.baski-secim select {
-  min-height: 48px;
-  padding: 0 12px;
-  border: 2px solid #1F2430;
-  border-radius: 12px;
-  background: #FFFFFF;
-  color: #1F2430;
-  font: 700 1rem var(--font-govde);
-}
+.baski-duzenler { display: grid; gap: 10px; margin: 14px 0; }
+.p-sira .ad { display: flex; align-items: center; gap: 8px; }
+.p-sira .nokta-adi { flex: 1; min-width: 0; width: 100%; min-height: 44px; padding: 6px 10px; font-size: 16px; }
+.eski-noktalar #p-temizle { width: 100%; margin: 4px 0 10px; }
