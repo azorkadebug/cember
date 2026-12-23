@@ -1208,12 +1208,8 @@ $('nokta-toplu').addEventListener('submit', async (olay) => {
     };
     if (!mevcut.some((n) => n.tur === 'basla')) ekle(0, 'Başlangıç', 'basla');
     if (!mevcut.some((n) => n.tur === 'bitis')) ekle(0, 'Bitiş', 'bitis');
-    const dolu = new Set(mevcut.filter((n) => n.tur === 'hedef').map((n) => Number(n.no) || 0));
-    let no = Math.max(0, ...[...dolu].filter((n) => n < 100));
-    for (let i = 0; i < adet; i += 1) {
-      do { no += 1; } while (dolu.has(no));
-      ekle(no, `Hedef ${no}`, 'hedef');
-    }
+    numaraUret(adet, mevcut.map((n) => n.no)).sort((a, b) => a - b)
+      .forEach((no) => ekle(no, `Hedef ${no}`, 'hedef'));
     const parti = writeBatch(db);
     yeniler.forEach((n) => parti.set(doc(collection(db, 'noktalar')), n));
     await parti.commit();
