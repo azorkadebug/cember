@@ -1,9 +1,9 @@
 // SURUM, kabuk dosyalarının özetidir: `node oryantiring-firebase/surum.mjs` yazar.
 // Kabuk tek sürüm olarak kurulur ve oradan sunulur; eski/yeni dosya karışmaz.
-const SURUM='329125041fff'
+const SURUM='cd1bd005a8e1'
 const yol='/oryantiring/'
 const ad='oryantiring-ogrenci-'+SURUM
-const kabuk=['app.js','ayar.js','kamera.js','cekirdek.js','esitle.js','kutuphane/jsQR.js','stil.css','simge.svg','manifest.json','yazi/barlow-baslik-800.woff2','yazi/barlow-500.woff2','yazi/barlow-600.woff2','yazi/barlow-700.woff2'].map(x=>yol+x)
+const kabuk=['app.js','ayar.js','kamera.js','cekirdek.js','esitle.js','kutuphane/jsQR.js','stil.css','simge.svg','manifest.json','yazi/figtree-baslik-900.woff2','yazi/figtree-400.woff2','yazi/figtree-600.woff2','yazi/figtree-800.woff2'].map(x=>yol+x)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(ad)
   await cache.addAll([yol,...kabuk].map(u=>new Request(u,{cache:'reload'})))

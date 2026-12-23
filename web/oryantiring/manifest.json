@@ -7,8 +7,8 @@
   "scope": "/oryantiring/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FFF6EA",
-  "theme_color": "#FFF6EA",
+  "background_color": "#FFF9F2",
+  "theme_color": "#FFF9F2",
   "icons": [
     {
       "src": "/oryantiring/simge.svg",
