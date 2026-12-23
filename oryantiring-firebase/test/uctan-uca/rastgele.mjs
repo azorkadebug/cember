@@ -19,14 +19,14 @@ const ilk=n;await o.type('#p-sira li:nth-child(5) .nokta-adi','Havuz');await ade
 await bas('#p-uret-dugme');n=await nolar();assert.equal(n.length,12);assert.ok(n.every(x=>!ilk.includes(x)));assert.equal(await o.$eval('#p-sira li:nth-child(5) .nokta-adi',e=>e.value),'Havuz')
 await adet('6');await o.keyboard.press('Enter');n=await nolar();assert.equal(n.length,6);assert.ok(await o.$eval('#parkur-dialog',e=>e.open))
 await bas('#p-ekle');let m=await nolar();assert.deepEqual(m.slice(0,6),n);assert.equal(m.length,7)
-await bas('#p-sira .satir-ekle',0);n=await nolar();assert.equal(n.length,8);assert.equal(n[0],m[0]);assert.equal(n[2],m[1])
-await bas('#p-sira .satir-sil',1);assert.deepEqual(await nolar(),m)
+assert.equal(await o.$('.satir-ekle'),null);await bas('#p-ekle');n=await nolar();assert.equal(n.length,8);assert.deepEqual(n.slice(0,7),m)
+await bas('#p-sira .satir-sil',7);assert.deepEqual(await nolar(),m)
 assert.equal(await o.$eval('#p-adet',e=>e.value),'7')
 await adet('41');assert.deepEqual(await nolar(),m.slice(0,4));assert.match(await o.$eval('#p-hata',e=>e.textContent),/1–40/);await o.type('#p-ad','X');await o.click('#p-kaydet');await bekle(400);assert.ok(await o.$eval('#parkur-dialog',e=>e.open));assert.match(h.pop(),/1–40/);await o.$eval('#p-ad',e=>{e.value=''});await adet('7');assert.deepEqual(await nolar(),m)
 // sürükle: ilk satır üçüncü sıraya
 await o.$eval('#p-sira',e=>e.scrollIntoView({block:'center'}));const k=await o.$$eval('#p-sira .tutamac',a=>a.map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}))
 await o.mouse.move(...k[0]);await o.mouse.down();await o.mouse.move(k[1][0],k[1][1]+5,{steps:4});await o.mouse.move(k[2][0],k[2][1]+8,{steps:4});await o.mouse.up()
-n=await nolar();assert.deepEqual(n,[m[1],m[2],m[0],...m.slice(3)]);console.log('üret, ekle, araya ekle, sil, sürükle tamam')
+n=await nolar();assert.deepEqual(n,[m[1],m[2],m[0],...m.slice(3)]);console.log('üret, ekle, sil, sürükle tamam')
 assert.equal(await o.$('[data-sekme=noktalar]'),null);await o.type('#p-sira li:nth-child(2) .nokta-adi','Kantin');await o.keyboard.press('Enter');assert.ok(await o.$eval('#parkur-dialog',e=>e.open));await o.type('#p-ad','Rastgele');await o.screenshot({path:'cikti/r1-form.png'});await o.setViewport({width:375,height:740});await bekle(200);
 assert.equal(await o.$eval('#parkur-dialog',e=>e.scrollWidth-e.clientWidth),0);await o.setViewport({width:1280,height:900})
 await o.click('#p-kaydet');await o.waitForFunction(()=>!document.getElementById('parkur-dialog').open,{timeout:8000});await bekle(500)

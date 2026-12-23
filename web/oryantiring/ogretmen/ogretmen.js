@@ -962,24 +962,24 @@ function numaralariYenile() {
   formHedefleriCiz();
 }
 
-function noktaEkle(sira) {
+function noktaEkle() {
   const form = durum.form;
   if (!form || form.kilitli) return;
   if (form.secili.length >= EN_COK_HEDEF) {
     formHatasi(`Bir parkurda en çok ${EN_COK_HEDEF} hedef olabilir.`);
     return;
   }
-  form.secili.splice(sira, 0, ...taslakNoktalar(1));
+  form.secili.push(...taslakNoktalar(1));
   formHatasi('');
   siraCiz();
-  const li = $('p-sira').children[sira];
+  const li = $('p-sira').lastElementChild;
   if (li) li.scrollIntoView({ block: 'nearest' });
 }
 
 $('p-uret-dugme').addEventListener('click', numaralariYenile);
 $('p-adet').addEventListener('input', adetUygula);
 $('p-adet').addEventListener('keydown', (o) => { if (o.key === 'Enter') o.preventDefault(); });
-$('p-ekle').addEventListener('click', () => durum.form && noktaEkle(durum.form.secili.length));
+$('p-ekle').addEventListener('click', noktaEkle);
 
 function formHedefleriCiz() {
   const form = durum.form;
@@ -1056,14 +1056,12 @@ function siraCiz() {
     });
     tutamac.addEventListener('pointerdown', (o) => surukle(o, li, h));
     li.prepend(tutamac);
-    const ekle = dugme('+', () => noktaEkle(i + 1), 'satir-ekle');
-    ekle.setAttribute('aria-label', `${h.no} altına yeni nokta ekle`);
     const cikar = dugme('✕', () => {
       form.secili.splice(i, 1);
       formHedefleriCiz();
     }, 'satir-sil');
     cikar.setAttribute('aria-label', `${h.no}: listeden çıkar`);
-    li.append(ekle, cikar);
+    li.append(cikar);
     return li;
   }));
 }

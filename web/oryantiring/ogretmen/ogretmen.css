@@ -1211,7 +1211,6 @@ select {
 .p-sira .suruklenen { position: relative; z-index: 2; background: var(--limon); box-shadow: var(--golge-kucuk); }
 .p-sira .yer-ust { box-shadow: 0 -5px 0 var(--turuncu); }
 .p-sira .yer-alt { box-shadow: 0 5px 0 var(--turuncu); }
-.p-sira .satir-ekle { color: #23805A; font-size: 22px; font-weight: 600; }
 .p-sira .satir-sil { color: #B3261E; font-weight: 600; }
 .nokta-arti { width: 100%; }
 .eski-noktalar { border: 1.5px solid var(--murekkep); border-radius: 18px; background: var(--zemin); padding: 4px 12px; }
