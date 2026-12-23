@@ -40,6 +40,10 @@
 
         <button type="submit" class="dugme dugme-ana">Giriş Yap</button>
       </form>
+
+      <p class="giris-veya" aria-hidden="true">ya da</p>
+      <button id="google-giris" type="button" class="dugme dugme-google"><img src="/oryantiring/ogretmen/google.svg" alt="" width="22" height="22">Google ile giriş yap</button>
+      <p class="giris-not">Öğretmenler Google ile girer, ilk girişte hesap kendiliğinden açılır. E-posta adresin ve giriş günlerin panel yöneticisince görülür.</p>
     </div>
   </section>
 
@@ -57,8 +61,10 @@
           <button type="button" role="tab" class="sekme-dugme" data-sekme="sonuclar" aria-selected="true">Sonuçlar</button>
           <button type="button" role="tab" class="sekme-dugme" data-sekme="parkurlar" aria-selected="false">Parkurlar</button>
           <button type="button" role="tab" class="sekme-dugme" data-sekme="noktalar" aria-selected="false">Noktalar</button>
+          <button type="button" role="tab" class="sekme-dugme" data-sekme="kullanim" aria-selected="false" hidden>Kullanım</button>
         </nav>
 
+        <button id="google-bagla" type="button" class="dugme dugme-cikis" hidden></button>
         <button id="cikis" type="button" class="dugme dugme-cikis">Çıkış</button>
       </div>
     </header>
@@ -165,10 +171,48 @@
 
         <ul id="nokta-liste" class="nokta-liste"></ul>
       </section>
+
+      <!-- ====== SEKME 4: KULLANIM (yalnız yönetici) ====== -->
+      <section id="sekme-kullanim" class="sekme" role="tabpanel" aria-label="Kullanım" hidden>
+        <div class="bolum-bas">
+          <div>
+            <h2>Kullanım</h2>
+            <p class="bolum-alt">Paneli açan öğretmenler. Günler ve açılışlar son 90 gün içindir.</p>
+          </div>
+          <button id="kullanim-yenile" type="button" class="dugme dugme-ikincil">Yenile</button>
+        </div>
+        <div class="ozet-serit ozet-dort">
+          <div class="ozet-kart ozet-kosan"><span class="ozet-etiket">Toplam öğretmen</span><strong id="k-toplam" class="ozet-sayi"></strong></div>
+          <div class="ozet-kart ozet-biten"><span class="ozet-etiket">Bugün</span><strong id="k-bugun" class="ozet-sayi"></strong></div>
+          <div class="ozet-kart"><span class="ozet-etiket">Son 7 gün</span><strong id="k-hafta" class="ozet-sayi"></strong></div>
+          <div class="ozet-kart"><span class="ozet-etiket">Son 30 gün</span><strong id="k-ay" class="ozet-sayi"></strong></div>
+        </div>
+        <h3 class="kullanim-baslik">Öğretmenler</h3>
+        <table id="kullanim-tablo" class="duz-tablo">
+          <thead><tr><th scope="col">E-posta</th><th scope="col">İlk giriş</th><th scope="col">Son giriş</th><th scope="col">Girdiği gün</th><th scope="col">Açılış</th><th scope="col">Parkur</th><th scope="col">Koşu</th><th scope="col"><span class="sr-only">Günler</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <h3 class="kullanim-baslik">Gün gün</h3>
+        <table id="gun-tablo" class="duz-tablo">
+          <thead><tr><th scope="col">Gün</th><th scope="col">Öğretmen</th><th scope="col">Açılış</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <footer class="panel-alt">
+        <p>E-posta adresin, giriş günlerin ve parkur/koşu sayıların panel yöneticisince görülür; öğrenci sonuçlarını yalnız sen görürsün.</p>
+        <button id="hesap-sil" type="button" class="dugme dugme-tehlike-cizgi" hidden>Hesabımı sil</button>
+      </footer>
     </main>
   </section>
 
   <!-- ============ KOŞU AYRINTI DİYALOĞU ============ -->
+  <dialog id="gunler" class="diyalog diyalog-orta" aria-labelledby="gunler-baslik">
+    <h2 id="gunler-baslik" class="diyalog-baslik"></h2>
+    <ul id="gunler-liste" class="gunler-liste"></ul>
+    <div class="diyalog-eylem"><button id="gunler-kapat" type="button" class="dugme dugme-ikincil">Kapat</button></div>
+  </dialog>
+
   <dialog id="ayrinti" class="diyalog diyalog-orta" aria-labelledby="ayrinti-baslik">
     <div class="diyalog-ust">
       <h2 id="ayrinti-baslik" class="diyalog-baslik"></h2>

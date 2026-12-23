@@ -5,13 +5,15 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/fireba
 import {
   initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence,
   connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+  browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, linkWithPopup, unlink,
+  reauthenticateWithPopup, deleteUser,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import {
   getFirestore, connectFirestoreEmulator, collection, doc, query, where, limit, onSnapshot,
-  getDocsFromServer, updateDoc, deleteDoc, writeBatch, runTransaction,
+  getDocsFromServer, getCountFromServer, updateDoc, deleteDoc, writeBatch, runTransaction,
   serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { FIREBASE } from '/oryantiring/ayar.js';
+import { FIREBASE, YONETICI } from '/oryantiring/ayar.js';
 import { jetonUret, ozet, sirala, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
 import { qrcode } from '/oryantiring/kutuphane/qrcode.mjs';
 
@@ -22,9 +24,10 @@ const KOD_DESENI = /^[A-HJ-NP-Z2-9]{5}$/;
 const $ = (id) => document.getElementById(id);
 
 const app = initializeApp(FIREBASE);
-// initializeAuth: açılır pencere çözümleyicisi (ve onun iframe'i) yüklenmez.
+// Çözümleyici baştan verilir: Safari, tıklamadan sonra yüklenirse pencereyi engelliyor.
 const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence],
+  popupRedirectResolver: browserPopupRedirectResolver,
 });
 const db = getFirestore(app);
 if (['localhost', '127.0.0.1'].includes(location.hostname)) {
@@ -176,6 +179,9 @@ function qrSvg(metin, etiket) {
   return svg;
 }
 
+/** Kurallar yalnız sahibinin belgelerini listeletir; her sorgu bununla başlar. */
+const benimkiler = (ad) => query(collection(db, ad), where('sahip', '==', auth.currentUser.uid));
+
 const parkurBul = (kod) => durum.parkurlar.find((p) => p.kod === kod) || null;
 const hedefleri = (p) => (Array.isArray(p && p.hedefler) ? p.hedefler : []);
 
@@ -213,11 +219,73 @@ $('cikis').addEventListener('click', () => {
   signOut(auth).catch((hata) => mesaj('islem', 'Çıkış yapılamadı. ' + hataMetni(hata)));
 });
 
-onAuthStateChanged(auth, (kullanici) => {
+/* Google ile giren herkes KENDİ alanı olan bir öğretmendir. Yönetici (Sabri) kendi
+   Google hesabını şifreli hesabına bağlar; uid aynı kaldığı için yetkisi korunur. */
+const bagli = (kullanici, saglayici) => kullanici.providerData.some((p) => p.providerId === saglayici);
+
+function googleSaglayici() {
+  const g = new GoogleAuthProvider();
+  g.setCustomParameters({ prompt: 'select_account' });
+  return g;
+}
+
+function googleHatasi(hata) {
+  const kod = (hata && hata.code) || '';
+  if (/popup-closed-by-user|cancelled-popup-request/.test(kod)) return '';
+  console.error(hata);
+  if (kod.includes('popup-blocked')) return 'Tarayıcı Google penceresini engelledi. Açılır pencerelere izin verip yeniden deneyin.';
+  if (/credential-already-in-use|email-already-in-use/.test(kod)) return 'Bu Google hesabıyla önce ayrı bir öğretmen hesabı açılmış. O hesapla girip sayfanın altından “Hesabımı sil” deyin, sonra yeniden bağlayın.';
+  return hataMetni(hata);
+}
+
+$('google-giris').addEventListener('click', async () => {
+  const kutu = $('giris-hata');
+  const goster = (metin) => { kutu.textContent = metin; kutu.hidden = !metin; };
+  goster('');
+  $('google-giris').disabled = true;
+  try {
+    await signInWithPopup(auth, googleSaglayici());
+  } catch (hata) {
+    goster(googleHatasi(hata));
+  } finally {
+    $('google-giris').disabled = false;
+  }
+});
+
+function googleDugmesiCiz() {
+  const k = auth.currentUser;
+  const yonetici = !!k && k.uid === YONETICI;
+  $('google-bagla').hidden = !yonetici;
+  $('hesap-sil').hidden = !k || yonetici;
+  document.querySelector('[data-sekme=kullanim]').hidden = !yonetici;
+  if (yonetici) $('google-bagla').textContent = bagli(k, 'google.com') ? 'Google bağlı ✓' : 'Google hesabımı bağla';
+}
+
+$('google-bagla').addEventListener('click', async () => {
+  const k = auth.currentUser;
+  mesaj('islem', '');
+  try {
+    if (!bagli(k, 'google.com')) await linkWithPopup(k, googleSaglayici());
+    else if (await onayla('Google bağlantısı kaldırılsın mı?', 'Bundan sonra yalnız e-posta ve şifreyle girebilirsiniz.', 'Kaldır')) await unlink(k, 'google.com');
+  } catch (hata) {
+    const metin = googleHatasi(hata);
+    if (metin) mesaj('islem', 'Google bağlantısı değiştirilemedi. ' + metin);
+  }
+  googleDugmesiCiz();
+});
+
+onAuthStateChanged(auth, (gelen) => {
+  // Dışarıdan açılmış e-posta/şifre hesapları öğretmen değildir (kurallar da reddeder).
+  const kullanici = gelen && (gelen.uid === YONETICI || bagli(gelen, 'google.com')) ? gelen : null;
   durdur();
+  googleDugmesiCiz();
   $('ekran-giris').hidden = !!kullanici;
   $('ekran-panel').hidden = !kullanici;
-  if (kullanici) baslat();
+  if (kullanici) {
+    sekmeAc('sonuclar');
+    baslat();
+    girisKaydet(kullanici);
+  }
 });
 
 function durdur() {
@@ -237,6 +305,8 @@ function durdur() {
   $('nokta-liste').replaceChildren();
   $('parkur-liste').replaceChildren();
   $('baski').replaceChildren();
+  $('kullanim-tablo').tBodies[0].replaceChildren();
+  $('gun-tablo').tBodies[0].replaceChildren();
   sonuclariCiz();
 }
 
@@ -252,13 +322,13 @@ function dinle(anahtar, hedef, ad, geldi) {
 }
 
 function baslat() {
-  durum.dinleyiciler.push(dinle('d-nokta', collection(db, 'noktalar'), 'Noktalar', (belgeler) => {
+  durum.dinleyiciler.push(dinle('d-nokta', benimkiler('noktalar'), 'Noktalar', (belgeler) => {
     const sira = { basla: 0, hedef: 1, bitis: 2 };
     durum.noktalar = belgeler.map((b) => ({ ...b.data(), id: b.id }))
       .sort((a, b) => (sira[a.tur] - sira[b.tur]) || (a.no - b.no));
     noktalariCiz();
   }));
-  durum.dinleyiciler.push(dinle('d-parkur', collection(db, 'parkurlar'), 'Parkurlar', (belgeler) => {
+  durum.dinleyiciler.push(dinle('d-parkur', benimkiler('parkurlar'), 'Parkurlar', (belgeler) => {
     const zaman = (p) => (p.olustu && p.olustu.toMillis ? p.olustu.toMillis() : Date.now());
     durum.parkurlar = belgeler.map((b) => ({ ...b.data(), kod: b.id }))
       .sort((a, b) => zaman(b) - zaman(a));
@@ -266,6 +336,125 @@ function baslat() {
     parkurSecimiCiz();
   }));
 }
+
+/* ---------- kullanım kaydı ve yönetici görünümü ---------- */
+
+const GUN_SINIRI = 90;
+/** Türkiye saatiyle YYYY-AA-GG. */
+const gunYaz = (tarih) => tarih.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+const gunOnce = (n) => gunYaz(new Date(Date.now() - n * 86400000));
+const gunOku = (gun) => gun.split('-').reverse().join('.');
+
+/** Panelin her açılışında bir kez: bugünün sayacı + toplamlar. Panel bunu beklemez. */
+async function girisKaydet(k) {
+  try {
+    const [parkur, kosu] = (await Promise.all(['parkurlar', 'sonuclar'].map((c) => (
+      getCountFromServer(benimkiler(c)))))).map((c) => c.data().count);
+    const gun = gunYaz(new Date());
+    const kisi = doc(db, 'kullanicilar', k.uid);
+    const bugun = doc(db, 'girisler', `${k.uid}_${gun}`);
+    await runTransaction(db, async (t) => {
+      const [eski, sayac] = [await t.get(kisi), await t.get(bugun)];
+      t.set(kisi, {
+        eposta: k.email,
+        ilk: eski.exists() ? eski.data().ilk : serverTimestamp(),
+        son: serverTimestamp(),
+        parkur,
+        kosu,
+      });
+      t.set(bugun, {
+        u: k.uid, gun, sayi: (sayac.exists() ? sayac.data().sayi : 0) + 1, son: serverTimestamp(),
+      });
+    });
+  } catch (hata) {
+    console.warn('Giriş kaydı yazılamadı', hata);
+  }
+}
+
+function satirYaz(hucreler) {
+  const tr = el('tr');
+  tr.append(...hucreler.map(([etiket, metin]) => {
+    const td = el('td', '', metin);
+    td.dataset.etiket = etiket;
+    return td;
+  }));
+  return tr;
+}
+
+async function kullanimGetir() {
+  await islem('Kullanım bilgisini alma', async () => {
+    const [kisiler, girisler] = (await Promise.all([
+      getDocsFromServer(collection(db, 'kullanicilar')),
+      getDocsFromServer(query(collection(db, 'girisler'), where('gun', '>', gunOnce(GUN_SINIRI)))),
+    ])).map((s) => s.docs.map((b) => ({ ...b.data(), id: b.id })));
+    const farkli = (gunler) => new Set(girisler.filter((g) => g.gun > gunOnce(gunler)).map((g) => g.u)).size;
+    $('k-toplam').textContent = kisiler.length;
+    $('k-bugun').textContent = farkli(1);
+    $('k-hafta').textContent = farkli(7);
+    $('k-ay').textContent = farkli(30);
+    const zaman = (z) => (z && z.toDate ? z.toDate().toLocaleString('tr-TR',
+      { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+    kisiler.sort((a, b) => (b.son?.toMillis?.() || 0) - (a.son?.toMillis?.() || 0));
+    $('kullanim-tablo').tBodies[0].replaceChildren(...kisiler.map((k) => {
+      const onun = girisler.filter((g) => g.u === k.id).sort((a, b) => b.gun.localeCompare(a.gun));
+      const tr = satirYaz([
+        ['E-posta', k.id === YONETICI ? `${k.eposta} (sen)` : String(k.eposta)],
+        ['İlk giriş', zaman(k.ilk)], ['Son giriş', zaman(k.son)],
+        ['Girdiği gün', String(onun.length)],
+        ['Açılış', String(onun.reduce((t, g) => t + g.sayi, 0))],
+        ['Parkur', String(k.parkur)], ['Koşu', String(k.kosu)],
+      ]);
+      const td = el('td');
+      td.dataset.etiket = '';
+      td.append(dugme('Günleri gör', () => gunleriAc(k, onun), 'dugme dugme-ikincil'));
+      tr.append(td);
+      return tr;
+    }));
+    const gunler = [...new Set(girisler.map((g) => g.gun))].sort().reverse();
+    $('gun-tablo').tBodies[0].replaceChildren(...gunler.map((gun) => {
+      const o = girisler.filter((g) => g.gun === gun);
+      return satirYaz([['Gün', gunOku(gun)], ['Öğretmen', String(o.length)],
+        ['Açılış', String(o.reduce((t, g) => t + g.sayi, 0))]]);
+    }));
+  });
+}
+
+function gunleriAc(k, girisler) {
+  $('gunler-baslik').textContent = k.eposta;
+  $('gunler-liste').replaceChildren(...girisler.map((g) => {
+    const li = el('li');
+    li.append(el('span', 'ad', gunOku(g.gun)), el('span', 'ara', `${g.sayi} kez`));
+    return li;
+  }));
+  if (!girisler.length) $('gunler-liste').append(el('li', '', `Son ${GUN_SINIRI} günde giriş yok.`));
+  ac($('gunler'));
+}
+$('gunler-kapat').addEventListener('click', () => kapat($('gunler')));
+$('kullanim-yenile').addEventListener('click', kullanimGetir);
+
+$('hesap-sil').addEventListener('click', async () => {
+  const k = auth.currentUser;
+  if (!k || k.uid === YONETICI) return;
+  if (!await onayla('Hesabın silinsin mi?',
+    `${k.email} hesabı; bütün noktaları, parkurları, öğrenci sonuçları ve giriş kayıtlarıyla kalıcı olarak silinecek. Basılı QR’lar çalışmaz olur. Onaylarsan Google bir kez daha hesabını soracak.`)) return;
+  let kimlik = false;
+  try {
+    // Hesap silme taze giriş ister; veriden ÖNCE sorulur ki yarıda kalmasın.
+    await reauthenticateWithPopup(k, googleSaglayici());
+    kimlik = true;
+  } catch (hata) {
+    const metin = googleHatasi(hata);
+    if (metin) mesaj('islem', 'Hesap silinmedi. ' + metin);
+  }
+  if (!kimlik) return;
+  await islem('Hesabı silme', async () => {
+    for (const p of durum.parkurlar) await updateDoc(doc(db, 'parkurlar', p.kod), { acik: false, kapandi: Timestamp.fromMillis(0) });
+    for (const c of ['sonuclar', 'parkurlar', 'noktalar']) await partilerleSil((await getDocsFromServer(benimkiler(c))).docs);
+    await partilerleSil((await getDocsFromServer(query(collection(db, 'girisler'), where('u', '==', k.uid)))).docs);
+    await deleteDoc(doc(db, 'kullanicilar', k.uid));
+    await deleteUser(k);
+  });
+});
 
 /* ---------- sekmeler ---------- */
 
@@ -277,6 +466,7 @@ function sekmeAc(ad) {
     b.setAttribute('aria-selected', String(secili));
     $(`sekme-${b.dataset.sekme}`).hidden = !secili;
   });
+  if (ad === 'kullanim') kullanimGetir();
 }
 sekmeDugmeleri.forEach((b) => b.addEventListener('click', () => sekmeAc(b.dataset.sekme)));
 sekmeAc('sonuclar');
@@ -355,7 +545,7 @@ function parkurSec(kod) {
   kapat($('ayrinti'));
   sonuclariCiz();
   if (!kod) return;
-  durum.sonucDinleyici = dinle('d-sonuc', query(collection(db, 'sonuclar'), where('p', '==', kod)),
+  durum.sonucDinleyici = dinle('d-sonuc', query(benimkiler('sonuclar'), where('p', '==', kod)),
     'Sonuçlar', (belgeler) => {
       durum.sonuclar = belgeler.map((b) => ({ ...b.data(), id: b.id }));
       sonuclariCiz();
@@ -526,7 +716,7 @@ $('ayrinti-sil').addEventListener('click', (o) => {
 });
 
 const sonucBelgeleri = async (kod) => (
-  await getDocsFromServer(query(collection(db, 'sonuclar'), where('p', '==', kod)))
+  await getDocsFromServer(query(benimkiler('sonuclar'), where('p', '==', kod)))
 ).docs;
 
 async function partilerleSil(belgeler) {
@@ -630,7 +820,7 @@ function formHatasi(metin) {
 }
 
 const sonucVarMi = async (kod) => !(await getDocsFromServer(
-  query(collection(db, 'sonuclar'), where('p', '==', kod), limit(1)))).empty;
+  query(benimkiler('sonuclar'), where('p', '==', kod), limit(1)))).empty;
 
 const ozetler = async (kod) => new Map(await Promise.all(
   durum.noktalar.map(async (n) => [await ozet(kod, n.jeton), n])));
@@ -792,6 +982,7 @@ async function parkurKaydet() {
     const kod = jetonUret(5);
     if (!KOD_DESENI.test(kod)) throw new Error('Geçersiz parkur kodu üretildi.');
     const veri = {
+      sahip: auth.currentUser.uid,
       ...ortak,
       ...await ozetliAlanlar(kod, basla, bitis, secilenler),
       acik: true,
@@ -896,14 +1087,14 @@ $('nokta-toplu').addEventListener('submit', async (olay) => {
   if (gonder) gonder.disabled = true;
   await islem('Nokta üretme', async () => {
     // Güncel liste sunucudan: çevrimdışı eski listeyle ikinci bir başlangıç üretilmesin.
-    const mevcut = (await getDocsFromServer(collection(db, 'noktalar'))).docs.map((b) => b.data());
+    const mevcut = (await getDocsFromServer(benimkiler('noktalar'))).docs.map((b) => b.data());
     const jetonlar = new Set(mevcut.map((n) => n.jeton));
     const yeniler = [];
     const ekle = (no, ad, tur) => {
       let jeton;
       do { jeton = jetonUret(8); } while (jetonlar.has(jeton));
       jetonlar.add(jeton);
-      yeniler.push({ no, ad, tur, jeton, olustu: serverTimestamp() });
+      yeniler.push({ sahip: auth.currentUser.uid, no, ad, tur, jeton, olustu: serverTimestamp() });
     };
     if (!mevcut.some((n) => n.tur === 'basla')) ekle(0, 'Başlangıç', 'basla');
     if (!mevcut.some((n) => n.tur === 'bitis')) ekle(0, 'Bitiş', 'bitis');

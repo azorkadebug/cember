@@ -230,7 +230,7 @@ el('katil-form').onsubmit=async e=>{
       return yaz('katil-hata','Parkur kapalı veya bulunamadı. Kodu ve bağlantını kontrol et.')
     if (!depo.yaz('parkur.'+kod,parkur)) return
     depo.yaz('kimlik',bilgi)
-    await kaydet(yeniKosu({kod,...bilgi}),null)
+    await kaydet(yeniKosu({kod,sahip:parkur.sahip,...bilgi}),null)
   } catch { yaz('katil-hata','Katılım başarısız. Tekrar dene.') }
   finally { el('katil-dugme').disabled=false }
 }

@@ -5,38 +5,98 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Yayından önce gerçek öğretmen uid'i ile değiştirilecek
-    // (Firebase konsolu → Authentication → Users). Yer tutucu kaldıkça
-    // hiçbir hesap öğretmen sayılmaz.
-    function ogretmenUid() {
+    // Yönetici hesabı: kullanım istatistiğini görür, başkalarının
+    // noktalarını, parkurlarını ve öğrenci sonuçlarını GÖRMEZ.
+    function yoneticiUid() {
       return 'W6aLqx2wBxXLcSetevzdzE2pAQx1';
     }
 
-    function ogretmen() {
+    function yonetici() {
       return request.auth != null
-        && request.auth.uid == ogretmenUid()
-        && request.auth.token.firebase.sign_in_provider == 'password';
+        && request.auth.uid == yoneticiUid()
+        && request.auth.token.firebase.sign_in_provider in ['password', 'google.com'];
+    }
+
+    // Öğretmen: yönetici ya da doğrulanmış Google hesabıyla giren herkes.
+    // E-posta/şifreyle dışarıdan açılan hesaplar öğretmen SAYILMAZ.
+    function ogretmen() {
+      return yonetici()
+        || (request.auth != null
+          && request.auth.token.firebase.sign_in_provider == 'google.com'
+          && request.auth.token.email_verified == true);
+    }
+
+    // Var olan belge benim mi / yazılan belge benim olarak mı kalıyor?
+    function benim() {
+      return ogretmen() && resource.data.sahip == request.auth.uid;
+    }
+    function benimKalir() {
+      return ogretmen() && request.resource.data.sahip == request.auth.uid;
     }
 
     match /noktalar/{id} {
-      allow read, write: if ogretmen();
+      allow read, delete: if benim();
+      allow create: if benimKalir();
+      allow update: if benim() && benimKalir();
     }
 
-    // Kodu bilen tek parkuru okuyabilir; parkurları yalnız öğretmen listeler.
+    // Kodu bilen tek parkuru okuyabilir; yalnız sahibi listeler ve yazar.
     match /parkurlar/{kod} {
       allow get: if true;
-      allow list, create, update, delete: if ogretmen();
+      allow list, delete: if benim();
+      allow create: if benimKalir();
+      allow update: if benim() && benimKalir();
+    }
+
+    // Kullanım kaydı: öğretmen yalnız kendi satırını yazar, yönetici hepsini okur.
+    match /kullanicilar/{uid} {
+      allow read: if yonetici() || (ogretmen() && request.auth.uid == uid);
+      allow delete: if yonetici() || (ogretmen() && request.auth.uid == uid);
+      allow create: if kullaniciGecerli(uid) && request.resource.data.ilk == request.time;
+      allow update: if kullaniciGecerli(uid) && request.resource.data.ilk == resource.data.ilk;
+    }
+    function kullaniciGecerli(uid) {
+      let d = request.resource.data;
+      return ogretmen() && request.auth.uid == uid
+        && d.keys().hasOnly(['eposta', 'ilk', 'son', 'parkur', 'kosu'])
+        && d.keys().hasAll(['eposta', 'ilk', 'son', 'parkur', 'kosu'])
+        && d.eposta == request.auth.token.email
+        && d.son == request.time
+        && d.parkur is int && d.parkur >= 0
+        && d.kosu is int && d.kosu >= 0;
+    }
+
+    // Gün başına bir belge: {uid}_{YYYY-AA-GG}; sayaç yalnız birer artar.
+    match /girisler/{id} {
+      allow read: if yonetici()
+        || (ogretmen() && (resource == null || resource.data.u == request.auth.uid)
+          && id.matches('^' + request.auth.uid + '_.*'));
+      allow list: if ogretmen() && resource.data.u == request.auth.uid;
+      allow delete: if yonetici() || (ogretmen() && resource.data.u == request.auth.uid);
+      allow create: if girisGecerli(id) && request.resource.data.sayi == 1;
+      allow update: if girisGecerli(id) && request.resource.data.sayi == resource.data.sayi + 1;
+    }
+    function girisGecerli(id) {
+      let d = request.resource.data;
+      return ogretmen()
+        && d.keys().hasOnly(['u', 'gun', 'sayi', 'son'])
+        && d.keys().hasAll(['u', 'gun', 'sayi', 'son'])
+        && d.u == request.auth.uid
+        && d.gun is string && d.gun.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && id == d.u + '_' + d.gun
+        && d.sayi is int
+        && d.son == request.time;
     }
 
     // Belge kimliği istemcide rastgele üretilir ve koşunun anahtarıdır:
     // kimliği bilen okuyup güncelleyebilir, ama listeleyemez.
     match /sonuclar/{id} {
       allow get: if true;
-      allow list, delete: if ogretmen();
+      allow list, delete: if benim();
 
       allow create: if id.matches('^[0-9a-fA-F]{20}$')
         && alanlarGecerli(request.resource.data)
-        && parkurKabul(request.resource.data.p);
+        && parkurKabul(request.resource.data.p, request.resource.data.sahip);
 
       // Bitmiş/bırakılmış koşuda yalnız z değişebilir (yeniden gönderim);
       // bu, parkur kapandıktan çok sonra da serbesttir.
@@ -44,11 +104,12 @@ service cloud.firestore {
         && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['z'])
           || (resource.data.durum == 'kosuyor'
             && ilerleme(resource.data, request.resource.data)
-            && parkurKabul(resource.data.p)));
+            && parkurKabul(resource.data.p, resource.data.sahip)));
     }
 
     function ilerleme(eski, yeni) {
       return yeni.p == eski.p
+        && yeni.sahip == eski.sahip
         && yeni.ad == eski.ad
         && yeni.tur == eski.tur
         && yeni.sinif == eski.sinif
@@ -58,11 +119,12 @@ service cloud.firestore {
     }
 
     // Parkur var ve açık, ya da kapanalı 2 gün olmamış.
-    function parkurKabul(kod) {
+    function parkurKabul(kod, sahip) {
       let parkur = get(/databases/$(database)/documents/parkurlar/$(kod)).data;
-      return parkur.acik == true
-        || (parkur.kapandi is timestamp
-          && request.time < parkur.kapandi + duration.value(2, 'd'));
+      return parkur.sahip == sahip
+        && (parkur.acik == true
+          || (parkur.kapandi is timestamp
+            && request.time < parkur.kapandi + duration.value(2, 'd')));
     }
 
     // DİKKAT: kurallarda döngü yoktur, `okutma` dizisinin ÖĞELERİ ({i, t})
@@ -70,9 +132,10 @@ service cloud.firestore {
     // denetlenir. Sonucu okuyan taraf (öğretmen paneli) bozuk, yinelenen ya da
     // sınır dışı öğelere dayanıklı olmak ZORUNDA.
     function alanlarGecerli(d) {
-      return d.keys().hasAll(['p', 'ad', 'tur', 'sinif', 'basla', 'okutma', 'yanlis', 'bitis', 'durum', 'z'])
-        && d.keys().hasOnly(['p', 'ad', 'tur', 'sinif', 'basla', 'okutma', 'yanlis', 'bitis', 'durum', 'z'])
+      return d.keys().hasAll(['p', 'sahip', 'ad', 'tur', 'sinif', 'basla', 'okutma', 'yanlis', 'bitis', 'durum', 'z'])
+        && d.keys().hasOnly(['p', 'sahip', 'ad', 'tur', 'sinif', 'basla', 'okutma', 'yanlis', 'bitis', 'durum', 'z'])
         && d.p is string && d.p.matches('^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$')
+        && d.sahip is string && d.sahip.size() <= 128
         && d.ad is string && d.ad.size() >= 1 && d.ad.size() <= 24
         && d.tur in ['birey', 'takim']
         && d.sinif is string && d.sinif.size() <= 12
