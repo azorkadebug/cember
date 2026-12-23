@@ -1702,7 +1702,7 @@ a.dugme { text-decoration: none; }
   .baski-kart, .baski-sayfa { position: relative; }
   .baski-okul { position: absolute; top: 1.4mm; left: 4mm; right: 4mm; font: 600 7pt/1.1 var(--font-govde); text-align: center; }
   .baski-sayfa .baski-okul { top: 3mm; font-size: 11pt; }
-  .yaprak-8 .baski-okul { left: auto; right: 2mm; width: 28mm; top: 1.5mm; font-size: 6pt; }
+  .yaprak-8 .baski-okul { left: auto; right: 2mm; width: 26mm; top: 1.5mm; font-size: 5.5pt; max-height: 3.4em; overflow: hidden; }
 }
 select {
   -webkit-appearance: none;
@@ -1710,3 +1710,7 @@ select {
   padding-right: 42px;
   background: var(--yuzey) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312302A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") right 14px center / 20px no-repeat;
 }
+.profil-eposta, .menu-deger, #pf-okul, #katilma-okul, .baski-okul { overflow-wrap: anywhere; }
+#pd-baslik:focus { outline: none; }
+@media (max-height: 520px) { .katilma-qr { width: min(74vw, 360px, 52vh); } }
+.menu-satir:disabled { opacity: 0.55; }

@@ -1,6 +1,6 @@
 // SURUM, kabuk dosyalarının özetidir: `node oryantiring-firebase/surum.mjs` yazar.
 // Kabuk tek sürüm olarak kurulur ve oradan sunulur; eski/yeni dosya karışmaz.
-const SURUM='cf71f47f3aaf'
+const SURUM='b394288e75ab'
 const yol='/oryantiring/'
 const ad='oryantiring-ogrenci-'+SURUM
 const kabuk=['app.js','ayar.js','kamera.js','cekirdek.js','esitle.js','kutuphane/jsQR.js','stil.css','simge.svg','manifest.json','yazi/figtree-baslik-900.woff2','yazi/figtree-400.woff2','yazi/figtree-600.woff2','yazi/figtree-800.woff2'].map(x=>yol+x)

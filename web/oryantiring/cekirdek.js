@@ -13,6 +13,11 @@ export function numaraUret(adet, dolu=[]) {
   }
   return bos.slice(0,adet)
 }
+// "5-a", "5 A" ve "5A" aynı sınıftır; "10-1" ile "101" değildir.
+export const sinifOzu = s => s.normalize('NFC').toLocaleUpperCase('tr').replace(/_/g,' ')
+  .replace(/(\d)[^\p{L}\p{N}]+(?=\d)/gu,'$1_').replace(/[^\p{L}\p{N}_]+/gu,'')
+export const sinifListesi = x => Array.isArray(x)
+  ? x.filter(s => typeof s === 'string' && s && s.length <= 12 && sinifOzu(s)).slice(0,30) : []
 export async function ozet(kod, jeton) {
   const veri = new TextEncoder().encode((kod + ':' + jeton).toUpperCase())
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', veri))).slice(0,24)

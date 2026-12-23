@@ -44,9 +44,18 @@ service cloud.firestore {
     match /parkurlar/{kod} {
       allow get: if true;
       allow list, delete: if benim();
-      allow create: if benimKalir();
+      allow create: if benimKalir() && okulGecerli(request.resource.data);
       // Koşu varken hedefleri panel kilitler (sonuç hedefin SIRASINI taşır).
-      allow update: if benim() && benimKalir();
+      allow update: if benim() && benimKalir() && okulGecerli(request.resource.data);
+    }
+    // Öğrenci ekranında görünen okul adı ve sınıf listesi; eski parkurlarda yoktur.
+    function okulGecerli(d) {
+      return d.get('okul', '') is string && d.get('okul', '').size() <= 60
+        && sinifGecerli(d.get('siniflar', []));
+    }
+    function sinifGecerli(l) {
+      return l is list && l.size() <= 30
+        && (l.size() == 0 || l.join(',').matches('^[^,]{1,12}(,[^,]{1,12}){0,29}$'));
     }
 
     // Kullanım kaydı: öğretmen yalnız kendi satırını yazar, yönetici hepsini okur.
@@ -78,7 +87,7 @@ service cloud.firestore {
         && d.keys().hasAll(['ad', 'okul', 'siniflar', 'adet', 'mod', 'minAra'])
         && d.ad is string && d.ad.size() <= 60
         && d.okul is string && d.okul.size() <= 60
-        && d.siniflar is list && d.siniflar.size() <= 30
+        && sinifGecerli(d.siniflar)
         && d.adet is int && d.adet >= 1 && d.adet <= 40
         && d.mod in ['sirali', 'serbest']
         && d.minAra is int && d.minAra >= 0 && d.minAra <= 3600;

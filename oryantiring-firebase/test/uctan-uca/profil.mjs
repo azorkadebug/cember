@@ -11,7 +11,7 @@ await o.setViewport({width:390,height:844,deviceScaleFactor:2});await o.goto(T+'
 await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
 const tasma=async(p=o)=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0),kapandi=()=>o.waitForFunction(()=>!document.querySelector('dialog[open]'),{timeout:8000}),yazi=s=>o.$eval(s,e=>e.textContent)
 const yazdir=async(s,x)=>{await o.$eval(s,e=>{e.value=''});await o.type(s,x)}
-await o.click('[data-sekme=profil]');await tasma();assert.equal(await yazi('#pf-okul'),'Okulunu ekle')
+await o.click('[data-sekme=profil]');await o.waitForFunction(()=>!document.getElementById('pf-hesap').disabled,{timeout:9000});await tasma();assert.equal(await yazi('#pf-okul'),'Okulunu ekle')
 // profil henüz boşken açılan parkur, okul ve sınıf girilince onları alır
 await o.click('[data-sekme=parkurlar]');await o.click('#parkur-yeni');await o.waitForSelector('#parkur-dialog[open]');await o.type('#p-ad','Bahçe Turu');await o.click('#p-kaydet');await kapandi()
 await o.click('[data-sekme=profil]');await o.click('#pf-hesap');await o.waitForSelector('#profil-dialog[open]');await o.type('#pd-ad','Deniz Öğretmen');await o.type('#pd-okul','Örnek Ortaokulu');await o.click('#pd-kaydet');await kapandi()

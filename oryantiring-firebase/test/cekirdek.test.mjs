@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet,saatKur,numaraUret} from '../../web/oryantiring/cekirdek.js'
+import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet,saatKur,numaraUret,sinifOzu,sinifListesi} from '../../web/oryantiring/cekirdek.js'
 const p={basla:'s',bitis:'b',mod:'sirali',hedefler:[{o:'x'},{o:'y'}]}
 const ilk=yeniKosu({kod:'ABCDE',ad:'Ali',tur:'birey'})
 const k=okut(p,ilk,'s',100).kosu
@@ -66,4 +66,13 @@ test('rastgele numaralar üç rakamlı, benzersiz ve doluları atlar',()=>{
   assert.ok(a.every(n=>Number.isInteger(n) && n>=100 && n<=999 && n!==925 && n!==850))
   assert.equal(new Set(numaraUret(900)).size,900)
   assert.throws(()=>numaraUret(1,Array.from({length:900},(_,i)=>i+100)))
+})
+
+test('sınıf adları: yazım farkı aynı, 10-1 ile 101 ayrı; bozuk liste süzülür',()=>{
+  assert.equal(new Set(['5a','5-A','5 a','5_A'].map(sinifOzu)).size,1)
+  assert.notEqual(sinifOzu('10-1'),sinifOzu('101'))
+  assert.equal(sinifOzu('5S\u0327'),sinifOzu('5Ş'))
+  assert.notEqual(sinifOzu('5S'),sinifOzu('5Ş'))
+  assert.deepEqual(sinifListesi([5,null,{},'','5A','x'.repeat(13)]),['5A'])
+  assert.deepEqual(sinifListesi('5A'),[])
 })

@@ -1,4 +1,4 @@
-import {qrOku,ozet,yeniKosu,okut,siradaki,araSureler,sureYaz,saatKur} from './cekirdek.js'
+import {sinifOzu,sinifListesi,qrOku,ozet,yeniKosu,okut,siradaki,araSureler,sureYaz,saatKur} from './cekirdek.js'
 import {esitleyici,parkurAl} from './esitle.js'
 import {kameraAc} from './kamera.js'
 
@@ -259,38 +259,47 @@ function kimlikDoldur(kimlik) {
 kimlikDoldur(depo.oku('kimlik'))
 // Öğretmen sınıf listesi girdiyse öğrenci yazmaz, seçer.
 let bakilan='',siniflar=[]
-const sinifOzu=s=>s.toLocaleUpperCase('tr').replace(/[^0-9A-ZÇĞİÖŞÜ]+/g,'')
-const listeden=s=>siniflar.find(x=>sinifOzu(x)===sinifOzu(s)) || ''
+const LISTEDE_YOK='-'
+const listeden=s=>s ? siniflar.find(x=>sinifOzu(x)===sinifOzu(s)) || '' : ''
 function parkurGoster(x) {
-  const onceki=el('sinif-sec').hidden ? el('sinif').value : el('sinif-sec').value
-  siniflar=x && Array.isArray(x.siniflar) ? x.siniflar.filter(s=>typeof s==='string') : []
-  yaz('kod-bilgi',x ? [x.ad,x.okul].filter(Boolean).join(' · ') : '')
-  el('sinif-sec').replaceChildren(...['',...siniflar].map(s=>{
-    const o=oge('option','',s || 'Sınıfını seç')
+  const sec=el('sinif-sec')
+  if (!sec.hidden && sec.value && sec.value!==LISTEDE_YOK) el('sinif').value=sec.value
+  const yok=!sec.hidden && sec.value===LISTEDE_YOK
+  siniflar=sinifListesi(x?.siniflar)
+  const var_=!!siniflar.length
+  yaz('kod-bilgi',!x ? '' : !x.acik ? 'Bu parkur kapalı.' :
+    [x.ad,x.okul].filter(s=>s && typeof s==='string').map(s=>s.slice(0,80)).join(' · '))
+  sec.replaceChildren(...['',...siniflar,LISTEDE_YOK].map(s=>{
+    const o=oge('option','',s==='' ? 'Sınıfını seç' : s===LISTEDE_YOK ? 'Sınıfım listede yok' : s)
     o.value=s
     return o
   }))
-  el('sinif-sec').value=listeden(onceki)
-  el('sinif-sec').hidden=!siniflar.length
-  el('sinif').hidden=!!siniflar.length
+  sec.value=listeden(el('sinif').value.trim()) || (var_ && yok ? LISTEDE_YOK : '')
+  sec.hidden=!var_
+  el('sinif').hidden=var_
+  el('istege-bagli').hidden=var_
+  el('sinif-etiket').htmlFor=var_ ? 'sinif-sec' : 'sinif'
 }
 async function kodBak() {
   const kod=qrOku('#p='+el('kod').value.trim())?.kod || ''
   if (kod===bakilan) return
   bakilan=kod
-  let x=null
+  parkurGoster(null) // yanıt gelene dek önceki parkurun bilgisi kalmasın
+  let x=null,ulasilamadi=false
   if (kod) {
     try { x=await parkurAl(kod) }
-    catch { x=depo.oku('parkur.'+kod) }
+    catch { x=depo.oku('parkur.'+kod); ulasilamadi=true }
   }
-  if (kod===bakilan) parkurGoster(x)
+  if (kod!==bakilan) return
+  parkurGoster(x)
+  if (ulasilamadi) bakilan=''
 }
+addEventListener('online',kodBak)
 el('kod').addEventListener('input',kodBak)
 el('katil-form').onsubmit=async e=>{
   e.preventDefault()
   const kod=qrOku('#p='+el('kod').value.trim())?.kod
-  const sinif=el('sinif-sec').hidden ? el('sinif').value.trim() : el('sinif-sec').value
-  const bilgi={ad:el('ad').value.trim(),sinif,tur:tur()}
+  const bilgi={ad:el('ad').value.trim(),sinif:el('sinif').value.trim(),tur:tur()}
   if (!kod || !bilgi.ad || bilgi.ad.length>24 || bilgi.sinif.length>12)
     return yaz('katil-hata','Parkur kodunu, adını ve sınıfını kontrol et.')
   el('katil-dugme').disabled=true
@@ -301,9 +310,12 @@ el('katil-form').onsubmit=async e=>{
     catch { parkur=depo.oku('parkur.'+kod) }
     if (!parkur?.acik || !Array.isArray(parkur.hedefler))
       return yaz('katil-hata','Parkur kapalı veya bulunamadı. Kodu ve bağlantını kontrol et.')
-    if (Array.isArray(parkur.siniflar) && !siniflar.length) {
-      siniflar=parkur.siniflar
-      bilgi.sinif=listeden(sinif) || sinif
+    // Liste her zaman katılınan parkurdan kurulur; başka parkurun sınıfı geçmez.
+    parkurGoster(parkur)
+    if (siniflar.length) {
+      bilgi.sinif=el('sinif-sec').value
+      if (!bilgi.sinif) return yaz('katil-hata','Sınıfını listeden seç.')
+      if (bilgi.sinif===LISTEDE_YOK) bilgi.sinif=''
     }
     if (!depo.yaz('parkur.'+kod,parkur)) return
     depo.yaz('kimlik',bilgi)

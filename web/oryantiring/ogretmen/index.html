@@ -43,7 +43,7 @@
 
       <p class="giris-veya" aria-hidden="true">ya da</p>
       <button id="google-giris" type="button" class="dugme dugme-google"><img src="/oryantiring/ogretmen/google.svg" alt="" width="22" height="22">Google ile giriş yap</button>
-      <p class="giris-not">Öğretmenler Google ile girer, ilk girişte hesap kendiliğinden açılır. E-posta adresin, giriş zamanların, günlük açılış sayın ve parkur/koşu sayıların kaydedilir; bunları panel yöneticisi görür. Öğrenci sonuçlarını yalnız sen görürsün.</p>
+      <p class="giris-not">Öğretmenler Google ile girer, ilk girişte hesap kendiliğinden açılır. E-posta adresin, giriş zamanların, günlük açılış sayın ve parkur/koşu sayıların kaydedilir; bunları panel yöneticisi görür. Öğrenci sonuçlarını yalnız sen görürsün. Profiline yazdığın ad, okul, sınıflar ve ayarlar da kaydedilir; adını yalnız sen görürsün, okul adı ve sınıf listesi parkur kodunu bilen herkese görünür. Hesabını Profil bölümünden silebilirsin.</p>
     </div>
   </section>
 
@@ -235,7 +235,7 @@
 
         <div class="alan">
           <label for="p-minara">En kısa ara süre (sn)</label>
-          <input id="p-minara" name="minAra" type="number" min="0" max="300" value="5" inputmode="numeric">
+          <input id="p-minara" name="minAra" type="number" min="0" max="3600" value="5" inputmode="numeric">
         </div>
       </div>
 
@@ -316,15 +316,15 @@
 
   <!-- ============ PROFİL DİYALOĞU ============ -->
   <dialog id="profil-dialog" class="diyalog" aria-labelledby="pd-baslik">
-    <h2 id="pd-baslik" class="diyalog-baslik"></h2>
+    <h2 id="pd-baslik" class="diyalog-baslik" tabindex="-1"></h2>
     <form id="profil-form" class="parkur-form" novalidate>
       <div data-bolum="hesap" class="parkur-form">
         <div class="alan"><label for="pd-ad">Adın</label><input id="pd-ad" type="text" maxlength="60" autocomplete="name" placeholder="ör. Ayşe Öğretmen"></div>
         <div class="alan"><label for="pd-okul">Okulun</label><input id="pd-okul" type="text" maxlength="60" autocomplete="organization" placeholder="ör. Atatürk Ortaokulu"></div>
-        <p class="yer-not">Okul adı öğrencinin katılma ekranında ve QR kartlarında görünür. Adını yalnız sen görürsün. İkisi de boş kalabilir.</p>
+        <p class="yer-not">Okul adı öğrencinin katılma ekranında ve QR kartlarında görünür. Adını yalnız sen görürsün; boş bırakırsan Google adın yazar.</p>
       </div>
       <div data-bolum="sinif" class="parkur-form">
-        <p class="yer-not">Öğrenci katılırken sınıfını bu listeden seçer. Liste boşsa sınıfını kendisi yazar.</p>
+        <p class="yer-not">Öğrenci katılırken sınıfını bu listeden seçer, listede yoksa bunu işaretler. Liste boşsa sınıfını kendisi yazar.</p>
         <ul id="pd-siniflar" class="sinif-liste"></ul>
         <div class="alan"><label for="pd-sinif">Sınıf ekle</label>
           <div class="sinif-ekle"><input id="pd-sinif" type="text" maxlength="200" autocomplete="off" placeholder="ör. 5A, 5B, 6C"><button id="pd-sinif-ekle" type="button" class="dugme dugme-ikincil">Ekle</button></div></div>

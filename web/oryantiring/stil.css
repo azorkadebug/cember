@@ -1357,7 +1357,7 @@ input::placeholder {
   .baglanti { padding: 4px 8px; }
 }
 @media (max-width: 350px) { .marka-yazi { font-size: 13px; } }
-.kod-bilgi { font-size: 15px; font-weight: 600; text-align: center; color: var(--turkuaz-koyu); }
+.kod-bilgi { overflow-wrap: anywhere; font-size: 15px; font-weight: 600; text-align: center; color: var(--turkuaz-koyu); }
 select { width: 100%; min-height: 48px; padding: 10px 14px; border: var(--kenar); border-radius: var(--yaricap-kucuk); background: var(--yuzey); color: var(--murekkep); font: 600 17px/1.3 var(--font-govde); }
 select {
   -webkit-appearance: none;

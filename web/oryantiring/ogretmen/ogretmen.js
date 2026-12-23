@@ -10,11 +10,11 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import {
   getFirestore, connectFirestoreEmulator, collection, doc, query, where, onSnapshot,
-  getDocsFromServer, getCountFromServer, updateDoc, deleteDoc, writeBatch, runTransaction,
+  getDocFromServer, getDocsFromServer, getCountFromServer, updateDoc, deleteDoc, writeBatch, runTransaction,
   serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { FIREBASE, YONETICI } from '/oryantiring/ayar.js';
-import { jetonUret, numaraUret, ozet, sirala, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
+import { jetonUret, numaraUret, ozet, sirala, sinifListesi, sinifOzu, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
 import { qrcode } from '/oryantiring/kutuphane/qrcode.mjs';
 
 const ADRES = 'https://cember.org/oryantiring/';
@@ -48,6 +48,7 @@ const durum = {
   sonucDinleyici: null,
   form: null,            // açık parkur formunun durumu
   profil: { ...VARSAYILAN },
+  profilHazir: false,    // sunucudaki profil görülmeden hiçbir şey yazılmaz
 };
 const sureHucreleri = new Map(); // id -> {hucre, sonuc}
 const mesajlar = new Map();      // anahtar -> metin
@@ -86,9 +87,9 @@ function hataMetni(hata) {
     return `Bu hesabın bu işleme yetkisi yok${uid}.`;
   }
   if (kod.includes('unavailable') || kod.includes('network') || kod.includes('deadline')) {
-    return 'Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.';
+    return 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.';
   }
-  if (kod.includes('resource-exhausted')) return 'Günlük kullanım kotası doldu. Daha sonra yeniden deneyin.';
+  if (kod.includes('resource-exhausted')) return 'Günlük kullanım kotası doldu. Daha sonra yeniden dene.';
   if (kod.includes('not-found')) return 'Kayıt bulunamadı; başka bir cihazdan silinmiş olabilir.';
   return (hata && hata.message) || 'Bilinmeyen hata.';
 }
@@ -96,11 +97,14 @@ function hataMetni(hata) {
 /** Yazma işlemini sarar: gecikirse ve hata verirse görünür biçimde söyler. */
 async function islem(ne, calistir, hataGoster) {
   mesaj('islem', '');
+  let uyarildi = false;
   const bekle = setTimeout(() => {
-    mesaj('bekleme', `${ne}: sunucu yanıt vermiyor, internet bağlantısını kontrol edin. İşlem beklemede.`);
+    const metin = `${ne}: sunucu yanıt vermiyor, internet bağlantını kontrol et. İşlem beklemede.`;
+    if (hataGoster) { uyarildi = true; hataGoster(metin); } else mesaj('bekleme', metin);
   }, 8000);
   try {
     await calistir();
+    if (uyarildi) hataGoster('');
     return true;
   } catch (hata) {
     console.error(hata);
@@ -236,8 +240,8 @@ function googleHatasi(hata) {
   const kod = (hata && hata.code) || '';
   if (/popup-closed-by-user|cancelled-popup-request/.test(kod)) return '';
   console.error(hata);
-  if (kod.includes('popup-blocked')) return 'Tarayıcı Google penceresini engelledi. Açılır pencerelere izin verip yeniden deneyin.';
-  if (/credential-already-in-use|email-already-in-use/.test(kod)) return 'Bu Google hesabıyla önce ayrı bir öğretmen hesabı açılmış. O hesapla girip Profil bölümünden “Hesabımı sil” deyin, sonra yeniden bağlayın.';
+  if (kod.includes('popup-blocked')) return 'Tarayıcı Google penceresini engelledi. Açılır pencerelere izin verip yeniden dene.';
+  if (/credential-already-in-use|email-already-in-use/.test(kod)) return 'Bu Google hesabıyla önce ayrı bir öğretmen hesabı açılmış. O hesapla girip Profil bölümünden “Hesabımı sil” de, sonra yeniden bağla.';
   return hataMetni(hata);
 }
 
@@ -304,6 +308,11 @@ function durdur() {
   durum.sinif = null;
   durum.form = null;
   durum.profil = { ...VARSAYILAN };
+  durum.profilHazir = false;
+  profilCiz();
+  ['pf-ad', 'pf-harf', 'pf-okul', 'pf-eposta'].forEach((id) => { $(id).textContent = ''; });
+  ['pd-ad', 'pd-okul', 'pd-sinif'].forEach((id) => { $(id).value = ''; });
+  $('pd-siniflar').replaceChildren();
   ['pf-kosu', 'pf-biten'].forEach((id) => { $(id).textContent = '–'; });
   mesajlar.clear();
   mesaj('islem', '');
@@ -443,7 +452,7 @@ $('hesap-sil').addEventListener('click', async () => {
   const k = auth.currentUser;
   if (!k || k.uid === YONETICI) return;
   if (!await onayla('Hesabın silinsin mi?',
-    `${k.email} hesabı; bütün noktaları, parkurları, öğrenci sonuçları ve giriş kayıtlarıyla kalıcı olarak silinecek. Basılı QR’lar çalışmaz olur. Onaylarsan Google bir kez daha hesabını soracak.`)) return;
+    `${k.email} hesabı; profili, bütün noktaları, parkurları, öğrenci sonuçları ve giriş kayıtlarıyla kalıcı olarak silinecek. Basılı QR’lar çalışmaz olur. Onaylarsan Google bir kez daha hesabını soracak.`)) return;
   let kimlik = false;
   try {
     // Hesap silme taze giriş ister; veriden ÖNCE sorulur ki yarıda kalmasın.
@@ -467,17 +476,19 @@ $('hesap-sil').addEventListener('click', async () => {
 /* ---------- profil ---------- */
 
 const EN_COK_SINIF = 30;
-/** "5-a", "5 A" ve "5A" aynı sınıftır. */
-const sinifOzu = (s) => s.toLocaleUpperCase('tr').replace(/[^\p{L}\p{N}]+/gu, '');
 /** Öğrenci sayfasının parkurla birlikte okuduğu alanlar. */
 const okulAlanlari = (pf) => ({ okul: pf.okul, siniflar: pf.siniflar });
 
 function profilDinle(k) {
-  durum.dinleyiciler.push(onSnapshot(doc(db, 'profiller', k.uid), (b) => {
+  durum.dinleyiciler.push(onSnapshot(doc(db, 'profiller', k.uid), { includeMetadataChanges: true }, (b) => {
+    // Çevrimdışıyken gelen "belge yok" bilgisi gerçek sayılmaz.
+    if (b.exists() || !b.metadata.fromCache) durum.profilHazir = true;
     durum.profil = { ...VARSAYILAN, ...(b.exists() ? b.data() : {}) };
     profilCiz();
   }, (hata) => {
     console.error(hata);
+    durum.profilHazir = false;
+    profilCiz();
     mesaj('d-profil', `Profil alınamadı. ${hataMetni(hata)}`);
   }));
 }
@@ -488,20 +499,24 @@ function profilCiz() {
   const ad = pf.ad || (k && (k.displayName || k.email)) || '';
   $('pf-ad').textContent = ad;
   $('pf-harf').textContent = ad.trim().charAt(0).toLocaleUpperCase('tr');
-  $('pf-okul').textContent = pf.okul || 'Okulunu ekle';
+  const hazir = durum.profilHazir;
+  ['pf-hesap', 'pf-sinif', 'pf-ayar'].forEach((id) => { $(id).disabled = !hazir; });
+  $('pf-okul').textContent = hazir ? pf.okul || 'Okulunu ekle' : 'Yükleniyor…';
   $('pf-eposta').textContent = k ? k.email : '';
   $('pf-parkur').textContent = durum.parkurlar.length;
   const ilk = pf.siniflar.slice(0, 3).join(', ');
-  $('pf-sinif-ozet').textContent = !pf.siniflar.length ? 'Ekle'
+  $('pf-sinif-ozet').textContent = !hazir ? '' : !pf.siniflar.length ? 'Ekle'
     : pf.siniflar.length > 3 ? `${ilk} +${pf.siniflar.length - 3}` : ilk;
-  $('pf-ayar-ozet').textContent = `${pf.adet} nokta, ${pf.mod === 'sirali' ? 'sıralı' : 'serbest'}`;
+  $('pf-ayar-ozet').textContent = !hazir ? '' : `${pf.adet} nokta, ${pf.mod === 'sirali' ? 'sıralı' : 'serbest'}`;
 }
 
 async function profilSayilari() {
+  const { uid } = auth.currentUser;
   try {
     const [kosu, biten] = (await Promise.all([benimkiler('sonuclar'),
       query(benimkiler('sonuclar'), where('durum', '==', 'bitti'))].map((s) => getCountFromServer(s))))
       .map((c) => c.data().count);
+    if (!auth.currentUser || auth.currentUser.uid !== uid) return;
     $('pf-kosu').textContent = kosu;
     $('pf-biten').textContent = biten;
   } catch (hata) {
@@ -511,6 +526,7 @@ async function profilSayilari() {
 
 const BOLUMLER = { hesap: 'Adım ve okulum', sinif: 'Sınıflarım', ayar: 'Parkur ayarlarım' };
 let formSiniflar = [];
+let formIlk = null; // açılıştaki değerler: yalnız değişen yazılır
 
 function profilHatasi(metin) {
   $('pd-hata').textContent = metin;
@@ -518,6 +534,7 @@ function profilHatasi(metin) {
 }
 
 function profilFormuAc(bolum) {
+  if (!durum.profilHazir) return;
   const pf = durum.profil;
   const k = auth.currentUser;
   $('pd-baslik').textContent = BOLUMLER[bolum];
@@ -528,17 +545,25 @@ function profilFormuAc(bolum) {
   $('pd-adet').value = pf.adet;
   $('pd-mod').value = pf.mod;
   $('pd-minara').value = pf.minAra;
-  formSiniflar = [...pf.siniflar];
+  formSiniflar = sinifListesi(pf.siniflar);
+  formIlk = { ad: $('pd-ad').value, okul: pf.okul, siniflar: formSiniflar };
   siniflariCiz();
   profilHatasi('');
   $('profil-form').dataset.acik = bolum;
   ac($('profil-dialog'));
+  if (bolum === 'sinif') $('pd-baslik').focus(); // ilk odak "sınıfı çıkar" düğmesine düşmesin
 }
 
 function siniflariCiz() {
   $('pd-siniflar').replaceChildren(...formSiniflar.map((s) => {
     const li = el('li', '', s);
-    const sil = dugme('✕', () => { formSiniflar = formSiniflar.filter((x) => x !== s); siniflariCiz(); }, 'sinif-sil');
+    const sil = dugme('✕', () => { 
+      const i = formSiniflar.indexOf(s);
+      formSiniflar = formSiniflar.filter((x) => x !== s);
+      siniflariCiz();
+      const kalan = $('pd-siniflar').children;
+      (kalan.length ? kalan[Math.min(i, kalan.length - 1)].querySelector('button') : $('pd-sinif')).focus();
+    }, 'sinif-sil');
     sil.setAttribute('aria-label', `${s} sınıfını çıkar`);
     li.append(sil);
     return li;
@@ -547,7 +572,10 @@ function siniflariCiz() {
 
 /** Kutudaki sınıfları listeye alır; sorun varsa false. */
 function sinifEkle() {
-  const yeni = $('pd-sinif').value.split(/[,;\n]+/).map((s) => s.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr')).filter(Boolean);
+  const girilen = $('pd-sinif').value.normalize('NFC').trim();
+  // "5A 5B 6C" de ayrı sınıflardır; "5 B" ya da "Hazırlık A" değildir.
+  const ayrac = /^\d+\p{L}([\s,;]+\d+\p{L})+$/u.test(girilen) ? /[\s,;]+/ : /[,;\n]+/;
+  const yeni = girilen.split(ayrac).map((s) => s.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr')).filter(Boolean);
   if (yeni.some((s) => s.length > 12 || !sinifOzu(s))) { profilHatasi('Sınıf adı en çok 12 karakter olabilir; birden çok sınıfı virgülle ayır.'); return false; }
   const liste = [...formSiniflar];
   yeni.forEach((s) => { if (!liste.some((x) => sinifOzu(x) === sinifOzu(s))) liste.push(s); });
@@ -565,39 +593,57 @@ $('pf-hesap').addEventListener('click', () => profilFormuAc('hesap'));
 $('pf-sinif').addEventListener('click', () => profilFormuAc('sinif'));
 $('pf-ayar').addEventListener('click', () => profilFormuAc('ayar'));
 $('pd-vazgec').addEventListener('click', () => kapat($('profil-dialog')));
+// Kayıt sürerken pencere kapanmaz: "vazgeçilen" değişiklik arkadan yazılmasın.
+$('profil-dialog').addEventListener('cancel', (o) => { if ($('pd-kaydet').disabled) o.preventDefault(); });
 
 $('profil-form').addEventListener('submit', async (olay) => {
   olay.preventDefault();
-  if ($('pd-kaydet').disabled) return;
+  if ($('pd-kaydet').disabled || !durum.profilHazir) return;
   const bolum = $('profil-form').dataset.acik;
-  const yeni = { ...durum.profil };
+  const ilk = formIlk;
+  const degisen = {};
   if (bolum === 'hesap') {
-    yeni.ad = $('pd-ad').value.trim();
-    yeni.okul = $('pd-okul').value.trim();
+    ['ad', 'okul'].forEach((a) => {
+      const deger = $(`pd-${a}`).value.trim();
+      if (deger !== ilk[a]) degisen[a] = deger;
+    });
   } else if (bolum === 'sinif') {
     if (!sinifEkle()) return;
-    yeni.siniflar = formSiniflar;
   } else {
-    yeni.adet = Number($('pd-adet').value);
-    yeni.mod = $('pd-mod').value;
-    yeni.minAra = Number($('pd-minara').value);
-    if (!adetUygun(yeni.adet)) { profilHatasi(ADET_HATASI); return; }
-    if ($('pd-minara').value === '' || !Number.isInteger(yeni.minAra) || yeni.minAra < 0 || yeni.minAra > 3600) {
+    degisen.adet = Number($('pd-adet').value);
+    degisen.mod = $('pd-mod').value;
+    degisen.minAra = Number($('pd-minara').value);
+    if (!adetUygun(degisen.adet)) { profilHatasi(ADET_HATASI); return; }
+    if ($('pd-minara').value === '' || !Number.isInteger(degisen.minAra) || degisen.minAra < 0 || degisen.minAra > 3600) {
       profilHatasi('En kısa ara 0–3600 saniye arasında bir tam sayı olmalı.');
       return;
     }
   }
-  $('pd-kaydet').disabled = true;
+  const siniflar = formSiniflar;
+  const iceriyor = (liste, s) => liste.some((x) => sinifOzu(x) === sinifOzu(s));
+  const dugmeler = [$('pd-kaydet'), $('pd-vazgec')];
+  profilHatasi('');
+  dugmeler.forEach((b) => { b.disabled = true; });
   const oldu = await islem('Profili kaydetme', async () => {
-    const toplu = writeBatch(db);
-    toplu.set(doc(db, 'profiller', auth.currentUser.uid), {
-      ad: yeni.ad, okul: yeni.okul, siniflar: yeni.siniflar, adet: yeni.adet, mod: yeni.mod, minAra: yeni.minAra,
+    if (!navigator.onLine) throw new Error('İnternet bağlantısı yok; değişiklik kaydedilmedi.');
+    const ref = doc(db, 'profiller', auth.currentUser.uid);
+    // Okul ve sınıflar parkurlara da işlenir ki öğrenci hemen görsün.
+    const parkurlar = bolum === 'ayar' ? [] : (await getDocsFromServer(benimkiler('parkurlar'))).docs;
+    // Sunucudaki son hal okunup yalnız değişen yazılır; başka cihazdaki düzenleme ezilmez.
+    await runTransaction(db, async (t) => {
+      const b = await t.get(ref);
+      const yeni = { ...VARSAYILAN, ...(b.exists() ? b.data() : {}), ...degisen };
+      if (bolum === 'sinif') {
+        const kalan = yeni.siniflar.filter((s) => iceriyor(siniflar, s) || !iceriyor(ilk.siniflar, s));
+        yeni.siniflar = [...kalan, ...siniflar.filter((s) => !iceriyor(kalan, s) && !iceriyor(ilk.siniflar, s))]
+          .sort((x, y) => x.localeCompare(y, 'tr', { numeric: true }));
+        if (yeni.siniflar.length > EN_COK_SINIF) throw new Error(`En çok ${EN_COK_SINIF} sınıf ekleyebilirsin.`);
+      }
+      t.set(ref, yeni);
+      parkurlar.forEach((p) => t.update(p.ref, okulAlanlari(yeni)));
     });
-    // Okul ve sınıflar açık parkurlara da işlenir ki öğrenci hemen görsün.
-    if (bolum !== 'ayar') durum.parkurlar.forEach((p) => toplu.update(doc(db, 'parkurlar', p.kod), okulAlanlari(yeni)));
-    await toplu.commit();
   }, profilHatasi);
-  $('pd-kaydet').disabled = false;
+  dugmeler.forEach((b) => { b.disabled = false; });
   if (oldu) kapat($('profil-dialog'));
 });
 
@@ -1339,8 +1385,18 @@ async function parkurKaydet() {
     yeniNoktalar.push(taslak);
     return taslak;
   });
+  // Profil daha gelmediyse sunucudan okunur; okunamazsa var olan parkurun okuluna dokunulmaz.
+  let profil = durum.profilHazir ? durum.profil : null;
+  if (!profil) {
+    try {
+      profil = { ...VARSAYILAN, ...(await getDocFromServer(doc(db, 'profiller', uid))).data() };
+    } catch (hata) {
+      console.warn('Profil okunamadı', hata);
+      if (!form.kod) throw new Error('Profilin henüz alınamadı; birkaç saniye sonra yeniden dene.');
+    }
+  }
   if (secilenler.some((n) => !n)) throw new Error('Listede QR’ı silinmiş hedef var; ✕ ile çıkarın.');
-  const ortak = { ad, mod: secilenMod.value, minAra, ...okulAlanlari(durum.profil) };
+  const ortak = { ad, mod: secilenMod.value, minAra, ...(profil ? okulAlanlari(profil) : {}) };
   const noktalariYaz = (t) => {
     yeniNoktalar.forEach(({ id, ...n }) => t.set(doc(db, 'noktalar', id), { sahip: uid, ...n, olustu: serverTimestamp() }));
     adlar.forEach(({ id, ad: yeniAd }) => t.update(doc(db, 'noktalar', id), { ad: yeniAd }));
