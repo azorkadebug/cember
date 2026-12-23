@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet,saatKur} from '../../web/oryantiring/cekirdek.js'
+import {okut,yeniKosu,qrOku,csv,sirala,sureYaz,supheli,ozet,saatKur,numaraUret} from '../../web/oryantiring/cekirdek.js'
 const p={basla:'s',bitis:'b',mod:'sirali',hedefler:[{o:'x'},{o:'y'}]}
 const ilk=yeniKosu({kod:'ABCDE',ad:'Ali',tur:'birey'})
 const k=okut(p,ilk,'s',100).kosu
@@ -60,4 +60,10 @@ test('saat değişse de süre doğru; uykuda geçen süre sayılır',()=>{
 test('sw.js sürümü kabuk dosyalarıyla uyumlu',async()=>{
   const {execFileSync}=await import('node:child_process')
   execFileSync(process.execPath,[new URL('../surum.mjs',import.meta.url).pathname,'--denetle'])
+})
+test('rastgele numaralar üç rakamlı, benzersiz ve doluları atlar',()=>{
+  const a=numaraUret(40,[925,'850',1]);assert.equal(new Set(a).size,40)
+  assert.ok(a.every(n=>Number.isInteger(n) && n>=100 && n<=999 && n!==925 && n!==850))
+  assert.equal(new Set(numaraUret(900)).size,900)
+  assert.throws(()=>numaraUret(1,Array.from({length:900},(_,i)=>i+100)))
 })

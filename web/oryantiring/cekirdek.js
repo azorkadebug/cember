@@ -2,6 +2,17 @@ export const ALFABE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const rastgele = n => crypto.getRandomValues(new Uint8Array(n))
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('')
 export const jetonUret = n => Array.from(rastgele(n), b => ALFABE[b % 32]).join('')
+// Kullanılmayan rastgele üç rakamlı nokta numaraları (100–999).
+export function numaraUret(adet, dolu=[]) {
+  const yok = new Set(dolu.map(Number)), bos = []
+  for (let n = 100; n < 1000; n++) if (!yok.has(n)) bos.push(n)
+  if (adet > bos.length) throw new Error('Boş üç rakamlı numara kalmadı.')
+  for (let i = 0; i < adet; i++) {
+    const j = i + crypto.getRandomValues(new Uint32Array(1))[0] % (bos.length-i)
+    ;[bos[i],bos[j]] = [bos[j],bos[i]]
+  }
+  return bos.slice(0,adet)
+}
 export async function ozet(kod, jeton) {
   const veri = new TextEncoder().encode((kod + ':' + jeton).toUpperCase())
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', veri))).slice(0,24)
