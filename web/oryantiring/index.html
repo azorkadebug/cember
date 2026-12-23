@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF6EA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Oryantiring">
+  <meta name="description" content="Okul bahçesinde QR kodlu oryantiring koşusu — Çember">
+  <title>Oryantiring · Çember</title>
+  <link rel="icon" type="image/svg+xml" href="/oryantiring/simge.svg">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/oryantiring/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/oryantiring/stil.css">
+</head>
+<body>
+  <header class="ust-bar">
+    <div class="marka">
+      <span class="bayrak" aria-hidden="true"></span>
+      <span class="marka-yazi">Çember <b>Oryantiring</b></span>
+    </div>
+    <div id="baglanti" class="baglanti" role="status" aria-live="polite"></div>
+  </header>
+
+  <main class="uygulama">
+    <!-- ============ KATILMA EKRANI ============ -->
+    <section id="ekran-katil" class="ekran ekran-katil" hidden aria-labelledby="katil-baslik">
+      <div class="katil-kart">
+        <div class="katil-bas">
+          <span class="bayrak bayrak-buyuk" aria-hidden="true"></span>
+          <div>
+            <h1 id="katil-baslik">Koşuya Hazır mısın?</h1>
+            <p class="katil-alt">Parkur kodunu gir, hedefleri bul!</p>
+          </div>
+        </div>
+
+        <form id="katil-form" class="katil-form" autocomplete="off">
+          <div class="alan">
+            <label for="kod">Parkur kodu</label>
+            <input
+              id="kod"
+              name="kod"
+              type="text"
+              maxlength="5"
+              required
+              autocapitalize="characters"
+              autocorrect="off"
+              autocomplete="off"
+              spellcheck="false"
+              enterkeyhint="next"
+              placeholder="5 harfli kod">
+          </div>
+
+          <fieldset class="tur-secim">
+            <legend>Nasıl koşuyorsun?</legend>
+            <div class="tur-kutular">
+              <label class="tur-secenek">
+                <input type="radio" name="tur" value="birey" checked>
+                <span>Tek Başına</span>
+              </label>
+              <label class="tur-secenek">
+                <input type="radio" name="tur" value="takim">
+                <span>Takım</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="alan">
+            <label id="ad-etiket" for="ad">Takma adın</label>
+            <input
+              id="ad"
+              name="ad"
+              type="text"
+              maxlength="24"
+              required
+              autocomplete="off"
+              enterkeyhint="next"
+              placeholder="Örn. Hızlı Tilki">
+            <p class="mahrem-not">Gerçek ad-soyad yerine takma ad yaz.</p>
+          </div>
+
+          <div class="alan">
+            <label for="sinif">Sınıf <span class="istege-bagli">(isteğe bağlı)</span></label>
+            <input
+              id="sinif"
+              name="sinif"
+              type="text"
+              maxlength="12"
+              autocomplete="off"
+              enterkeyhint="go"
+              placeholder="Örn. 5-B">
+          </div>
+
+          <p id="katil-hata" class="hata-kutu" role="alert" aria-live="assertive"></p>
+
+          <button id="katil-dugme" type="submit" class="dugme dugme-ana">Koşuya Katıl</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ KOŞU EKRANI ============ -->
+    <section id="ekran-kosu" class="ekran ekran-kosu" hidden aria-label="Koşu ekranı">
+      <div class="kosu-ust">
+        <div class="kosu-kimlik">
+          <h1 id="parkur-ad" class="parkur-ad"></h1>
+          <p id="kosu-ad" class="kosu-ad"></p>
+        </div>
+        <button id="birak" type="button" class="dugme dugme-birak">Bırak</button>
+      </div>
+
+      <div class="kosu-gosterge">
+        <div class="sure-kutu" aria-label="Geçen süre">
+          <span class="gosterge-etiket">Süre</span>
+          <span id="sure" class="sure-deger"></span>
+        </div>
+        <div class="sayac-kutu" aria-label="Bulunan hedefler">
+          <span class="gosterge-etiket">Hedef</span>
+          <span id="sayac" class="sayac-deger"></span>
+        </div>
+      </div>
+
+      <div class="kosu-hedef">
+        <div class="yonerge-kart">
+          <span class="bayrak bayrak-mini" aria-hidden="true"></span>
+          <p id="yonerge" class="yonerge-metin" aria-live="polite"></p>
+        </div>
+        <ol id="ilerleme" class="ilerleme" aria-label="Hedef sırası"></ol>
+      </div>
+
+      <div class="kamera-bolum">
+        <div id="kamera-kutu" class="kamera-kutu">
+          <video id="video" playsinline muted autoplay></video>
+          <div class="nisan" aria-hidden="true">
+            <span class="kose k-su"></span>
+            <span class="kose k-sa"></span>
+            <span class="kose k-au"></span>
+            <span class="kose k-aa"></span>
+            <span class="tarama-cizgi"></span>
+          </div>
+        </div>
+        <p id="kamera-hata" class="kamera-hata" role="alert" aria-live="polite"></p>
+        <button id="kamera-ac" type="button" class="dugme dugme-turuncu kamera-ac" hidden>Kamerayı Aç</button>
+      </div>
+
+      <form id="elle-form" class="elle-form" autocomplete="off">
+        <label for="elle-kod" class="sr-only">Elle hedef kodu</label>
+        <input
+          id="elle-kod"
+          name="kod"
+          type="text"
+          autocapitalize="characters"
+          autocorrect="off"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="send"
+          placeholder="QR okunmuyorsa kodu yaz">
+        <button type="submit" class="dugme dugme-elle">Okut</button>
+      </form>
+
+      <div id="bildirim" class="bildirim" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- ============ SONUÇ EKRANI ============ -->
+    <section id="ekran-sonuc" class="ekran ekran-sonuc" hidden aria-labelledby="sonuc-baslik">
+      <div class="sonuc-kart">
+        <div class="sonuc-tac">
+          <span class="bayrak bayrak-buyuk" aria-hidden="true"></span>
+          <h1 id="sonuc-baslik" class="sonuc-baslik"></h1>
+          <div id="sonuc-sure" class="sonuc-sure"></div>
+          <p id="sonuc-ozet" class="sonuc-ozet"></p>
+        </div>
+
+        <div class="ara-bolum">
+          <h2 class="ara-baslik">Hedef Ara Süreleri</h2>
+          <ol id="ara-liste" class="ara-liste"></ol>
+        </div>
+
+        <button id="yeni-kosu" type="button" class="dugme dugme-ana">Yeni Koşu</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ ONAY DİYALOĞU ============ -->
+  <dialog id="onay" class="diyalog" aria-labelledby="onay-baslik" aria-describedby="onay-metin">
+    <h2 id="onay-baslik" class="diyalog-baslik"></h2>
+    <p id="onay-metin" class="diyalog-metin"></p>
+    <div class="diyalog-eylem">
+      <button id="onay-hayir" type="button" class="dugme dugme-ikincil">Vazgeç</button>
+      <button id="onay-evet" type="button" class="dugme dugme-tehlike">Evet</button>
+    </div>
+  </dialog>
+
+  <script src="/oryantiring/kutuphane/jsQR.js" defer></script>
+  <script type="module" src="/oryantiring/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// Çember Oryantiring — güvenlik kuralları (bkz. SOZLESME.md).
+// Ayrı bir Firebase projesine aittir; depodaki kök firestore.rules ile ilgisi yoktur.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Yayından önce gerçek öğretmen uid'i ile değiştirilecek
+    // (Firebase konsolu → Authentication → Users). Yer tutucu kaldıkça
+    // hiçbir hesap öğretmen sayılmaz.
+    function ogretmenUid() {
+      return 'W6aLqx2wBxXLcSetevzdzE2pAQx1';
+    }
+
+    function ogretmen() {
+      return request.auth != null
+        && request.auth.uid == ogretmenUid()
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
+    match /noktalar/{id} {
+      allow read, write: if ogretmen();
+    }
+
+    // Kodu bilen tek parkuru okuyabilir; parkurları yalnız öğretmen listeler.
+    match /parkurlar/{kod} {
+      allow get: if true;
+      allow list, create, update, delete: if ogretmen();
+    }
+
+    // Belge kimliği istemcide rastgele üretilir ve koşunun anahtarıdır:
+    // kimliği bilen okuyup güncelleyebilir, ama listeleyemez.
+    match /sonuclar/{id} {
+      allow get: if true;
+      allow list, delete: if ogretmen();
+
+      allow create: if id.matches('^[0-9a-fA-F]{20}$')
+        && alanlarGecerli(request.resource.data)
+        && parkurKabul(request.resource.data.p);
+
+      // Bitmiş/bırakılmış koşuda yalnız z değişebilir (yeniden gönderim);
+      // bu, parkur kapandıktan çok sonra da serbesttir.
+      allow update: if alanlarGecerli(request.resource.data)
+        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['z'])
+          || (resource.data.durum == 'kosuyor'
+            && ilerleme(resource.data, request.resource.data)
+            && parkurKabul(resource.data.p)));
+    }
+
+    function ilerleme(eski, yeni) {
+      return yeni.p == eski.p
+        && yeni.ad == eski.ad
+        && yeni.tur == eski.tur
+        && yeni.sinif == eski.sinif
+        && yeni.basla == eski.basla
+        && yeni.okutma.size() >= eski.okutma.size()
+        && yeni.yanlis >= eski.yanlis;
+    }
+
+    // Parkur var ve açık, ya da kapanalı 2 gün olmamış.
+    function parkurKabul(kod) {
+      let parkur = get(/databases/$(database)/documents/parkurlar/$(kod)).data;
+      return parkur.acik == true
+        || (parkur.kapandi is timestamp
+          && request.time < parkur.kapandi + duration.value(2, 'd'));
+    }
+
+    // DİKKAT: kurallarda döngü yoktur, `okutma` dizisinin ÖĞELERİ ({i, t})
+    // burada doğrulanamaz; yalnız dizi olduğu ve en çok 40 öğe taşıdığı
+    // denetlenir. Sonucu okuyan taraf (öğretmen paneli) bozuk, yinelenen ya da
+    // sınır dışı öğelere dayanıklı olmak ZORUNDA.
+    function alanlarGecerli(d) {
+      return d.keys().hasAll(['p', 'ad', 'tur', 'sinif', 'basla', 'okutma', 'yanlis', 'bitis', 'durum', 'z'])
+        && d.keys().hasOnly(['p', 'ad', 'tur', 'sinif', 'basla', 'okutma', 'yanlis', 'bitis', 'durum', 'z'])
+        && d.p is string && d.p.matches('^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$')
+        && d.ad is string && d.ad.size() >= 1 && d.ad.size() <= 24
+        && d.tur in ['birey', 'takim']
+        && d.sinif is string && d.sinif.size() <= 12
+        // ms cinsinden epoch; cihaz saati kaymış olabilir diye geniş (2020–2100)
+        && d.basla is int && d.basla >= 1577836800000 && d.basla <= 4102444800000
+        && d.okutma is list && d.okutma.size() <= 40
+        && d.yanlis is int && d.yanlis >= 0 && d.yanlis <= 10000
+        && d.durum in ['kosuyor', 'bitti', 'birakti']
+        // süre en çok 7 gün
+        && (d.bitis == null || (d.bitis is int && d.bitis >= 0 && d.bitis <= 604800000))
+        && (d.durum != 'bitti' || d.bitis != null)
+        && (d.durum != 'kosuyor' || d.bitis == null)
+        && d.z == request.time;
+    }
+  }
+}

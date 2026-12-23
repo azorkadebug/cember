@@ -1,0 +1,953 @@
+// Çember Oryantiring — öğretmen paneli (bkz. oryantiring-firebase/SOZLESME.md).
+// Kullanıcı verisi yalnız textContent/value ile basılır.
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+import {
+  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence,
+  connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import {
+  getFirestore, connectFirestoreEmulator, collection, doc, query, where, limit, onSnapshot,
+  getDocsFromServer, updateDoc, deleteDoc, writeBatch, runTransaction,
+  serverTimestamp, Timestamp,
+} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import { FIREBASE } from '/oryantiring/ayar.js';
+import { jetonUret, ozet, sirala, supheli, sureYaz, csv } from '/oryantiring/cekirdek.js';
+import { qrcode } from '/oryantiring/kutuphane/qrcode.mjs';
+
+const ADRES = 'https://cember.org/oryantiring/';
+const EN_COK_HEDEF = 40;
+const KOD_DESENI = /^[A-HJ-NP-Z2-9]{5}$/;
+
+const $ = (id) => document.getElementById(id);
+
+const app = initializeApp(FIREBASE);
+// initializeAuth: açılır pencere çözümleyicisi (ve onun iframe'i) yüklenmez.
+const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence],
+});
+const db = getFirestore(app);
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
+
+const durum = {
+  noktalar: [],
+  parkurlar: [],
+  sonuclar: [],          // seçili parkurun ham belgeleri
+  seciliKod: '',
+  sinif: null,           // null: tümü
+  ayrintiId: null,
+  dinleyiciler: [],
+  sonucDinleyici: null,
+  form: null,            // açık parkur formunun durumu
+};
+const sureHucreleri = new Map(); // id -> {hucre, sonuc}
+const mesajlar = new Map();      // anahtar -> metin
+
+/* ---------- genel yardımcılar ---------- */
+
+function el(etiket, sinif, metin) {
+  const e = document.createElement(etiket);
+  if (sinif) e.className = sinif;
+  if (metin !== undefined) e.textContent = metin;
+  return e;
+}
+
+function dugme(metin, islem, sinif) {
+  const b = el('button', sinif, metin);
+  b.type = 'button';
+  b.addEventListener('click', (olay) => {
+    olay.stopPropagation();
+    islem(b);
+  });
+  return b;
+}
+
+function mesaj(anahtar, metin) {
+  if (metin) mesajlar.set(anahtar, metin);
+  else mesajlar.delete(anahtar);
+  const kutu = $('panel-hata');
+  kutu.textContent = [...mesajlar.values()].join(' ');
+  kutu.hidden = mesajlar.size === 0;
+}
+
+function hataMetni(hata) {
+  const kod = (hata && hata.code) || '';
+  if (kod.includes('permission-denied')) {
+    const uid = auth.currentUser ? ` (uid: ${auth.currentUser.uid})` : '';
+    return `Bu hesabın bu işleme yetkisi yok${uid}.`;
+  }
+  if (kod.includes('unavailable') || kod.includes('network') || kod.includes('deadline')) {
+    return 'Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.';
+  }
+  if (kod.includes('resource-exhausted')) return 'Günlük kullanım kotası doldu. Daha sonra yeniden deneyin.';
+  if (kod.includes('not-found')) return 'Kayıt bulunamadı; başka bir cihazdan silinmiş olabilir.';
+  return (hata && hata.message) || 'Bilinmeyen hata.';
+}
+
+/** Yazma işlemini sarar: gecikirse ve hata verirse görünür biçimde söyler. */
+async function islem(ne, calistir, hataGoster) {
+  mesaj('islem', '');
+  const bekle = setTimeout(() => {
+    mesaj('bekleme', `${ne}: sunucu yanıt vermiyor, internet bağlantısını kontrol edin. İşlem beklemede.`);
+  }, 8000);
+  try {
+    await calistir();
+    return true;
+  } catch (hata) {
+    console.error(hata);
+    const metin = `${ne} yapılamadı. ${hataMetni(hata)}`;
+    if (hataGoster) hataGoster(metin);
+    else mesaj('islem', metin);
+    return false;
+  } finally {
+    clearTimeout(bekle);
+    mesaj('bekleme', '');
+  }
+}
+
+function ac(dialog) {
+  if (dialog.open) return;
+  if (dialog.showModal) dialog.showModal();
+  else dialog.setAttribute('open', '');
+}
+
+function kapat(dialog) {
+  if (!dialog.open) return;
+  if (dialog.close) dialog.close();
+  else {
+    dialog.removeAttribute('open');
+    dialog.dispatchEvent(new Event('close'));
+  }
+}
+
+function onayla(baslik, metin, evetMetni = 'Sil') {
+  const d = $('onay');
+  if (d.open) return Promise.resolve(false);
+  $('onay-baslik').textContent = baslik;
+  $('onay-metin').textContent = metin;
+  $('onay-evet').textContent = evetMetni;
+  return new Promise((coz) => {
+    let cevap = false;
+    const evet = (o) => { o.preventDefault(); cevap = true; kapat(d); };
+    const hayir = (o) => { o.preventDefault(); kapat(d); };
+    const bitti = () => {
+      $('onay-evet').removeEventListener('click', evet);
+      $('onay-hayir').removeEventListener('click', hayir);
+      d.removeEventListener('close', bitti);
+      coz(cevap);
+    };
+    $('onay-evet').addEventListener('click', evet);
+    $('onay-hayir').addEventListener('click', hayir);
+    d.addEventListener('close', bitti);
+    ac(d);
+  });
+}
+
+function qrSvg(metin, etiket) {
+  const qr = qrcode(0, 'Q');
+  qr.addData(metin);
+  qr.make();
+  const n = qr.getModuleCount();
+  const bosluk = 4;
+  const boy = n + 2 * bosluk;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${boy} ${boy}`);
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', etiket);
+  const zemin = document.createElementNS(NS, 'rect');
+  zemin.setAttribute('width', String(boy));
+  zemin.setAttribute('height', String(boy));
+  zemin.setAttribute('fill', '#fff');
+  let yol = '';
+  for (let s = 0; s < n; s += 1) {
+    for (let k = 0; k < n; k += 1) {
+      if (qr.isDark(s, k)) yol += `M${k + bosluk} ${s + bosluk}h1v1h-1z`;
+    }
+  }
+  const kareler = document.createElementNS(NS, 'path');
+  kareler.setAttribute('d', yol);
+  kareler.setAttribute('fill', '#000');
+  svg.append(zemin, kareler);
+  return svg;
+}
+
+const parkurBul = (kod) => durum.parkurlar.find((p) => p.kod === kod) || null;
+const hedefleri = (p) => (Array.isArray(p && p.hedefler) ? p.hedefler : []);
+
+/* ---------- giriş ve oturum ---------- */
+
+$('giris-form').addEventListener('submit', async (olay) => {
+  olay.preventDefault();
+  const kutu = $('giris-hata');
+  kutu.textContent = '';
+  kutu.hidden = true;
+  const dugmesi = olay.target.querySelector('[type=submit], button:not([type])');
+  if (dugmesi) dugmesi.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, $('eposta').value.trim(), $('sifre').value);
+    $('sifre').value = '';
+  } catch (hata) {
+    console.error(hata);
+    const kod = hata.code || '';
+    let metin = 'Giriş yapılamadı. ' + (hata.message || '');
+    if (/invalid-credential|wrong-password|user-not-found|invalid-email|missing-password/.test(kod)) {
+      metin = 'E-posta ya da şifre hatalı.';
+    } else if (kod.includes('too-many-requests')) {
+      metin = 'Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin.';
+    } else if (kod.includes('network')) {
+      metin = 'Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.';
+    }
+    kutu.textContent = metin;
+    kutu.hidden = false;
+  } finally {
+    if (dugmesi) dugmesi.disabled = false;
+  }
+});
+
+$('cikis').addEventListener('click', () => {
+  signOut(auth).catch((hata) => mesaj('islem', 'Çıkış yapılamadı. ' + hataMetni(hata)));
+});
+
+onAuthStateChanged(auth, (kullanici) => {
+  durdur();
+  $('ekran-giris').hidden = !!kullanici;
+  $('ekran-panel').hidden = !kullanici;
+  if (kullanici) baslat();
+});
+
+function durdur() {
+  durum.dinleyiciler.forEach((b) => b());
+  durum.dinleyiciler = [];
+  if (durum.sonucDinleyici) durum.sonucDinleyici();
+  durum.sonucDinleyici = null;
+  durum.noktalar = [];
+  durum.parkurlar = [];
+  durum.sonuclar = [];
+  durum.seciliKod = '';
+  durum.sinif = null;
+  durum.form = null;
+  mesajlar.clear();
+  mesaj('islem', '');
+  document.querySelectorAll('dialog[open]').forEach(kapat);
+  $('nokta-liste').replaceChildren();
+  $('parkur-liste').replaceChildren();
+  $('baski').replaceChildren();
+  sonuclariCiz();
+}
+
+function dinle(anahtar, hedef, ad, geldi) {
+  return onSnapshot(hedef, { includeMetadataChanges: true }, (anlik) => {
+    mesaj(anahtar, anlik.metadata.fromCache
+      ? `${ad}: sunucuya bağlanılamadı ya da bekleniyor; liste güncel olmayabilir.` : '');
+    geldi(anlik.docs);
+  }, (hata) => {
+    console.error(hata);
+    mesaj(anahtar, `${ad} alınamadı. ${hataMetni(hata)} Sayfayı yenileyin.`);
+  });
+}
+
+function baslat() {
+  durum.dinleyiciler.push(dinle('d-nokta', collection(db, 'noktalar'), 'Noktalar', (belgeler) => {
+    const sira = { basla: 0, hedef: 1, bitis: 2 };
+    durum.noktalar = belgeler.map((b) => ({ ...b.data(), id: b.id }))
+      .sort((a, b) => (sira[a.tur] - sira[b.tur]) || (a.no - b.no));
+    noktalariCiz();
+  }));
+  durum.dinleyiciler.push(dinle('d-parkur', collection(db, 'parkurlar'), 'Parkurlar', (belgeler) => {
+    const zaman = (p) => (p.olustu && p.olustu.toMillis ? p.olustu.toMillis() : Date.now());
+    durum.parkurlar = belgeler.map((b) => ({ ...b.data(), kod: b.id }))
+      .sort((a, b) => zaman(b) - zaman(a));
+    parkurlariCiz();
+    parkurSecimiCiz();
+  }));
+}
+
+/* ---------- sekmeler ---------- */
+
+const sekmeDugmeleri = [...document.querySelectorAll('button[data-sekme]')];
+
+function sekmeAc(ad) {
+  sekmeDugmeleri.forEach((b) => {
+    const secili = b.dataset.sekme === ad;
+    b.setAttribute('aria-selected', String(secili));
+    $(`sekme-${b.dataset.sekme}`).hidden = !secili;
+  });
+}
+sekmeDugmeleri.forEach((b) => b.addEventListener('click', () => sekmeAc(b.dataset.sekme)));
+sekmeAc('sonuclar');
+
+/* ---------- sonuçlar ---------- */
+
+/**
+ * Kurallar okutma öğelerinin içini doğrulayamaz; bozuk, sınır dışı ve
+ * yinelenen öğeler burada ayıklanır.
+ */
+function temizle(ham, parkur) {
+  const hedefSayisi = hedefleri(parkur).length;
+  const gorulen = new Set();
+  let bozuk = false;
+  const okutma = [];
+  (Array.isArray(ham.okutma) ? ham.okutma : []).forEach((o) => {
+    if (o && Number.isInteger(o.i) && o.i >= 0 && o.i < hedefSayisi
+        && Number.isFinite(o.t) && o.t >= 0 && !gorulen.has(o.i)) {
+      gorulen.add(o.i);
+      okutma.push({ i: o.i, t: o.t });
+    } else {
+      bozuk = true;
+    }
+  });
+  return {
+    ...ham,
+    ad: String(ham.ad || ''),
+    sinif: String(ham.sinif || ''),
+    okutma,
+    bozuk,
+    yanlis: Number.isFinite(ham.yanlis) ? ham.yanlis : 0,
+    bitis: Number.isFinite(ham.bitis) ? ham.bitis : null,
+    basla: Number.isFinite(ham.basla) ? ham.basla : Date.now(),
+    durum: ['kosuyor', 'bitti', 'birakti'].includes(ham.durum) ? ham.durum : 'birakti',
+  };
+}
+
+function gorunenSonuclar(parkur) {
+  return durum.sonuclar
+    .map((s) => temizle(s, parkur))
+    .filter((s) => durum.sinif === null || s.sinif === durum.sinif);
+}
+
+function gecenSure(s) {
+  if (s.durum === 'kosuyor') return sureYaz(Math.max(0, Date.now() - s.basla));
+  if (s.bitis !== null) return sureYaz(s.bitis);
+  return '—';
+}
+
+function parkurSecimiCiz() {
+  const secim = $('sonuc-parkur');
+  secim.replaceChildren(...durum.parkurlar.map((p) => {
+    const o = el('option', '', `${p.ad} (${p.kod})${p.acik ? '' : ' — kapalı'}`);
+    o.value = p.kod;
+    return o;
+  }));
+  if (!durum.parkurlar.length) {
+    const o = el('option', '', 'Henüz parkur yok');
+    o.value = '';
+    secim.append(o);
+  }
+  const kod = parkurBul(durum.seciliKod) ? durum.seciliKod
+    : ((durum.parkurlar.find((p) => p.acik) || durum.parkurlar[0] || {}).kod || '');
+  secim.value = kod;
+  if (kod !== durum.seciliKod) parkurSec(kod);
+  else sonuclariCiz();
+}
+
+function parkurSec(kod) {
+  if (durum.sonucDinleyici) durum.sonucDinleyici();
+  durum.sonucDinleyici = null;
+  durum.seciliKod = kod;
+  durum.sonuclar = [];
+  durum.sinif = null;
+  mesaj('d-sonuc', '');
+  kapat($('ayrinti'));
+  sonuclariCiz();
+  if (!kod) return;
+  durum.sonucDinleyici = dinle('d-sonuc', query(collection(db, 'sonuclar'), where('p', '==', kod)),
+    'Sonuçlar', (belgeler) => {
+      durum.sonuclar = belgeler.map((b) => ({ ...b.data(), id: b.id }));
+      sonuclariCiz();
+    });
+}
+
+$('sonuc-parkur').addEventListener('change', (o) => parkurSec(o.target.value));
+$('sinif-suz').addEventListener('change', (o) => {
+  const secilen = o.target.selectedOptions[0];
+  durum.sinif = secilen && secilen.dataset.sinif !== undefined ? secilen.dataset.sinif : null;
+  sonuclariCiz();
+});
+
+function sinifSecimiCiz() {
+  const siniflar = [...new Set(durum.sonuclar.map((s) => String(s.sinif || '')))];
+  if (durum.sinif !== null && !siniflar.includes(durum.sinif)) siniflar.push(durum.sinif);
+  siniflar.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true }));
+  const tumu = el('option', '', 'Tüm sınıflar');
+  tumu.value = 'tumu';
+  $('sinif-suz').replaceChildren(tumu, ...siniflar.map((s) => {
+    const o = el('option', '', s || '(sınıf yazılmamış)');
+    o.value = `s:${s}`;
+    o.dataset.sinif = s;
+    return o;
+  }));
+  $('sinif-suz').value = durum.sinif === null ? 'tumu' : `s:${durum.sinif}`;
+}
+
+const DURUM_ADI = { kosuyor: 'Koşuyor', bitti: 'Bitirdi', birakti: 'Bıraktı' };
+
+function uyariMetni(parkur, s) {
+  const uyari = [];
+  const kisa = supheli(parkur, s).length;
+  if (kisa) uyari.push(`${kisa} kısa ara`);
+  if (s.durum === 'bitti' && s.okutma.length < hedefleri(parkur).length) uyari.push('eksik hedef');
+  if (s.bozuk) uyari.push('bozuk kayıt');
+  return uyari.join(', ');
+}
+
+function sonuclariCiz() {
+  const parkur = parkurBul(durum.seciliKod);
+  sinifSecimiCiz();
+  sureHucreleri.clear();
+  const liste = parkur ? gorunenSonuclar(parkur) : [];
+  const sirali = parkur ? sirala(parkur, liste) : [];
+  $('ozet-kosan').textContent = liste.filter((s) => s.durum === 'kosuyor').length;
+  $('ozet-biten').textContent = liste.filter((s) => s.durum === 'bitti').length;
+  $('ozet-birakan').textContent = liste.filter((s) => s.durum === 'birakti').length;
+  $('sonuc-bos').textContent = !parkur ? 'Henüz parkur yok.'
+    : durum.sinif === null ? 'Bu parkurda henüz sonuç yok.' : 'Bu sınıfta sonuç yok.';
+  $('sonuc-bos').hidden = sirali.length > 0;
+  $('csv-indir').disabled = !liste.length;
+  $('sonuclari-sil').disabled = !durum.sonuclar.length;
+
+  const odakli = document.activeElement && document.activeElement.closest('#sonuc-tablo tr');
+  const odakId = odakli ? odakli.dataset.id : null;
+  const govde = $('sonuc-tablo').tBodies[0] || $('sonuc-tablo');
+  govde.replaceChildren(...sirali.map((s) => {
+    const satir = el('tr');
+    satir.dataset.id = s.id;
+    satir.dataset.durum = s.durum; // ogretmen.css durum sütununu buradan boyar
+    satir.tabIndex = 0;
+    const sureHucresi = el('td', 'sure', gecenSure(s));
+    if (s.durum === 'kosuyor') sureHucreleri.set(s.id, { hucre: sureHucresi, sonuc: s });
+    const uyari = uyariMetni(parkur, s);
+    const islemHucresi = el('td', 'islem');
+    islemHucresi.append(dugme('Sil', () => sonucSil(s.id), 'dugme dugme-tehlike-cizgi'));
+    satir.append(
+      el('td', 'sira', s.durum === 'bitti' && s.sira != null ? String(s.sira) : '—'),
+      el('td', 'ad', s.tur === 'takim' ? `${s.ad} (takım)` : s.ad),
+      el('td', 'sinif', s.sinif),
+      el('td', 'durum', DURUM_ADI[s.durum]),
+      el('td', 'bulunan', `${s.okutma.length}/${hedefleri(parkur).length}`),
+      sureHucresi,
+      el('td', 'yanlis', String(s.yanlis)),
+      el('td', uyari ? 'uyari supheli' : 'uyari', uyari),
+      islemHucresi,
+    );
+    satir.addEventListener('click', () => ayrintiAc(s.id));
+    satir.addEventListener('keydown', (o) => {
+      if (o.target === satir && (o.key === 'Enter' || o.key === ' ')) {
+        o.preventDefault();
+        ayrintiAc(s.id);
+      }
+    });
+    return satir;
+  }));
+  if (odakId) {
+    const satir = [...govde.children].find((tr) => tr.dataset.id === odakId);
+    if (satir) satir.focus({ preventScroll: true });
+  }
+  if ($('ayrinti').open) ayrintiCiz();
+}
+
+setInterval(() => {
+  sureHucreleri.forEach(({ hucre, sonuc }) => { hucre.textContent = gecenSure(sonuc); });
+}, 1000);
+
+function ayrintiAc(id) {
+  durum.ayrintiId = id;
+  ayrintiCiz();
+  if (durum.sonuclar.some((s) => s.id === id)) ac($('ayrinti'));
+}
+
+function ayrintiCiz() {
+  const parkur = parkurBul(durum.seciliKod);
+  const ham = durum.sonuclar.find((s) => s.id === durum.ayrintiId);
+  if (!parkur || !ham) {
+    kapat($('ayrinti'));
+    return;
+  }
+  const s = temizle(ham, parkur);
+  const kisalar = new Set(supheli(parkur, s));
+  $('ayrinti-baslik').textContent = `${s.ad}${s.sinif ? ' · ' + s.sinif : ''} — ${DURUM_ADI[s.durum]}`;
+  const satir = (no, ad, ara, kisa) => {
+    const li = el('li', kisa ? 'supheli' : '');
+    li.append(el('span', 'no', no), el('span', 'ad', ad), el('span', 'ara', kisa ? `⚠ ${ara}` : ara));
+    return li;
+  };
+  let onceki = 0;
+  const satirlar = s.okutma.map((o, k) => {
+    const hedef = hedefleri(parkur)[o.i];
+    const li = satir(String(hedef.no), hedef.ad, `${sureYaz(Math.max(0, o.t - onceki))} (${sureYaz(o.t)})`, kisalar.has(k));
+    onceki = o.t;
+    return li;
+  });
+  if (s.durum === 'bitti' && s.bitis !== null) {
+    satirlar.push(satir('', 'Bitiş', `${sureYaz(Math.max(0, s.bitis - onceki))} (${sureYaz(s.bitis)})`,
+      kisalar.has(s.okutma.length)));
+  }
+  if (!satirlar.length) satirlar.push(satir('', 'Henüz hedef okutulmadı', '', false));
+  $('ayrinti-liste').replaceChildren(...satirlar);
+}
+
+// Ayrıntı penceresi: HTML'de kapatma düğmesi yoksa ekle; boşluğa dokununca kapat.
+(function ayrintiKapatma() {
+  const d = $('ayrinti');
+  if (!d.querySelector('form[method=dialog], #ayrinti-kapat')) {
+    const b = dugme('Kapat', () => kapat(d));
+    b.id = 'ayrinti-kapat';
+    ($('ayrinti-sil').parentNode || d).append(b);
+  } else if ($('ayrinti-kapat')) {
+    $('ayrinti-kapat').addEventListener('click', () => kapat(d));
+  }
+  d.addEventListener('click', (o) => {
+    if (o.target !== d) return;
+    const k = d.getBoundingClientRect();
+    if (o.clientX < k.left || o.clientX > k.right || o.clientY < k.top || o.clientY > k.bottom) kapat(d);
+  });
+}());
+
+async function sonucSil(id) {
+  const s = durum.sonuclar.find((x) => x.id === id);
+  if (!s) return;
+  const uyari = s.durum === 'kosuyor'
+    ? ' Koşu sürüyor: öğrencinin cihazı sonucu yeniden gönderebilir.' : '';
+  if (!await onayla('Sonuç silinsin mi?', `“${String(s.ad)}” sonucu kalıcı olarak silinecek.${uyari}`)) return;
+  if (await islem('Silme', () => deleteDoc(doc(db, 'sonuclar', id))) && durum.ayrintiId === id) {
+    kapat($('ayrinti'));
+  }
+}
+
+$('ayrinti-sil').addEventListener('click', (o) => {
+  o.preventDefault();
+  const id = durum.ayrintiId;
+  kapat($('ayrinti'));
+  sonucSil(id);
+});
+
+const sonucBelgeleri = async (kod) => (
+  await getDocsFromServer(query(collection(db, 'sonuclar'), where('p', '==', kod)))
+).docs;
+
+async function partilerleSil(belgeler) {
+  for (let i = 0; i < belgeler.length; i += 500) {
+    const parti = writeBatch(db);
+    belgeler.slice(i, i + 500).forEach((b) => parti.delete(b.ref));
+    await parti.commit();
+  }
+}
+
+$('sonuclari-sil').addEventListener('click', async () => {
+  const kod = durum.seciliKod;
+  const parkur = parkurBul(kod);
+  if (!parkur) return;
+  const uyari = parkur.acik ? ' Parkur açık: koşan cihazlar sonucunu yeniden gönderebilir.' : '';
+  const tamam = await onayla('Bütün sonuçlar silinsin mi?',
+    `“${parkur.ad}” parkurunun TÜM sonuçları (sınıf süzgecinden bağımsız, ${durum.sonuclar.length} kayıt) kalıcı olarak silinecek.${uyari}`);
+  if (!tamam) return;
+  await islem('Sonuçları silme', async () => partilerleSil(await sonucBelgeleri(kod)));
+});
+
+$('csv-indir').addEventListener('click', () => {
+  const parkur = parkurBul(durum.seciliKod);
+  if (!parkur) return;
+  const metin = csv(parkur, gorunenSonuclar(parkur));
+  const adres = URL.createObjectURL(new Blob([metin], { type: 'text/csv;charset=utf-8' }));
+  const a = el('a');
+  a.href = adres;
+  const sinif = durum.sinif ? '-' + durum.sinif.replace(/[^\p{L}\p{N}]+/gu, '') : '';
+  a.download = `oryantiring-${parkur.kod}${sinif}.csv`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(adres), 10000);
+});
+
+/* ---------- parkurlar ---------- */
+
+function parkurlariCiz() {
+  const liste = $('parkur-liste');
+  if (!durum.parkurlar.length) {
+    liste.replaceChildren(el('li', 'bos-durum', 'Henüz parkur yok. Önce “Noktalar” sekmesinden QR noktalarını üretin.'));
+    return;
+  }
+  liste.replaceChildren(...durum.parkurlar.map((p) => {
+    const kart = el('li', 'parkur-kart');
+    kart.dataset.acik = String(!!p.acik);
+    const ust = el('div', 'parkur-kart-ust');
+    ust.append(el('h3', '', p.ad), el('span', 'durum', p.acik ? 'Açık' : 'Kapalı'));
+    const bilgi = el('div', 'parkur-meta');
+    bilgi.append(el('code', 'parkur-kod', p.kod),
+      el('span', '', `${p.mod === 'sirali' ? 'Sıralı' : 'Serbest'} · ${hedefleri(p).length} hedef`));
+    const dugmeler = el('div', 'parkur-eylem');
+    dugmeler.append(
+      dugme('Katılma QR’ı', () => katilmaAc(p.kod), 'dugme dugme-ana'),
+      dugme('Düzenle', () => parkurFormuAc(p.kod, false), 'dugme dugme-ikincil'),
+      dugme('Kopyala', () => parkurFormuAc(p.kod, true), 'dugme dugme-ikincil'),
+      dugme(p.acik ? 'Kapat' : 'Aç', (b) => acKapat(p.kod, b), 'dugme dugme-ikincil'),
+      dugme('Sil', () => parkurSil(p.kod), 'dugme dugme-tehlike-cizgi'),
+    );
+    kart.append(ust, bilgi, dugmeler);
+    return kart;
+  }));
+}
+
+function katilmaAc(kod) {
+  $('katilma-qr').replaceChildren(qrSvg(`${ADRES}#p=${kod}`, `${kod} parkuruna katılma QR kodu`));
+  $('katilma-kod').textContent = kod;
+  ac($('katilma'));
+}
+$('katilma-kapat').addEventListener('click', (o) => { o.preventDefault(); kapat($('katilma')); });
+
+async function acKapat(kod, b) {
+  const p = parkurBul(kod);
+  if (!p) return;
+  b.disabled = true;
+  await islem(p.acik ? 'Parkuru kapatma' : 'Parkuru açma', () => updateDoc(doc(db, 'parkurlar', kod),
+    { acik: !p.acik, kapandi: p.acik ? serverTimestamp() : null }));
+  b.disabled = false;
+}
+
+async function parkurSil(kod) {
+  const p = parkurBul(kod);
+  if (!p) return;
+  let sayi = 0;
+  if (!await islem('Sonuç sayısını alma', async () => { sayi = (await sonucBelgeleri(kod)).length; })) return;
+  if (!await onayla('Parkur silinsin mi?', `“${p.ad}” (${kod}) ve ${sayi} sonucu kalıcı olarak silinecek.`)) return;
+  await islem('Parkuru silme', async () => {
+    const ref = doc(db, 'parkurlar', kod);
+    // Önce geçmiş tarihle kapat ki silerken yeni sonuç gelmesin; yarıda
+    // kalırsa parkur listede durur ve yeniden silinebilir.
+    await updateDoc(ref, { acik: false, kapandi: Timestamp.fromMillis(0) });
+    await partilerleSil(await sonucBelgeleri(kod));
+    await deleteDoc(ref);
+  });
+}
+
+function formHatasi(metin) {
+  $('p-hata').textContent = metin;
+  $('p-hata').hidden = !metin;
+}
+
+const sonucVarMi = async (kod) => !(await getDocsFromServer(
+  query(collection(db, 'sonuclar'), where('p', '==', kod), limit(1)))).empty;
+
+const ozetler = async (kod) => new Map(await Promise.all(
+  durum.noktalar.map(async (n) => [await ozet(kod, n.jeton), n])));
+
+let formAciliyor = false;
+
+async function parkurFormuAc(kod, kopya) {
+  if (formAciliyor) return;
+  formAciliyor = true;
+  try {
+    const p = kod ? parkurBul(kod) : null;
+    if (kod && !p) return;
+    const form = { kod: p && !kopya ? kod : null, kilitli: false, secili: [] };
+    if (form.kod && !await islem('Parkuru açma', async () => { form.kilitli = await sonucVarMi(kod); })) return;
+    if (p) {
+      const harita = await ozetler(kod);
+      form.secili = hedefleri(p).map((h) => {
+        const n = harita.get(h.o);
+        return n && n.tur === 'hedef' ? { id: n.id, ad: n.ad, no: n.no } : { id: null, ad: h.ad, no: h.no };
+      });
+      // Kopyada artık geçerli olmayan hedefler alınmaz.
+      if (kopya) form.secili = form.secili.filter((h) => h.id);
+    }
+    durum.form = form;
+    $('parkur-form').reset();
+    $('p-ad').value = p ? (kopya ? `${p.ad} (kopya)` : p.ad) : '';
+    const mod = p ? p.mod : 'sirali';
+    document.querySelectorAll('#parkur-form input[name=mod]').forEach((r) => {
+      r.checked = r.value === mod;
+      r.disabled = form.kilitli;
+    });
+    $('p-minara').value = p && Number.isFinite(p.minAra) ? p.minAra : 5;
+    $('p-kaydet').disabled = false;
+    formHatasi(form.kilitli ? 'Bu parkurda sonuç var: yalnız ad ve en kısa ara değiştirilebilir. Hedefler için “Kopyala” kullanın.' : '');
+    formHedefleriCiz();
+    ac($('parkur-dialog'));
+  } finally {
+    formAciliyor = false;
+  }
+}
+
+function satirEkle(kap, oge) {
+  if (kap.tagName === 'UL' || kap.tagName === 'OL') {
+    const li = el('li');
+    li.append(oge);
+    kap.append(li);
+  } else {
+    kap.append(oge);
+  }
+}
+
+function formHedefleriCiz() {
+  const form = durum.form;
+  if (!form) return;
+  const secimKabi = $('p-noktalar');
+  secimKabi.replaceChildren();
+  const hedefNoktalar = durum.noktalar.filter((n) => n.tur === 'hedef');
+  hedefNoktalar.forEach((n) => {
+    const etiket = el('label', 'nokta-sec');
+    const kutu = el('input');
+    kutu.type = 'checkbox';
+    kutu.value = n.id;
+    kutu.checked = form.secili.some((h) => h.id === n.id);
+    kutu.disabled = form.kilitli;
+    kutu.addEventListener('change', () => {
+      if (kutu.checked) {
+        if (form.secili.length >= EN_COK_HEDEF) {
+          kutu.checked = false;
+          formHatasi(`Bir parkurda en çok ${EN_COK_HEDEF} hedef olabilir.`);
+          return;
+        }
+        form.secili.push({ id: n.id, ad: n.ad, no: n.no });
+      } else {
+        form.secili = form.secili.filter((h) => h.id !== n.id);
+      }
+      formHatasi('');
+      siraCiz();
+    });
+    etiket.append(kutu, el('span', '', `${n.no}. ${n.ad}`));
+    satirEkle(secimKabi, etiket);
+  });
+  if (!hedefNoktalar.length) satirEkle(secimKabi, el('p', 'bos-durum', 'Hedef noktası yok; önce “Noktalar” sekmesinden üretin.'));
+  siraCiz();
+}
+
+function siraCiz() {
+  const form = durum.form;
+  const tasi = (i, yon) => {
+    const j = i + yon;
+    [form.secili[i], form.secili[j]] = [form.secili[j], form.secili[i]];
+    siraCiz();
+    const yeni = $('p-sira').children[j];
+    const b = yeni && [...yeni.querySelectorAll('button')].find((x) => !x.disabled);
+    if (b) b.focus();
+  };
+  $('p-sira').replaceChildren(...form.secili.map((h, i) => {
+    const li = el('li');
+    li.append(el('span', 'ad', `${h.no}. ${h.ad}${h.id ? '' : ' (QR’ı silinmiş)'}`));
+    const yukari = dugme('↑', () => tasi(i, -1));
+    yukari.setAttribute('aria-label', 'Yukarı taşı');
+    yukari.disabled = form.kilitli || i === 0;
+    const asagi = dugme('↓', () => tasi(i, 1));
+    asagi.setAttribute('aria-label', 'Aşağı taşı');
+    asagi.disabled = form.kilitli || i === form.secili.length - 1;
+    const cikar = dugme('✕', () => {
+      form.secili.splice(i, 1);
+      formHedefleriCiz();
+    });
+    cikar.setAttribute('aria-label', 'Listeden çıkar');
+    cikar.disabled = form.kilitli;
+    li.append(yukari, asagi, cikar);
+    return li;
+  }));
+}
+
+/** Formdaki seçimden parkur belgesinin kodla özetlenen alanlarını üretir. */
+async function ozetliAlanlar(kod, basla, bitis, hedefNoktalar) {
+  return {
+    basla: await ozet(kod, basla.jeton),
+    bitis: await ozet(kod, bitis.jeton),
+    hedefler: await Promise.all(hedefNoktalar.map(async (n) => (
+      { no: n.no, ad: n.ad, o: await ozet(kod, n.jeton) }))),
+  };
+}
+
+async function parkurKaydet() {
+  const form = durum.form;
+  const ad = $('p-ad').value.trim();
+  if (!ad) throw new Error('Parkura bir ad verin.');
+  const minAra = Number($('p-minara').value);
+  if (!Number.isInteger(minAra) || minAra < 0 || minAra > 3600) {
+    throw new Error('En kısa ara 0–3600 saniye arasında bir tam sayı olmalı.');
+  }
+  // Form açıkken ilk koşu gelmiş olabilir.
+  if (form.kod && !form.kilitli && await sonucVarMi(form.kod)) {
+    throw new Error('Bu parkura az önce sonuç geldi. Pencereyi kapatıp yeniden açın.');
+  }
+  if (form.kilitli) {
+    await updateDoc(doc(db, 'parkurlar', form.kod), { ad, minAra });
+    return;
+  }
+  const secilenMod = document.querySelector('#parkur-form input[name=mod]:checked');
+  if (!secilenMod) throw new Error('Sıralı ya da serbest modunu seçin.');
+  const basla = durum.noktalar.find((n) => n.tur === 'basla');
+  const bitis = durum.noktalar.find((n) => n.tur === 'bitis');
+  if (!basla || !bitis) throw new Error('Başlangıç ve bitiş noktası yok; “Noktalar” sekmesinden üretin.');
+  const secilenler = form.secili.map((h) => durum.noktalar.find((n) => n.id === h.id && n.tur === 'hedef'));
+  if (!secilenler.length) throw new Error('En az bir hedef seçin.');
+  if (secilenler.some((n) => !n)) throw new Error('Listede QR’ı silinmiş hedef var; ✕ ile çıkarın.');
+  if (secilenler.length > EN_COK_HEDEF) throw new Error(`En çok ${EN_COK_HEDEF} hedef olabilir.`);
+  const ortak = { ad, mod: secilenMod.value, minAra };
+
+  if (form.kod) {
+    await updateDoc(doc(db, 'parkurlar', form.kod),
+      { ...ortak, ...await ozetliAlanlar(form.kod, basla, bitis, secilenler) });
+    return;
+  }
+  for (let deneme = 0; deneme < 5; deneme += 1) {
+    const kod = jetonUret(5);
+    if (!KOD_DESENI.test(kod)) throw new Error('Geçersiz parkur kodu üretildi.');
+    const veri = {
+      ...ortak,
+      ...await ozetliAlanlar(kod, basla, bitis, secilenler),
+      acik: true,
+      kapandi: null,
+      olustu: serverTimestamp(),
+    };
+    const ref = doc(db, 'parkurlar', kod);
+    const yazildi = await runTransaction(db, async (t) => {
+      if ((await t.get(ref)).exists()) return false;
+      t.set(ref, veri);
+      return true;
+    });
+    if (yazildi) return;
+  }
+  throw new Error('Boş parkur kodu bulunamadı; yeniden deneyin.');
+}
+
+$('parkur-yeni').addEventListener('click', () => parkurFormuAc(null, false));
+$('p-vazgec').addEventListener('click', (o) => { o.preventDefault(); kapat($('parkur-dialog')); });
+$('parkur-dialog').addEventListener('close', () => { durum.form = null; });
+
+$('parkur-form').addEventListener('submit', async (olay) => {
+  olay.preventDefault();
+  if (!durum.form || $('p-kaydet').disabled) return;
+  $('p-kaydet').disabled = true;
+  formHatasi('');
+  const tamam = await islem('Kaydetme', parkurKaydet, formHatasi);
+  $('p-kaydet').disabled = false;
+  if (tamam) kapat($('parkur-dialog'));
+});
+// #p-kaydet form dışına ya da type=button olarak konmuşsa da çalışsın.
+if ($('p-kaydet').type !== 'submit' || $('p-kaydet').form !== $('parkur-form')) {
+  $('p-kaydet').addEventListener('click', (o) => {
+    o.preventDefault();
+    $('parkur-form').dispatchEvent(new Event('submit', { cancelable: true }));
+  });
+}
+
+/* ---------- noktalar ---------- */
+
+const noktaBasligi = (n) => (n.tur === 'basla' ? 'BAŞLA' : n.tur === 'bitis' ? 'BİTİŞ' : String(n.no));
+
+function noktalariCiz() {
+  const liste = $('nokta-liste');
+  $('yazdir').disabled = !durum.noktalar.length;
+  // Ad yazılırken liste yeniden kurulmaz; odak çıkınca çizilir.
+  if (liste.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  if (!durum.noktalar.length) {
+    liste.replaceChildren(el('li', 'bos-durum', 'Henüz nokta yok. Hedef sayısını yazıp üretin.'));
+    return;
+  }
+  liste.replaceChildren(...durum.noktalar.map((n) => {
+    const li = el('li');
+    li.dataset.tur = n.tur;
+    const girdi = el('input');
+    girdi.type = 'text';
+    girdi.maxLength = 40;
+    girdi.value = n.ad;
+    girdi.setAttribute('aria-label', `${noktaBasligi(n)} noktasının adı`);
+    let kayitli = n.ad;
+    girdi.addEventListener('change', async () => {
+      const ad = girdi.value.trim();
+      if (!ad) { girdi.value = kayitli; return; }
+      if (await islem('Ad değiştirme', () => updateDoc(doc(db, 'noktalar', n.id), { ad }))) kayitli = ad;
+    });
+    girdi.addEventListener('keydown', (o) => { if (o.key === 'Enter') { o.preventDefault(); girdi.blur(); } });
+    li.append(el('span', 'nokta-no', noktaBasligi(n)), girdi, el('span', 'nokta-jeton', n.jeton),
+      dugme('Sil', () => noktaSil(n.id), 'dugme dugme-tehlike-cizgi'));
+    return li;
+  }));
+}
+
+$('nokta-liste').addEventListener('focusout', (o) => {
+  if (o.target.tagName === 'INPUT') setTimeout(noktalariCiz, 0);
+});
+
+async function noktaSil(id) {
+  const n = durum.noktalar.find((x) => x.id === id);
+  if (!n) return;
+  const kullanan = [];
+  for (const p of durum.parkurlar) {
+    const o = await ozet(p.kod, n.jeton);
+    if (p.basla === o || p.bitis === o || hedefleri(p).some((h) => h.o === o)) kullanan.push(`“${p.ad}” (${p.kod})`);
+  }
+  const uyari = kullanan.length
+    ? ` DİKKAT: bu nokta şu parkurlarda kullanılıyor: ${kullanan.join(', ')}. Silerseniz yerine üretilen QR bu parkurlarda geçmez.`
+    : '';
+  if (!await onayla('Nokta silinsin mi?',
+    `${noktaBasligi(n)} — ${n.ad}. Basılı QR kâğıdı artık yeni parkurlarda kullanılamaz.${uyari}`)) return;
+  await islem('Nokta silme', () => deleteDoc(doc(db, 'noktalar', id)));
+}
+
+$('nokta-toplu').addEventListener('submit', async (olay) => {
+  olay.preventDefault();
+  const gonder = olay.target.querySelector('[type=submit], button:not([type])');
+  if (gonder && gonder.disabled) return;
+  const adet = Number($('n-adet').value || 0);
+  if (!Number.isInteger(adet) || adet < 0 || adet > 100) {
+    mesaj('islem', 'Hedef sayısı 0–100 arasında bir tam sayı olmalı.');
+    return;
+  }
+  if (gonder) gonder.disabled = true;
+  await islem('Nokta üretme', async () => {
+    // Güncel liste sunucudan: çevrimdışı eski listeyle ikinci bir başlangıç üretilmesin.
+    const mevcut = (await getDocsFromServer(collection(db, 'noktalar'))).docs.map((b) => b.data());
+    const jetonlar = new Set(mevcut.map((n) => n.jeton));
+    const yeniler = [];
+    const ekle = (no, ad, tur) => {
+      let jeton;
+      do { jeton = jetonUret(8); } while (jetonlar.has(jeton));
+      jetonlar.add(jeton);
+      yeniler.push({ no, ad, tur, jeton, olustu: serverTimestamp() });
+    };
+    if (!mevcut.some((n) => n.tur === 'basla')) ekle(0, 'Başlangıç', 'basla');
+    if (!mevcut.some((n) => n.tur === 'bitis')) ekle(0, 'Bitiş', 'bitis');
+    let no = Math.max(0, ...mevcut.filter((n) => n.tur === 'hedef').map((n) => Number(n.no) || 0));
+    for (let i = 0; i < adet; i += 1) {
+      no += 1;
+      ekle(no, `Hedef ${no}`, 'hedef');
+    }
+    const parti = writeBatch(db);
+    yeniler.forEach((n) => parti.set(doc(collection(db, 'noktalar')), n));
+    await parti.commit();
+    $('nokta-toplu').reset();
+  });
+  if (gonder) gonder.disabled = false;
+});
+
+/* ---------- baskı ---------- */
+
+/** Sayfada 1: tam sayfa afiş; 4 ya da 8: kesilip kaplanacak kartlar. */
+function baskiyiDoldur() {
+  const adet = Number($('baski-duzen').value);
+  const kartlar = durum.noktalar.map((n) => {
+    const kart = el('article', adet === 1 ? 'baski-sayfa' : 'baski-kart');
+    kart.dataset.tur = n.tur;
+    const kare = el('div', 'baski-qr');
+    kare.append(qrSvg(`${ADRES}#q=${n.jeton}`, `${noktaBasligi(n)} noktasının QR kodu`));
+    kart.append(el('div', 'baski-no', noktaBasligi(n)), el('div', 'baski-ad', n.ad),
+      kare, el('div', 'baski-jeton', n.jeton));
+    return kart;
+  });
+  if (adet === 1) {
+    $('baski').replaceChildren(...kartlar);
+    return;
+  }
+  const yapraklar = [];
+  for (let i = 0; i < kartlar.length; i += adet) {
+    const yaprak = el('div', `baski-yaprak yaprak-${adet}`);
+    yaprak.append(...kartlar.slice(i, i + adet));
+    yapraklar.push(yaprak);
+  }
+  $('baski').replaceChildren(...yapraklar);
+}
+
+$('yazdir').addEventListener('click', () => {
+  baskiyiDoldur();
+  window.print();
+});
