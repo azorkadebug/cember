@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Oryantiring">
   <meta name="description" content="Okul bahçesinde QR kodlu oryantiring koşusu — Çember">
-  <meta name="surum" content="c52cfd573f9a">
+  <meta name="surum" content="552d57b32cb0">
   <title>Oryantiring · Çember</title>
   <link rel="icon" type="image/svg+xml" href="/oryantiring/simge.svg">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -128,7 +128,7 @@
       </div>
 
       <div class="kosu-hedef">
-        <div class="yonerge-kart">
+        <div id="yonerge-kart" class="yonerge-kart">
           <span class="bayrak bayrak-mini" aria-hidden="true"></span>
           <p id="yonerge" class="yonerge-metin" aria-live="polite"></p>
         </div>
@@ -146,8 +146,15 @@
             <span class="tarama-cizgi"></span>
           </div>
           <div id="okundu" class="okundu" hidden>
-            <span id="okundu-isaret" class="okundu-isaret" aria-hidden="true"></span>
-            <p id="okundu-metin" class="okundu-metin" role="status"></p>
+            <div class="okundu-sonuc">
+              <span id="okundu-isaret" class="okundu-isaret" aria-hidden="true"></span>
+              <p id="okundu-metin" class="okundu-metin" role="status"></p>
+            </div>
+            <div id="okundu-sonraki" class="okundu-sonraki" hidden>
+              <span class="sonraki-etiket">Sıradaki hedef</span>
+              <span id="sonraki-no" class="sonraki-no"></span>
+              <span id="sonraki-ad" class="sonraki-ad"></span>
+            </div>
           </div>
         </div>
         <p id="kamera-hata" class="kamera-hata" role="alert" aria-live="polite"></p>
