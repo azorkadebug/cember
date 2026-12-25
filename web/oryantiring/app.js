@@ -13,7 +13,7 @@ function oge(tag,cls,s) {
   node.textContent=s
   return node
 }
-let onceKatil=false,hata=false,k,p,kamera,ses,kilit,kilitBekliyor=false
+let gosterilen,onceKatil=false,hata=false,k,p,kamera,ses,kilit,kilitBekliyor=false
 const depo=esitleyici(()=>{
   hata=true
   yaz('baglanti','Cihaz kaydı başarısız. Depolama alanını kontrol et.')
@@ -72,6 +72,7 @@ function kapat() {
   el('okundu').hidden=true
   yaz('kamera-ac','Kamerayı aç')
 }
+const yerAdi=h=>h.ad && h.ad!=='Hedef '+h.no ? h.ad : ''
 // Okuma sonrası kamera susar; çocuk telefonu indirip koşar, hedefe varınca düğmeye basar.
 function okundu(iyi,metin) {
   if (!kamera || !etkin()) return false
@@ -80,6 +81,18 @@ function okundu(iyi,metin) {
   el('okundu').dataset.tip=iyi ? 'iyi' : 'uyari'
   yaz('okundu-isaret',iyi ? '✓' : '!')
   yaz('okundu-metin',metin)
+  // ✓ biraz durur, sonra sağa çekilip yerini sıradaki hedefe bırakır (süreler stil.css'te).
+  const biten=k.okutma.length===p.hedefler.length,sonraki=siradaki(p,k)
+  const goster=iyi && (biten || !!sonraki)
+  el('okundu').classList.toggle('gecisli',goster)
+  el('okundu-sonraki').hidden=!goster
+  if (goster) {
+    el('sonraki-no').classList.toggle('yazi',biten)
+    yaz('sonraki-no',biten ? 'Bitiş' : String(sonraki.no))
+    yaz('sonraki-ad',biten ? '' : yerAdi(sonraki))
+  }
+  el('okundu').hidden=true
+  void el('okundu').offsetWidth // elle kod girilince de canlandırma baştan başlasın
   el('okundu').hidden=false
   yaz('kamera-ac',!iyi ? 'Tekrar tara' : k.okutma.length===p.hedefler.length ? 'Bitişi tara' : 'Sıradakini tara')
   return true
@@ -148,11 +161,21 @@ function yenile() {
     yaz('kosu-ad',k.ad)
     yaz('sayac',sayac)
     const sonraki=siradaki(p,k)
-    el('ilerleme').replaceChildren(...p.hedefler.map((h,i)=>oge('li','nokta '+
-      (k.okutma.some(a=>a.i===i) ? 'bulundu' : h===sonraki ? 'siradaki' : 'bekliyor'),h.no)))
+    const noktalar=p.hedefler.map((h,i)=>oge('li','nokta '+
+      (k.okutma.some(a=>a.i===i) ? 'bulundu' : h===sonraki ? 'siradaki' : 'bekliyor'),h.no))
+    el('ilerleme').replaceChildren(...noktalar)
     yaz('yonerge',k.basla==null ? 'Başlangıç kodunu okut.' :
       k.okutma.length===p.hedefler.length ? 'Bitiş kodunu okut.' :
-      sonraki ? 'Sıradaki hedef '+sonraki.no+(sonraki.ad==='Hedef '+sonraki.no ? '' : ' · '+sonraki.ad) : 'İstediğin hedefi okut.')
+      sonraki ? 'Sıradaki hedef '+sonraki.no+(yerAdi(sonraki) && ' · '+yerAdi(sonraki)) : 'İstediğin hedefi okut.')
+    // Sıradaki numara listede büyük durur; kart yalnız söyleyecek başka şey varsa görünür (ekran okuyucu hep duyar).
+    el('yonerge-kart').className=k.basla!=null && sonraki && !yerAdi(sonraki) ? 'sr-only' : 'yonerge-kart'
+    const liste=el('ilerleme'),isaretli=noktalar[p.hedefler.indexOf(sonraki)]
+    if (isaretli && gosterilen!==k.id+sonraki.no) {
+      gosterilen=k.id+sonraki.no
+      const a=isaretli.getBoundingClientRect(),b=liste.getBoundingClientRect()
+      liste.scrollLeft+=a.left-b.left-(b.width-a.width)/2
+      liste.scrollTop+=a.top-b.top-(b.height-a.height)/2
+    }
   } else {
     yaz('sonuc-baslik',onceKatil ? 'Önce parkura katıl.' : k.durum==='bitti' ? 'Koşu tamamlandı' : 'Koşuyu bıraktın')
     yaz('sonuc-sure',k.bitis==null ? '—' : sureYaz(k.bitis))
