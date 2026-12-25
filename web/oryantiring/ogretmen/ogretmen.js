@@ -1424,7 +1424,7 @@ async function parkurFormuAc(kod, kopya) {
     $('p-ekle').hidden = form.kilitli;
     $('p-yer-not').hidden = form.kilitli;
     $('p-eski').open = false;
-    if (!p) form.secili = taslakNoktalar(durum.profil.adet);
+    if (!p) hedefEkle(form, durum.profil.adet);
     $('p-adet').value = form.secili.length;
     formHedefleriCiz();
     ac($('parkur-dialog'));
@@ -1445,10 +1445,31 @@ function satirEkle(kap, oge) {
 
 /** Kaydedilince noktaya dönüşecek taslak; kimliği baştan belli, yeniden denemede çoğalmaz. */
 function taslakNoktalar(adet) {
-  const dolu = [...durum.noktalar, ...durum.form.secili, ...durum.form.fazla].map((n) => n.no);
-  return numaraUret(adet, dolu).map((no) => ({
-    id: doc(collection(db, 'noktalar')).id, yeni: true, no, ad: `Hedef ${no}`, jeton: jetonUret(8),
-  }));
+  const dolu = [...durum.noktalar, ...durum.form.secili, ...durum.form.fazla].map((n) => n.no).concat(SON_NO);
+  return numaraUret(adet, dolu).map(taslakNokta);
+}
+
+const taslakNokta = (no) => (
+  { id: doc(collection(db, 'noktalar')).id, yeni: true, no, ad: `Hedef ${no}`, jeton: jetonUret(8) });
+
+/** Oryantiring geleneği: bitişten önceki son hedef yeni parkurlarda 100'dür; tek QR hepsinde ortaktır. */
+const SON_NO = 100;
+const sonMu = (h) => Number(h.no) === SON_NO;
+/** Yeni hedefler 100'ün önüne girer; 100 sonda değilse (öğretmen taşıdıysa) listenin sonuna. */
+const eklemeYeri = (l) => (l.length && sonMu(l[l.length - 1]) ? l.length - 1 : l.length);
+
+function hedefEkle(form, adet) {
+  if (adet < 1) return;
+  // Var olan parkur (form.kod) olduğu gibi kalır; kural yeni parkur ve kopyada geçerlidir.
+  if (!form.kod && !form.secili.some(sonMu)) {
+    const asili = durum.noktalar.find((n) => n.tur === 'hedef' && sonMu(n));
+    form.secili.push(form.fazla.find(sonMu)
+      || (asili ? { id: asili.id, ad: asili.ad, no: asili.no } : taslakNokta(SON_NO)));
+    form.fazla = form.fazla.filter((h) => !sonMu(h));
+    adet -= 1;
+  }
+  const gelen = form.fazla.splice(0, adet);
+  form.secili.splice(eklemeYeri(form.secili), 0, ...gelen, ...taslakNoktalar(adet - gelen.length));
 }
 
 const adetUygun = (n) => Number.isInteger(n) && n >= 1 && n <= EN_COK_HEDEF;
@@ -1463,11 +1484,11 @@ function adetUygula() {
     formHatasi($('p-adet').value ? ADET_HATASI : '');
     return;
   }
-  if (adet < form.secili.length) form.fazla.unshift(...form.secili.splice(adet));
+  const cikan = form.secili.length - adet;
+  if (cikan > 0) form.fazla.unshift(...form.secili.splice(eklemeYeri(form.secili) - cikan, cikan));
   form.fazla = form.fazla.filter((h) => !form.secili.some((x) => x.id === h.id)
     && (h.yeni || durum.noktalar.some((n) => n.id === h.id)));
-  form.secili.push(...form.fazla.splice(0, adet - form.secili.length));
-  form.secili.push(...taslakNoktalar(adet - form.secili.length));
+  hedefEkle(form, adet - form.secili.length);
   formHatasi('');
   formHedefleriCiz();
 }
@@ -1476,9 +1497,9 @@ function adetUygula() {
 function numaralariYenile() {
   const form = durum.form;
   if (!form || form.kilitli) return;
-  const taze = taslakNoktalar(form.secili.filter((h) => h.yeni).length);
+  const taze = taslakNoktalar(form.secili.filter((h) => h.yeni && !sonMu(h)).length);
   form.secili = form.secili.map((h) => {
-    if (!h.yeni) return h;
+    if (!h.yeni || sonMu(h)) return h;
     const t = taze.shift();
     return h.ad === `Hedef ${h.no}` ? t : { ...t, ad: h.ad };
   });
@@ -1492,10 +1513,15 @@ function noktaEkle() {
     formHatasi(`Bir parkurda en çok ${EN_COK_HEDEF} hedef olabilir.`);
     return;
   }
-  form.secili.push(...taslakNoktalar(1));
+  const once = new Set(form.secili);
+  // Düğme hep yeni nokta verir; sayı azaltılınca saklananlar yerinde kalır.
+  const saklanan = form.fazla.filter((h) => !sonMu(h));
+  form.fazla = form.fazla.filter(sonMu);
+  hedefEkle(form, 1);
+  form.fazla = saklanan;
   formHatasi('');
   siraCiz();
-  const li = $('p-sira').lastElementChild;
+  const li = $('p-sira').children[form.secili.findIndex((h) => !once.has(h))];
   if (li) li.scrollIntoView({ block: 'nearest' });
 }
 
@@ -1530,7 +1556,7 @@ function noktaSecimiCiz() {
           formHatasi(`Bir parkurda en çok ${EN_COK_HEDEF} hedef olabilir.`);
           return;
         }
-        form.secili.push({ id: n.id, ad: n.ad, no: n.no });
+        form.secili.splice(sonMu(n) ? form.secili.length : eklemeYeri(form.secili), 0, { id: n.id, ad: n.ad, no: n.no });
       } else {
         form.secili = form.secili.filter((h) => h.id !== n.id);
       }
@@ -1683,6 +1709,13 @@ async function parkurKaydet() {
     const n = mevcut.find((x) => x.id === h.id && x.tur === 'hedef');
     if (n && n.ad !== h.ad) adlar.push({ id: n.id, ad: h.ad });
     if (n || !h.yeni) return n && { ...n, ad: h.ad };
+    // Liste gelmeden açılan formda 100 taslak kalmış olabilir: asılı olan kullanılır.
+    const asili = sonMu(h) && mevcut.find((x) => x.tur === 'hedef' && sonMu(x));
+    if (asili) {
+      if (h.ad === `Hedef ${h.no}` || h.ad === asili.ad) return asili;
+      adlar.push({ id: asili.id, ad: h.ad });
+      return { ...asili, ad: h.ad };
+    }
     if (mevcut.some((x) => x.no === h.no)) throw new Error(`${h.no} numarası başka bir noktada var; ✕ ile çıkarıp yenisini ekleyin.`);
     const taslak = { id: h.id, no: h.no, ad: h.ad, tur: 'hedef', jeton: h.jeton };
     yeniNoktalar.push(taslak);
