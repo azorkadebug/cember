@@ -1803,9 +1803,15 @@ function baskiyiDoldur(noktalar, adet) {
     kart.dataset.tur = n.tur;
     const kare = el('div', 'baski-qr');
     kare.append(qrSvg(`${ADRES}#q=${n.jeton}`, `${noktaBasligi(n)} noktasının QR kodu`));
-    kart.append(el('div', 'baski-no', noktaBasligi(n)), el('div', 'baski-ad', n.ad),
-      kare, el('div', 'baski-jeton', n.jeton));
-    if (durum.profil.okul) kart.append(el('div', 'baski-okul', durum.profil.okul));
+    const marka = $('baski-marka').content.firstElementChild.cloneNode(true);
+    if (durum.profil.okul) marka.append(el('span', 'baski-okul', durum.profil.okul));
+    const alt = el('div', 'baski-alt');
+    const not = el('div', 'baski-not', 'Okul etkinliği, lütfen sökmeyin.');
+    not.append(el('b', '', 'cember.org/oryantiring'));
+    alt.append(el('div', 'baski-jeton', n.jeton), not);
+    // "Hedef 339" adı numarayı yineler; yalnız öğretmenin yazdığı yer basılır.
+    const yer = n.tur === 'hedef' && n.ad !== `Hedef ${n.no}` ? n.ad : '';
+    kart.append(marka, el('div', 'baski-no', noktaBasligi(n)), el('div', 'baski-ad', yer), kare, alt);
     return kart;
   });
   if (adet === 1) {
