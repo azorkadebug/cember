@@ -12,7 +12,7 @@ const parkur=(ad,okul,l,acik=true)=>({sahip:s('ogretmen1'),ad:s(ad),mod:s('siral
 const sifirla=async()=>{await yaz('profiller/ogretmen1',{ad:s('Deniz'),okul:s('Okul'),siniflar:A([s('5A'),s('5B')]),adet:n(7),mod:s('serbest'),minAra:n(600)});await yaz('parkurlar/ABCDE',parkur('Bahçe','Okul',['5A','5B']))}
 const kural=async x=>{const r=await fetch(E+'emulator/v1/projects/demo-oryantiring:securityRules',{method:'PUT',headers:H,body:JSON.stringify({rules:{files:[{name:'security.rules',content:x}]}})});assert.ok(r.ok)}
 const R=readFileSync('t.rules','utf8'),P='profiller/ogretmen1',K='parkurlar/ABCDE';await sifirla()
-const o=await b.newPage();await o.setViewport({width:1000,height:900});await o.goto(T+'ogretmen/');await o.waitForSelector('#ekran-giris:not([hidden])');await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button')
+const o=await b.newPage();await o.setViewport({width:1000,height:900});await o.goto(T+'ogretmen/');await o.waitForSelector('#ekran-giris:not([hidden])');await o.click('#yonetici-giris summary');await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button')
 const hazir=async p=>{await p.waitForSelector('#ekran-panel:not([hidden])');await p.click('[data-sekme=profil]');await p.waitForFunction(()=>!document.getElementById('pf-sinif').disabled,{timeout:15000})},kapandi=p=>p.waitForFunction(()=>!document.querySelector('dialog[open]'),{timeout:15000}),ac=async(p,x)=>{await p.click(x);await p.waitForSelector('#profil-dialog[open]')},yazi=(p,x)=>p.$eval(x,e=>e.textContent)
 await hazir(o)
 // 1) yavaş ağ: profil gelmeden form açılmaz

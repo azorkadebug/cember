@@ -8,7 +8,7 @@ await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/de
 const belge=async c=>((await (await fetch(D+c+'?pageSize=100',{headers:H})).json()).documents??[]).map(d=>d.fields)
 const h=[],o=await b.newPage();o.on('pageerror',e=>h.push(String(e)));o.on('console',m=>m.type()==='error'&&h.push(m.text()))
 await o.setViewport({width:390,height:844,deviceScaleFactor:2});await o.goto(T+'ogretmen/');await o.waitForSelector('#ekran-giris:not([hidden])')
-await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
+await o.click('#yonetici-giris summary');await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
 const tasma=async(p=o)=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0),kapandi=()=>o.waitForFunction(()=>!document.querySelector('dialog[open]'),{timeout:8000}),yazi=s=>o.$eval(s,e=>e.textContent)
 const yazdir=async(s,x)=>{await o.$eval(s,e=>{e.value=''});await o.type(s,x)}
 await o.click('[data-sekme=profil]');await o.waitForFunction(()=>!document.getElementById('pf-hesap').disabled,{timeout:9000});await tasma();assert.equal(await yazi('#pf-okul'),'Okulunu ekle')

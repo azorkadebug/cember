@@ -15,7 +15,7 @@ const r0=await fetch(T);console.log('başlık öğrenci:',r0.headers.get('permis
 assert.match(r0.headers.get('permissions-policy'),/camera=\(self\)/)
 const b=await puppeteer.launch({executablePath:C,headless:true})
 const o=await b.newPage();izle(o,'ogretmen');await o.setViewport({width:1280,height:800});await o.goto(T+'ogretmen/');await o.waitForSelector('#ekran-giris:not([hidden])');await cek(o,'o1-giris')
-await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
+await o.click('#yonetici-giris summary');await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
 const j=['S2URKJ5X','AAAAAAAA','BBBBBBBB','CCCCCCCC','DDDDDDDD','H33AV3YD'] // basla,1..4,bitis: önceden asılmış noktalar
 for(const [n,x] of j.entries()){const tur=n===0?'basla':n===5?'bitis':'hedef',no=tur==='hedef'?n:0;const r=await fetch('http://127.0.0.1:8080/v1/projects/demo-oryantiring/databases/(default)/documents/noktalar',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer owner'},body:JSON.stringify({fields:{sahip:{stringValue:'ogretmen1'},no:{integerValue:String(no)},ad:{stringValue:tur==='hedef'?'Hedef '+no:tur},tur:{stringValue:tur},jeton:{stringValue:x},olustu:{timestampValue:new Date().toISOString()}}})});assert.ok(r.ok)}
 await bekle(500)
