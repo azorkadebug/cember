@@ -1445,7 +1445,8 @@ select {
 
   .baski-sayfa {
     width: 190mm;
-    height: 277mm;
+    height: 266mm; /* yazdırılabilir alana tam eşit olursa (277) yazıcı yuvarlaması ikinci sayfa açar */
+    overflow: hidden;
     margin: 0 auto;
     padding: 9mm 10mm;
     box-sizing: border-box;
@@ -1654,6 +1655,7 @@ select {
 }
 
 .baski-duzenler { display: grid; gap: 10px; margin: 14px 0; }
+.baski-duzenler[hidden] { display: none; }
 .p-sira .ad { display: flex; align-items: center; gap: 8px; }
 .p-sira .nokta-adi { flex: 1; min-width: 0; width: 100%; min-height: 44px; padding: 6px 10px; font-size: 16px; }
 .eski-noktalar #p-temizle { width: 100%; margin: 4px 0 10px; }
@@ -1730,8 +1732,8 @@ a.dugme { text-decoration: none; }
   .baski-sayfa .baski-marka svg { width: 14mm; height: 14mm; }
   .baski-sayfa .baski-marka-yazi { font-size: 24pt; }
   .baski-sayfa .baski-okul { font-size: 12pt; }
-  .baski-sayfa .baski-no { font-size: 100pt; line-height: .9; }
-  .baski-sayfa .baski-ad { padding: 0; border: 0; }
+  .baski-sayfa .baski-no { font-size: 76pt; line-height: .9; }
+  .baski-sayfa .baski-ad { padding: 0; border: 0; font-size: 19pt; max-height: 2.3em; overflow: hidden; }
   .baski-sayfa .baski-jeton { width: auto; font-size: 22pt; }
   .baski-sayfa .baski-not { font-size: 11pt; }
   .baski-sayfa .baski-not b { font-size: 15pt; }

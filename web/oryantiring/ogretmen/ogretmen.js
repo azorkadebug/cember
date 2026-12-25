@@ -16,6 +16,7 @@ import {
 import { FIREBASE, YONETICI } from '/oryantiring/ogretmen/ortak/ayar.js';
 import { jetonUret, numaraUret, ozet, saatFarkiOlc, saatKaymasi, sirala, sinifListesi, sinifOzu, supheli, sureYaz, csv } from '/oryantiring/ogretmen/ortak/cekirdek.js';
 import { qrcode } from '/oryantiring/kutuphane/qrcode.mjs';
+import { baskiPdf } from '/oryantiring/ogretmen/baski-pdf.js';
 
 const ADRES = 'https://cember.org/oryantiring/';
 const EN_COK_HEDEF = 40;
@@ -1838,12 +1839,65 @@ async function parkurYazdir(kod) {
     return;
   }
   baskiNoktalari = noktalar;
-  $('baski-secim-metin').textContent = `“${p.ad}”: başlangıç, ${noktalar.length - 2} hedef ve bitiş. Yazdırma penceresinden PDF olarak da kaydedebilirsiniz.`;
+  $('baski-secim-metin').textContent = `“${p.ad}”: başlangıç, ${noktalar.length - 2} hedef ve bitiş. ${MOBIL ? 'Seçtiğiniz düzende A4 PDF hazırlanır.' : 'Yazdırma penceresinden PDF olarak da kaydedebilirsiniz.'}`;
+  baskiPdfKapat();
+  baskiAdi = p.ad;
   ac($('baski-secim'));
 }
 
+// Telefon ve tablette window.print() güvenilir değil (kimi tarayıcıda hiç açılmıyor): PDF verilir.
+const MOBIL = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
 let baskiNoktalari = [];
+let baskiAdi = '';
+let baskiDosya = null;
+let baskiSira = 0; // pencere kapanırsa ya da yeniden açılırsa süren hazırlık geçersiz sayılır
+
+function baskiPdfKapat() {
+  baskiSira += 1;
+  baskiDosya = null;
+  if ($('baski-indir').href) URL.revokeObjectURL($('baski-indir').href);
+  $('baski-indir').removeAttribute('href');
+  $('baski-pdf').hidden = true;
+  const duzenler = document.querySelector('#baski-secim .baski-duzenler');
+  duzenler.hidden = false;
+  duzenler.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+}
+
+async function baskiPdfHazirla(adet) {
+  const sira = baskiSira;
+  const duzenler = document.querySelector('#baski-secim .baski-duzenler');
+  duzenler.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  $('baski-secim-metin').textContent = 'PDF hazırlanıyor…';
+  try {
+    const pdf = await baskiPdf(baskiNoktalari, adet, durum.profil.okul, ADRES);
+    if (sira !== baskiSira) return;
+    const ad = `${baskiAdi.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Parkur'} QR.pdf`;
+    baskiDosya = new File([pdf], ad, { type: 'application/pdf' });
+    $('baski-indir').href = URL.createObjectURL(baskiDosya);
+    $('baski-indir').download = ad;
+    $('baski-paylas').hidden = !navigator.canShare?.({ files: [baskiDosya] });
+    $('baski-secim-metin').textContent = `PDF hazır: ${Math.ceil(baskiNoktalari.length / adet)} sayfa, A4. Yazıcıya gönderin ya da indirip açın.`;
+    duzenler.hidden = true;
+    $('baski-pdf').hidden = false;
+  } catch (hata) {
+    if (sira !== baskiSira) return;
+    console.error(hata);
+    baskiPdfKapat();
+    $('baski-secim-metin').textContent = 'PDF hazırlanamadı. Yeniden deneyin ya da bilgisayardan yazdırın.';
+  }
+}
+
+$('baski-paylas').addEventListener('click', async () => {
+  try {
+    await navigator.share({ files: [baskiDosya] });
+  } catch (hata) {
+    if (hata.name !== 'AbortError') $('baski-secim-metin').textContent = 'Paylaşım açılamadı. “PDF’i İndir” ile açıp yazdırın.';
+  }
+});
+$('baski-secim').addEventListener('close', baskiPdfKapat);
+
 document.querySelectorAll('#baski-secim [data-duzen]').forEach((b) => b.addEventListener('click', () => {
+  if (MOBIL) { baskiPdfHazirla(Number(b.dataset.duzen)); return; }
   baskiyiDoldur(baskiNoktalari, Number(b.dataset.duzen));
   kapat($('baski-secim'));
   window.print();
