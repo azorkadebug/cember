@@ -7,7 +7,7 @@ for(const e of ['uncaughtException','unhandledRejection'])process.on(e,x=>{conso
 await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-oryantiring/accounts',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer owner'},body:JSON.stringify({localId:'ogretmen1',email:'o@test.org',password:'deneme123'})}).then(async r=>{if(!r.ok)console.log(await r.text())})
 const o=await b.newPage(),h=[];o.on('pageerror',e=>h.push(String(e)));o.on('console',m=>m.type()==='error'&&h.push(m.text()))
 await o.setViewport({width:1280,height:900});await o.goto(T+'ogretmen/');await o.waitForSelector('#ekran-giris:not([hidden])')
-await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
+await o.click('#yonetici-giris summary');await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await o.waitForSelector('#ekran-panel:not([hidden])')
 const nokta=async()=>((await (await fetch('http://127.0.0.1:8080/v1/projects/demo-oryantiring/databases/(default)/documents/noktalar?pageSize=100',{headers:{authorization:'Bearer owner'}})).json()).documents??[]).map(d=>({no:+d.fields.no.integerValue,ad:d.fields.ad.stringValue}))
 const dugmeBas=async(y,n=0)=>o.evaluate((y,n)=>[...document.querySelectorAll('.parkur-kart button')].filter(e=>e.textContent===y)[n].click(),y,n)
 const nolar=()=>o.$$eval('#p-sira .ad strong',a=>a.map(e=>+e.textContent)),bas=(s,i=0)=>o.$$eval(s,(a,i)=>a[i].click(),i)

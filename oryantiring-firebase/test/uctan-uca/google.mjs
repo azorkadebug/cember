@@ -23,7 +23,7 @@ const sayac=async n=>{for(let i=0;i<40;i++){const r=(await (await fetch('http://
 await pencere('#google-giris','ayse@test.org');await panel();assert.equal(await gizli('[data-sekme=kullanim]'),true);assert.equal(await gizli('#google-bagla'),true);assert.equal(await gizli('#hesap-sil'),false)
 await uret();console.log('yeni öğretmen kendi noktalarını üretti');await o.click('[data-sekme=profil]');await o.waitForFunction(()=>!document.getElementById('pf-hesap').disabled,{timeout:9000});await o.click('#pf-hesap');await o.waitForSelector('#profil-dialog[open]');await o.type('#pd-okul','Okul');await o.click('#pd-kaydet');await o.waitForFunction(()=>!document.querySelector('dialog[open]')&&document.getElementById('pf-okul').textContent==='Okul',{timeout:8000});await sayac(1);await o.reload();await panel();await sayac(2);await o.click('[data-sekme=profil]');await o.click('#cikis');await giris()
 // 2) yönetici: başkasının noktasını görmez, kullanımı görür, Google bağlar
-await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await panel();await sayac(3)
+await o.click('#yonetici-giris summary');await o.type('#eposta','o@test.org');await o.type('#sifre','deneme123');await o.click('#giris-form button');await panel();await sayac(3)
 assert.equal(await o.$$eval('.parkur-kart',a=>a.length),0);console.log('yönetici başkasının noktalarını görmüyor')
 await o.click('[data-sekme=profil]');await pencere('#google-bagla','sahip@test.org');await o.waitForFunction(()=>document.getElementById('google-bagla').textContent.includes('✓'),{timeout:9000})
 await o.click('[data-sekme=kullanim]');await o.waitForFunction(()=>document.querySelectorAll('#kullanim-tablo tbody tr').length===2,{timeout:9000})

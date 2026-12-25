@@ -1,7 +1,7 @@
 /* ==========================================================================
    Çember Oryantiring — Öğretmen Paneli & A4 Baskı Stilleri
    Görsel dil: Çember "Teneffüs" (krem zemin, mürekkep kenar, sert gölge,
-   Barlow) + Oryantiring turuncu-beyaz köşegen hedef bayrağı.
+   Figtree) + Oryantiring turuncu-beyaz köşegen hedef bayrağı.
    Projeksiyonda okunur, telefonda yatay taşmasız, siyah-beyaz baskıya uyumlu.
    ========================================================================== */
 
@@ -1631,11 +1631,14 @@ select {
   .yaprak-8 .baski-jeton { font-size: 11pt; letter-spacing: 0; }
 }
 
-.giris-veya { margin: 14px 0; text-align: center; font-weight: 600; color: #4C5F59; }
 .dugme-google { width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; background: #FFFFFF; color: #12302A; font-family: var(--font-govde); font-weight: 600; text-transform: none; letter-spacing: 0; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.giris-not { margin: 14px 0 0; font-size: 0.9rem; font-weight: 400; color: #4C5F59; }
+.giris-not { margin: 16px 0 0; text-align: center; font-size: 0.9rem; font-weight: 400; color: #4C5F59; }
+.giris-kart .dugme-google { min-height: 56px; font-size: 18px; border-width: 2px; box-shadow: var(--golge); }
+.giris-kart .hata-kutu { margin-top: 14px; }
+.giris-acilir summary { padding: 12px 0; min-height: 44px; font-size: 0.9rem; font-weight: 600; color: #4C5F59; cursor: pointer; }
+.giris-not + .giris-acilir { margin-top: 10px; }
 
 .ozet-dort { grid-template-columns: repeat(4, 1fr); }
 .kullanim-baslik { margin: 24px 0 10px; font-family: var(--font-baslik); font-size: 1.25rem; }
