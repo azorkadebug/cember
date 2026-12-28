@@ -371,16 +371,49 @@ const gunYaz = (tarih) => tarih.toLocaleDateString('sv-SE', { timeZone: 'Europe/
 const gunOnce = (n) => gunYaz(new Date(Date.now() - n * 86400000));
 const gunOku = (gun) => gun.split('-').reverse().join('.');
 
+const DENEME_HEDEF = 5;
+/** Yeni öğretmenin listesinde hazır duran parkur; `deneme` işareti ilk düzenlemede kalkar. */
+async function denemeParkuru(uid) {
+  const kod = jetonUret(5);
+  const nokta = (tur, no, ad) => ({ id: doc(collection(db, 'noktalar')).id, no, ad, tur, jeton: jetonUret(8) });
+  const basla = nokta('basla', 0, 'Başlangıç');
+  const bitis = nokta('bitis', 0, 'Bitiş');
+  const hedefler = [...numaraUret(DENEME_HEDEF - 1, [SON_NO]), SON_NO].map((no) => nokta('hedef', no, `Hedef ${no}`));
+  return {
+    ref: doc(db, 'parkurlar', kod),
+    noktalar: [basla, bitis, ...hedefler],
+    veri: {
+      sahip: uid, ad: 'Deneme Parkuru', deneme: true, mod: 'sirali', minAra: 0,
+      ...okulAlanlari(VARSAYILAN),
+      ...await ozetliAlanlar(kod, basla, bitis, hedefler),
+      acik: true, kapandi: null, olustu: serverTimestamp(),
+    },
+  };
+}
+
 /** Panelin her açılışında bir kez: bugünün sayacı + toplamlar. Panel bunu beklemez. */
 async function girisKaydet(k) {
   try {
-    const [parkur, kosu] = (await Promise.all(['parkurlar', 'sonuclar'].map((c) => (
-      getCountFromServer(benimkiler(c)))))).map((c) => c.data().count);
+    const [tumParkur, tumKosu, denemeler] = await Promise.all([
+      getCountFromServer(benimkiler('parkurlar')), getCountFromServer(benimkiler('sonuclar')),
+      getDocsFromServer(query(benimkiler('parkurlar'), where('deneme', '==', true)))]);
+    // Hazır gelen deneme parkuru ve koşuları kullanım sayılmaz.
+    const denemeKosu = await Promise.all(denemeler.docs.map((b) => (
+      getCountFromServer(query(benimkiler('sonuclar'), where('p', '==', b.id))))));
+    const parkur = tumParkur.data().count - denemeler.size;
+    const kosu = denemeKosu.reduce((n, c) => n - c.data().count, tumKosu.data().count);
+    const hazir = k.uid !== YONETICI && !tumParkur.data().count ? await denemeParkuru(k.uid) : null;
     const gun = gunYaz(new Date());
     const kisi = doc(db, 'kullanicilar', k.uid);
     const bugun = doc(db, 'girisler', `${k.uid}_${gun}`);
-    await runTransaction(db, async (t) => {
+    const eklendi = await runTransaction(db, async (t) => {
       const [eski, sayac] = [await t.get(kisi), await t.get(bugun)];
+      // Yalnız ilk girişte, kullanıcı kaydıyla aynı işlemde: iki sekmede çoğalmaz, silinince geri gelmez.
+      const ekle = !!hazir && !eski.exists() && !(await t.get(hazir.ref)).exists();
+      if (ekle) {
+        t.set(hazir.ref, hazir.veri);
+        hazir.noktalar.forEach(({ id, ...n }) => t.set(doc(db, 'noktalar', id), { sahip: k.uid, ...n, olustu: serverTimestamp() }));
+      }
       t.set(kisi, {
         eposta: k.email,
         ilk: eski.exists() ? eski.data().ilk : serverTimestamp(),
@@ -391,7 +424,11 @@ async function girisKaydet(k) {
       t.set(bugun, {
         u: k.uid, gun, sayi: (sayac.exists() ? sayac.data().sayi : 0) + 1, son: serverTimestamp(),
       });
+      return ekle;
     });
+    // Yeni öğretmen boş Sonuçlar yerine hazır parkurunu görsün; başka yere geçtiyse karışma.
+    if (eklendi && auth.currentUser?.uid === k.uid && !$('sekme-sonuclar').hidden
+      && !document.querySelector('dialog[open]')) sekmeAc('parkurlar');
   } catch (hata) {
     console.warn('Giriş kaydı yazılamadı', hata);
   }
@@ -1302,7 +1339,12 @@ function parkurlariCiz() {
       dugme(p.acik ? 'Kapat' : 'Aç', (b) => acKapat(p.kod, b), 'dugme dugme-ikincil'),
       dugme('Sil', () => parkurSil(p.kod), 'dugme dugme-tehlike-cizgi'),
     );
-    kart.append(ust, bilgi, dugmeler);
+    kart.append(ust, bilgi);
+    if (p.deneme) {
+      kart.append(el('p', 'parkur-not', 'Hazır parkur: QR’ları yazdır ya da ekranda aç, telefonunla okutup dene.'));
+      dugmeler.prepend(dugme('Ekranda Dene', () => denemeAc(p.kod), 'dugme dugme-ana'));
+    }
+    kart.append(dugmeler);
     return kart;
   }));
 }
@@ -1315,6 +1357,50 @@ function katilmaAc(kod) {
   ac($('katilma'));
 }
 $('katilma-kapat').addEventListener('click', (o) => { o.preventDefault(); kapat($('katilma')); });
+
+/* Deneme parkurunun QR'ları tek tek: kamera yan yana duran kodları karıştırmasın. */
+let denemeAdimlari = [];
+let denemeSira = 0;
+
+function denemeCiz() {
+  const a = denemeAdimlari[denemeSira];
+  $('deneme-baslik').textContent = a.baslik;
+  $('deneme-metin').textContent = a.metin;
+  $('deneme-qr').replaceChildren(qrSvg(a.adres, `${a.baslik} QR kodu`));
+  $('deneme-kod').textContent = a.kod;
+  $('deneme-adim').textContent = `${denemeSira + 1} / ${denemeAdimlari.length}`;
+  $('deneme-geri').disabled = denemeSira === 0;
+  $('deneme-ileri').textContent = denemeSira === denemeAdimlari.length - 1 ? 'Sonucu Gör' : 'Sonraki';
+}
+
+async function denemeAc(kod) {
+  const p = parkurBul(kod);
+  if (!p) return;
+  const harita = await ozetler(kod);
+  const noktalar = [p.basla, ...hedefleri(p).map((h) => h.o), p.bitis].map((o) => harita.get(o));
+  if (noktalar.some((n) => !n)) {
+    mesaj('islem', 'Bu parkurun bazı noktaları silinmiş ya da henüz yüklenmedi.');
+    return;
+  }
+  const metin = { basla: 'Uygulamadaki kamerayla okut, süre başlasın.', hedef: 'Bu hedefi okut, sonra “Sonraki”ye bas.', bitis: 'Son olarak bitişi okut.' };
+  denemeAdimlari = [
+    { baslik: 'Parkura Katıl', metin: 'Telefonunun kamerasıyla okut, bir takma ad yazıp katıl.', adres: `${ADRES}#p=${kod}`, kod },
+    ...noktalar.map((n) => ({ baslik: noktaBasligi(n), metin: metin[n.tur], adres: `${ADRES}#q=${n.jeton}`, kod: n.jeton })),
+  ];
+  denemeSira = 0;
+  $('deneme-dialog').dataset.kod = kod;
+  denemeCiz();
+  ac($('deneme-dialog'));
+}
+$('deneme-geri').addEventListener('click', () => { if (denemeSira) { denemeSira -= 1; denemeCiz(); } });
+$('deneme-ileri').addEventListener('click', () => {
+  if (denemeSira < denemeAdimlari.length - 1) { denemeSira += 1; denemeCiz(); return; }
+  kapat($('deneme-dialog'));
+  $('sonuc-parkur').value = $('deneme-dialog').dataset.kod;
+  parkurSec($('deneme-dialog').dataset.kod);
+  sekmeAc('sonuclar');
+});
+$('deneme-kapat').addEventListener('click', () => kapat($('deneme-dialog')));
 
 async function acKapat(kod, b) {
   const p = parkurBul(kod);
@@ -1684,7 +1770,7 @@ async function parkurKaydet() {
     throw new Error('En kısa ara 0–3600 saniye arasında bir tam sayı olmalı.');
   }
   if (form.kilitli) {
-    await updateDoc(doc(db, 'parkurlar', form.kod), { ad, minAra });
+    await updateDoc(doc(db, 'parkurlar', form.kod), { ad, minAra, deneme: false });
     return;
   }
   const secilenMod = document.querySelector('#parkur-form input[name=mod]:checked');
@@ -1740,7 +1826,7 @@ async function parkurKaydet() {
   };
 
   if (form.kod) {
-    const alanlar = { ...ortak, ...await ozetliAlanlar(form.kod, basla, bitis, secilenler) };
+    const alanlar = { ...ortak, deneme: false, ...await ozetliAlanlar(form.kod, basla, bitis, secilenler) };
     if (await kosuVar(form.kod)) throw new Error('Siz düzenlerken bu parkurda koşu başladı; noktalar artık değiştirilemez. “Kopyala” ile yeni parkur açın.');
     const toplu = writeBatch(db);
     toplu.update(doc(db, 'parkurlar', form.kod), alanlar);
