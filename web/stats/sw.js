@@ -1,5 +1,5 @@
 // SURUM kabuk dosyalarının özetidir: `node basketbol-istatistik/surum.mjs` yazar. Salonda internet olmasa da sayfa açılır.
-const SURUM = '9b612a99775e'
+const SURUM = '8e272fcc4445'
 const yol = '/stats/', ad = 'basketbol-istatistik-' + SURUM
 const kabuk = ['', 'app.js', 'hesap.js', 'stil.css', 'yazi.css', 'manifest.json', 'simge.svg', 'simge-180.png',
   'yazi/BarlowCondensed-07c3c7.woff2', 'yazi/BarlowCondensed-ced6a5.woff2', 'yazi/BarlowCondensed-e05ece.woff2',

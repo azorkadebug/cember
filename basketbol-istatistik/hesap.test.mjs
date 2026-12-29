@@ -21,6 +21,12 @@ test('süre ve +/− değişiklikte ve periyot geçişinde doğru bölünür', (
   assert.deepEqual([h.oyuncu.a.ar, h.oyuncu.f.ar, h.oyuncu.b.ar], [2, -1, 1])
   assert.deepEqual(h.periyotlar, [{ p: 1, biz: 2, rakip: 3 }, { p: 2, biz: 2, rakip: 0 }])
 })
+test('saat geri alınınca süre iki kez sayılmaz, küsurat yukarı yuvarlanmaz', () => {
+  const m = mac([e('dg', null, 1, 300, { l: ['f', 'b', 'c', 'd', 'e'] }), e('dg', null, 1, 150, { l: ['a', 'b', 'c', 'd', 'e'] })])
+  const h = hesapla(m, 600)
+  assert.deepEqual([h.takim.dk, h.oyuncu.b.dk, h.oyuncu.a.dk], [600, 600, 600])
+  assert.equal(saatYaz(2400.0000000000005), '40:00')
+})
 test('takım faulü periyotta sıfırlanır, uzatmada 4. periyottan sürer', () => {
   const l = [e('fa', 'a'), e('fa', 'b'), e('pr', null, 2, 0)]
   assert.equal(hesapla(mac(l)).faulBiz, 0)

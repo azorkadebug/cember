@@ -46,7 +46,7 @@ export function hesapla(mac, gecen = 0) {
   for (const e of mac.olaylar) {
     const P = periyotlar.find(x => x.p === e.p)
     if (e.t === 'dg') {
-      sureEkle(e.s); son = e.s; besli = e.l
+      sureEkle(e.s); son = Math.max(son, e.s); besli = e.l
       for (const id of besli) satir(id).oynadi = true
     } else if (e.t === 'pr') {
       sureEkle(e.s); son = 0
@@ -96,7 +96,7 @@ export function sezon(maclar) {
   return { oyuncular: [...oyuncu.values()].sort((a, c) => c.say - a.say || a.ad.localeCompare(c.ad, 'tr')), takim, mac: n, galibiyet: g, maglubiyet: m, beraberlik: b }
 }
 
-export const saatYaz = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
+export const saatYaz = s => { s = Math.max(0, Math.ceil(s - 1e-6)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
 export const yuzde = (i, d) => d ? '%' + Math.round(100 * i / d) : '–'
 export const adAnahtari = ad => ad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr')
 // Aynı ilk adı taşıyanlara soyadının baş harfi eklenir.
