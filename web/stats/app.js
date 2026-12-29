@@ -35,7 +35,7 @@ function kaydet(mac) {
 let ekran = { ad: 'ana', sekme: 'maclar' }
 let secili = null, hazir = null, takip = null, ortalama = true, form = null
 const mac = () => db.maclar.find(m => m.id === ekran.mac)
-const gecen = m => Math.min(periyotSuresi(m, sonPeriyot(m)), (m.gecen || 0) + (m.basla ? (Date.now() - m.basla) / 1000 : 0))
+const gecen = m => Math.min(periyotSuresi(m, sonPeriyot(m)), (m.gecen || 0) + (m.basla ? Math.max(0, Date.now() - m.basla) / 1000 : 0))
 const saatDur = m => { m.gecen = gecen(m); m.basla = null }
 const oyuncu = (m, id) => m.oyuncular.find(x => x.id === id)
 const adlar = m => kisaAdlar(m.oyuncular)
@@ -90,7 +90,7 @@ function yedekCiz() {
   <label class="dugme">Yedekten yükle<input type="file" accept=".json,application/json" data-yukle></label>
   <p class="not">Başka cihazda tutulan maçı da bu yolla buraya alırsın. Yükleme mevcut maçları silmez; aynı maçın yeni olan kaydı kalır.</p>
   <h2>Telefona ekle</h2><p>iPhone: Safari'de Paylaş → Ana Ekrana Ekle. Android: Chrome menüsü → Ana ekrana ekle. Sayfa salonda internet olmadan da açılır.</p>
-  <p class="not">iPhone'da ana ekrandaki simge, Safari'den ayrı kayıt tutar. Hangisiyle başladıysan hep onu kullan; kadroyu da orada ekle.</p>`
+  <p class="not">iPhone'da ana ekrandaki simge, Safari'den ayrı kayıt tutar. Hangisiyle başladıysan hep onu kullan; kadroyu da orada ekle. Ana ekran simgesi daha güvenlidir: Safari, uzun süre açılmayan sitenin kayıtlarını silebilir.</p>`
 }
 const siraNo = (a, b) => (a.no === '' ? 999 : +a.no) - (b.no === '' ? 999 : +b.no) || a.ad.localeCompare(b.ad, 'tr')
 const oyuncuHucre = (no, ad) => `<i>${esc(no)}</i> ${esc(ad)}`
@@ -106,7 +106,7 @@ function formAc(m) {
   for (const x of m?.oyuncular || []) liste.set(x.id, { ...x, var: true, ilk: m.ilk5.includes(x.id) })
   // Son maçın ilk beşi öneri olarak gelir.
   if (!m && sonMac) for (const id of sonMac.ilk5) if (liste.has(id)) liste.get(id).ilk = true
-  form.liste = [...liste.values()].sort(siraNo)
+  form.liste = [...liste.values()].map(x => ({ ...x, eskiNo: m ? x.no : null })).sort(siraNo)
   git({ ad: 'form' })
 }
 function formCiz() {
@@ -128,12 +128,13 @@ function formKaydet() {
   const hata = m => { $('#formHata').textContent = m }
   const l = form.liste.filter(x => x.var), nolar = l.map(x => x.no).filter(x => x !== '')
   if (!form.rakip) return hata('Rakip takımın adını yaz.')
-  if (!form.tarih) return hata('Maç tarihini seç.')
+  if (!/^\d{4}-\d\d-\d\d$/.test(form.tarih)) return hata('Maç tarihini seç.')
   const sure = +form.sure
   if (!(sure >= 1 && sure <= 20)) return hata('Periyot süresi 1 ile 20 dakika arasında olmalı.')
   if (new Set(nolar).size !== nolar.length) return hata('Aynı forma numarası iki oyuncuda var.')
   const ilk5 = l.filter(x => x.ilk).map(x => x.id)
   let m = form.id && db.maclar.find(x => x.id === form.id)
+  if (form.id && !m) return hata('Bu maç başka bir sekmede silinmiş. Geri dönüp maç listesini aç.')
   if (!form.basladi && ilk5.length !== 5) return hata(`İlk beş için 5 oyuncu seç (şu an ${ilk5.length}).`)
   if (m) {
     const kalan = new Set(l.map(x => x.id))
@@ -143,7 +144,7 @@ function formKaydet() {
   } else { m = { id: kimlik(), olaylar: [], gecen: 0, basla: null, bitti: false }; db.maclar.push(m) }
   Object.assign(m, { rakip: form.rakip, tarih: form.tarih, oyuncular: l.map(({ id, no, ad }) => ({ id, no, ad })) })
   if (!form.basladi) { m.ilk5 = ilk5; m.sure = sure * 60 }
-  for (const x of form.liste) { const k = db.kadro.find(y => y.id === x.id); if (k) k.no = x.no }
+  for (const x of form.liste) { const k = db.kadro.find(y => y.id === x.id); if (k && x.no !== x.eskiNo) k.no = x.no }
   kaydet(m)
   try { navigator.storage?.persist?.() } catch {}
   git({ ad: 'mac', mac: m.id, sekme: 'kayit' })
@@ -171,12 +172,12 @@ function kayitCiz(m, h) {
   let bilgi
   if (takip) {
     const kimler = sira.filter(id => id !== takip.haric)
-    bilgi = `<span class="soru">${takip.t === 'as' ? 'Asist?' : 'Hücum<br>rib?'}</span>${kimler.map(id => `<button data-a="takip" data-v="${esc(id)}" aria-label="${takip.t === 'as' ? 'Asist' : 'Hücum ribaundu'} ${esc(etiket(m, id))}">${esc(oyuncu(m, id).no || ad[id].slice(0, 3))}</button>`).join('')}`
+    bilgi = `<span class="soru">${takip.t === 'as' ? 'Asist?' : 'Hücum<br>rib?'}</span>${kimler.map(id => `<button data-a="takip"${oyuncu(m, id).no ? '' : ' class="adli"'} data-v="${esc(id)}" aria-label="${takip.t === 'as' ? 'Asist' : 'Hücum ribaundu'} ${esc(etiket(m, id))}">${esc(oyuncu(m, id).no || ad[id])}</button>`).join('')}`
   } else bilgi = `<span class="son">${hazir ? `<b>${TURLER[hazir]}:</b> oyuncuyu seç` : secili ? `<b>${esc(etiket(m, secili))}:</b> ne yaptı?` : son ? esc(olayYaz(m, son)) : 'Önce oyuncuya, sonra yaptığına dokun'}</span>`
   return `<div class="kayit">
   <div class="rakip"><span>Rakip</span><button data-a="rakip" data-v="r1">+1</button><button data-a="rakip" data-v="r2">+2</button><button data-a="rakip" data-v="r3">+3</button><button data-a="rakip" data-v="rf">Faul</button></div>
   <div class="oyuncular">${sira.map(id => { const x = oyuncu(m, id), r = h.oyuncu[id]; return `<button data-a="oyuncu" data-v="${esc(id)}" aria-pressed="${secili === id}" class="${r.fa >= 5 ? 'dolu' : r.fa === 4 ? 'riskli' : ''}"><b>${esc(x.no || '–')}</b><span>${esc(ad[id])}</span><small>${r.say} sayı</small><small>${r.fa} faul</small></button>` }).join('')}</div>
-  <div class="bilgi">${bilgi}<button class="geriAl" data-a="geriAl"${son ? '' : ' disabled'}>Geri al</button></div>
+  <div class="bilgi">${bilgi}<button class="geriAl" data-a="geriAl"${son || secili || hazir ? '' : ' disabled'}>${secili || hazir ? 'Vazgeç' : 'Geri al'}</button></div>
   <div class="atis">${ATIS.map(([t, a, d]) => `<button data-a="olay" data-v="${t}" class="${t[2] === '+' ? 'girdi' : 'kacti'}" aria-pressed="${hazir === t}"><b>${a}</b><small>${d}</small></button>`).join('')}</div>
   <div class="diger">${DIGER.map(([t, a]) => `<button data-a="olay" data-v="${t}" aria-pressed="${hazir === t}">${a}</button>`).join('')}<button class="degis" data-a="degis">Oyuncu değiştir</button></div></div>`
 }
@@ -223,6 +224,8 @@ function olay(t, id) {
   ciz()
 }
 function geriAl() {
+  // Yarım kalan seçim varsa yalnız o bırakılır, önceki kayıt silinmez.
+  if (secili || hazir) { secili = hazir = null; return ciz() }
   const m = mac(), e = m.olaylar.pop()
   if (!e) return
   if (e.t === 'pr') { m.gecen = e.s; m.basla = null }
@@ -231,7 +234,7 @@ function geriAl() {
 }
 function pencereAc(html) { pencere.innerHTML = html; if (!pencere.open) pencere.showModal() }
 let degisim
-function degisAc() { degisim = new Set(sahadakiler(mac())); degisCiz() }
+function degisAc() { const m = mac(), h = hesapla(m); degisim = new Set(sahadakiler(m).filter(id => h.oyuncu[id].fa < 5)); degisCiz() }
 function degisCiz() {
   const m = mac(), h = hesapla(m, gecen(m)), ad = adlar(m)
   const uygun = m.oyuncular.filter(x => h.oyuncu[x.id].fa < 5).length, gerek = Math.min(5, uygun)
@@ -240,7 +243,7 @@ function degisCiz() {
 }
 function periyotAc() {
   const m = mac(), p = sonPeriyot(m), kalan = periyotSuresi(m, p) - gecen(m)
-  pencereAc(`<h2>${periyotAdi(p)}</h2><form data-f="saat"><label>Kalan süre<input name="kalan" inputmode="numeric" value="${saatYaz(kalan)}" maxlength="5"></label><p class="hata" role="alert"></p><button>Süreyi düzelt</button></form>
+  pencereAc(`<h2 tabindex="-1" autofocus>${periyotAdi(p)}</h2><form data-f="saat"><label>Kalan süre<input name="kalan" inputmode="numeric" value="${saatYaz(kalan)}" maxlength="5"></label><p class="hata" role="alert"></p><button>Süreyi düzelt</button></form>
   ${m.bitti ? '' : `<button class="ana genis" data-a="sonraki">${periyotAdi(p + 1)} başlasın</button><button class="genis" data-a="bitir">Maçı bitir</button>`}<button class="genis" data-a="kapat">Kapat</button>`)
 }
 function duzeltAc(i) {
@@ -260,7 +263,7 @@ async function dosyaVer(ad, icerik, tur) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1e4)
   return true
 }
-const csv = s => '\ufeff' + s.map(r => r.map(v => { v = String(v); if (/^[=+@]/.test(v) && !/^\+\d+$/.test(v)) v = "'" + v; return '"' + v.replaceAll('"', '""') + '"' }).join(';')).join('\r\n')
+const csv = s => '\ufeff' + s.map(r => r.map(v => { v = String(v); if (/^[=+@\-\t\r]/.test(v) && !/^[+-]?\d+$/.test(v)) v = "'" + v; return '"' + v.replaceAll('"', '""') + '"' }).join(';')).join('\r\n')
 const dosyaAdi = s => s.toLocaleLowerCase('tr').replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '')
 const ATIS_BAS = ['Süre', 'Sayı', '2S isabet', '2S deneme', '3S isabet', '3S deneme', 'SA isabet', 'SA deneme', 'Hücum rib.', 'Savunma rib.', 'Ribaund', 'Asist', 'Top çalma', 'Top kaybı', 'Blok', 'Faul', 'Artı eksi', 'Verimlilik']
 const csvSatir = r => [saatYaz(r.dk), r.say, r.i2, r.d2, r.i3, r.d3, r.i1, r.d1, r.hr, r.sr, rib(r), r.as, r.tc, r.tk, r.bl, r.fa, r.ar, verim(r)]
@@ -294,7 +297,7 @@ async function yedekAl() {
   if (await dosyaVer(`basketbol-istatistik-yedek-${bugun()}.json`, JSON.stringify(v), 'application/json')) { db.yedek = Date.now(); kaydet(); ciz() }
 }
 const metinMi = (x, n) => typeof x === 'string' && x.length <= n
-const macGecerli = m => m && metinMi(m.id, 40) && metinMi(m.rakip, 60) && /^\d{4}-\d\d-\d\d$/.test(m.tarih) && m.sure > 0 && Array.isArray(m.ilk5) && Array.isArray(m.oyuncular) &&
+const macGecerli = m => m && metinMi(m.id, 40) && metinMi(m.rakip, 60) && metinMi(m.tarih, 10) && /^\d{4}-\d\d-\d\d$/.test(m.tarih) && Number.isFinite(m.sure) && m.sure > 0 && Array.isArray(m.ilk5) && Array.isArray(m.oyuncular) &&
   m.oyuncular.every(x => metinMi(x?.id, 80) && metinMi(x.ad, 60) && metinMi(x.no, 2)) && Array.isArray(m.olaylar) && (() => {
     const v = new Set(m.oyuncular.map(x => x.id))
     return m.ilk5.every(i => v.has(i)) && m.olaylar.every(e => e && Object.hasOwn(TURLER, e.t) && metinMi(e.i, 40) && Number.isFinite(e.p) && Number.isFinite(e.s) && (e.t === 'dg' ? Array.isArray(e.l) && e.l.every(i => v.has(i)) : e.t === 'pr' || e.t[0] === 'r' ? true : v.has(e.o)))
@@ -305,10 +308,11 @@ async function yukle(f) {
   catch { return bildir('Bu dosya bir istatistik yedeği değil ya da bozuk. Hiçbir şey değişmedi.') }
   let n = 0
   for (const m of d.maclar) {
+    m.gecen = Math.max(0, Number(m.gecen) || 0); m.basla = null
     const i = db.maclar.findIndex(x => x.id === m.id)
     if (i < 0) { db.maclar.push(m); n++ } else if ((m.degisti || 0) > (db.maclar[i].degisti || 0)) { db.maclar[i] = m; n++ }
   }
-  const k = kadroEkle((Array.isArray(d.kadro) ? d.kadro : []).filter(x => metinMi(x?.ad, 60)).map(x => ({ ad: x.ad, no: /^\d{1,2}$/.test(x.no) ? x.no : '', id: metinMi(x.id, 80) ? x.id : undefined })))
+  const k = kadroEkle((Array.isArray(d.kadro) ? d.kadro : []).filter(x => metinMi(x?.ad, 60) && x.ad.trim()).map(x => ({ ad: x.ad, no: /^\d{1,2}$/.test(x.no) ? String(x.no) : '', id: metinMi(x.id, 80) ? x.id : undefined })))
   kaydet(); ciz(); bildir(`${n} maç ve ${k} oyuncu yüklendi`)
 }
 function kadroEkle(l) {
@@ -335,13 +339,13 @@ const ISLEM = {
   kadroLink: () => kopyala(linkYap(), 'Kadro bağlantısı kopyalandı'),
   oyuncuSil: v => { const x = db.kadro.find(y => y.id === v); pencereAc(`<h2>${esc(x.ad)} kadrodan çıkarılsın mı?</h2><p>Eski maçlardaki istatistikleri kalır.</p><div class="dugmeler"><button data-a="kapat">Vazgeç</button><button class="kirmizi" data-a="oyuncuSilTamam" data-v="${esc(v)}">Çıkar</button></div>`) },
   oyuncuSilTamam: v => { db.kadro = db.kadro.filter(x => x.id !== v); kaydet(); pencere.close(); ciz() },
-  formIptal: () => git(form.id ? { ad: 'mac', mac: form.id, sekme: 'kayit' } : { ad: 'ana', sekme: 'maclar' }),
+  formIptal: () => git(form.id && db.maclar.some(m => m.id === form.id) ? { ad: 'mac', mac: form.id, sekme: 'kayit' } : { ad: 'ana', sekme: 'maclar' }),
   ilk: v => { formOku(); const x = form.liste[v]; x.ilk = !x.ilk; formTazele() },
   macSekme: v => { ekran.sekme = v; secili = hazir = null; ciz(); scrollTo(0, 0) },
   saat: () => { const m = mac(); if (m.basla) saatDur(m); else { if (gecen(m) >= periyotSuresi(m, sonPeriyot(m))) return periyotAc(); m.basla = Date.now() } kaydet(m); ciz(); ekranAcikTut() },
   periyot: periyotAc,
   sonraki: () => { const m = mac(), p = sonPeriyot(m); const s = gecen(m); saatDur(m); m.olaylar.push({ i: kimlik(), t: 'pr', p: p + 1, s }); m.gecen = 0; secili = hazir = takip = null; kaydet(m); pencere.close(); ciz() },
-  bitir: () => { const m = mac(); saatDur(m); m.bitti = true; kaydet(m); pencere.close(); ekran.sekme = 'kayit'; ciz() },
+  bitir: () => { const m = mac(); saatDur(m); m.bitti = true; secili = hazir = takip = null; kaydet(m); pencere.close(); ekran.sekme = 'kayit'; ciz() },
   devam: () => { const m = mac(); m.bitti = false; kaydet(m); ciz() },
   rakip: v => { ekle(v); takip = null; ciz() },
   oyuncu: v => { if (hazir) olay(hazir, v); else { secili = secili === v ? null : v; takip = null; ciz() } },
@@ -358,6 +362,13 @@ const ISLEM = {
   macSilTamam: () => { db.maclar = db.maclar.filter(m => m.id !== ekran.mac); kaydet(); pencere.close(); git({ ad: 'ana', sekme: 'maclar' }) },
   kapat: () => pencere.close(),
 }
+// Aynı noktaya istemeden çift dokunuş tek sayılır; yoksa ikincisi yeni açılan ekrandaki düğmeye geçiyor.
+let sonTik = { z: -1e9, x: 0, y: 0 }
+document.addEventListener('click', e => {
+  if (!e.detail || !e.target.closest('button')) return
+  if (e.timeStamp - sonTik.z < 350 && Math.hypot(e.clientX - sonTik.x, e.clientY - sonTik.y) < 15) { e.preventDefault(); e.stopPropagation(); return }
+  sonTik = { z: e.timeStamp, x: e.clientX, y: e.clientY }
+}, true)
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ISLEM[b.dataset.a](b.dataset.v) })
 document.addEventListener('submit', e => {
   e.preventDefault()
@@ -365,12 +376,12 @@ document.addEventListener('submit', e => {
   if (f.dataset.f === 'mac') formKaydet()
   if (f.dataset.f === 'kadro') { const n = kadroEkle(linkCoz(v.liste.value) || kadroCoz(v.liste.value)); kaydet(); ciz(); bildir(n ? `${n} oyuncu eklendi` : 'Yeni oyuncu bulunamadı') }
   if (f.dataset.f === 'saat') {
-    const m = mac(), s = v.kalan.value.trim().match(/^(\d{1,2})(?:[:.](\d{2}))?$/), top = periyotSuresi(m, sonPeriyot(m)), k = s ? s[1] * 60 + +(s[2] || 0) : -1
-    if (k < 0 || k > top || (s[2] && +s[2] > 59)) return hata(`Süreyi 6:30 gibi yaz; en fazla ${saatYaz(top)}.`)
+    const m = mac(), s = v.kalan.value.trim().match(/^(\d{1,2})(?:[:., ]?(\d{2}))?$/), top = periyotSuresi(m, sonPeriyot(m)), k = s ? s[1] * 60 + +(s[2] || 0) : -1
+    if (k < 0 || k > top || (s[2] && +s[2] > 59)) return hata(`Süreyi 6:30 ya da 630 gibi yaz; en fazla ${saatYaz(top)}.`)
     m.gecen = top - k; if (m.basla) m.basla = Date.now()
     kaydet(m); pencere.close(); ciz()
   }
-  if (f.dataset.f === 'duzelt') { const m = mac(), x = m.olaylar.find(y => y.i === f.dataset.i); x.o = v.o.value; x.t = v.t.value; kaydet(m); pencere.close(); ciz(); bildir('Kayıt düzeltildi') }
+  if (f.dataset.f === 'duzelt') { const m = mac(), x = m.olaylar.find(y => y.i === f.dataset.i); x.o = v.o.value; x.t = v.t.value; takip = null; kaydet(m); pencere.close(); ciz(); bildir('Kayıt düzeltildi') }
 })
 const rakam = i => (i.value = i.value.replace(/\D/g, ''))
 function formTazele() {

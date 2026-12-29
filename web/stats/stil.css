@@ -1,8 +1,8 @@
 /* Çakabey renkleri: lacivert tabela, sarı vurgu. Maç ekranı tek elle, kaydırmadan kullanılacak şekilde dizildi. */
 :root { color-scheme: light; --lacivert: #131A2E; --lacivert2: #26304D; --sari: #F5C518; --zemin: #F4F5F8; --yuzey: #fff; --cizgi: #CDD2DE; --yazi: #131A2E; --yazi2: #535C75; --yesil: #17683F; --kirmizi: #B3261E; --bas: 'Barlow Condensed', 'Arial Narrow', sans-serif }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
-html { -webkit-text-size-adjust: 100% }
-body { margin: 0; background: var(--zemin); color: var(--yazi); font: 400 16px/1.45 'Source Sans 3', system-ui, sans-serif }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation }
+body { margin: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--zemin); color: var(--yazi); font: 400 16px/1.45 'Source Sans 3', system-ui, sans-serif }
 h1, h2, p, ul, ol { margin: 0; padding: 0 }
 ul, ol { list-style: none }
 h1, h2 { font-family: var(--bas); font-weight: 700; line-height: 1.1 }
@@ -84,11 +84,12 @@ tfoot td, tfoot th { font-weight: 700; background: #EDF0F6 !important; border: 0
 .skor div:first-child > b { color: var(--sari) }
 .skor div > small { font-size: 14px; color: #C9CFE0; padding: 0 6px; border-radius: 4px }
 .skor small.dolu { background: var(--sari); color: var(--lacivert); font-weight: 700 }
-.saat { display: grid; gap: 4px }
-.saat button { min-height: 34px; padding: 2px 10px; font-size: 15px }
+.saat { display: grid; gap: 8px }
+.saat button { min-height: 38px; padding: 2px 10px; font-size: 15px }
 .saat #saat { background: var(--lacivert2); border: 2px solid #56628A; min-width: 124px; padding: 3px 10px 5px }
 .saat #saat b { font: 700 32px/1 var(--bas); display: block; font-variant-numeric: tabular-nums }
 .saat #saat small { font-size: 13px; line-height: 1; display: block }
+.saat #saat * { pointer-events: none }
 .saat #saat.isliyor { background: var(--sari); color: var(--lacivert); border-color: var(--sari) }
 
 .kayit { max-width: 840px; margin: auto; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 8px }
@@ -107,7 +108,8 @@ tfoot td, tfoot th { font-weight: 700; background: #EDF0F6 !important; border: 0
 .bilgi { display: flex; gap: 5px; align-items: center; min-height: 46px }
 .bilgi .son { flex: 1; min-width: 0; font-size: 15px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .bilgi .soru { line-height: 1.1; font-weight: 700; flex: 1 0 auto }
-.bilgi button { flex: 0 1 46px; background: #FFF3C4; border-color: var(--sari); font-weight: 700 }
+.bilgi button { flex: 0 1 54px; font-size: 14px; overflow: hidden; background: #FFF3C4; border-color: var(--sari); font-weight: 700 }
+.bilgi .adli { padding: 2px 0; font: 600 15px/1 var(--bas) }
 .bilgi .geriAl { flex: 0 0 auto; padding: 4px 10px; background: var(--yuzey); border-color: var(--cizgi); font-weight: 600 }
 .atis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px }
 .atis button { min-height: 56px }
@@ -125,16 +127,19 @@ tfoot td, tfoot th { font-weight: 700; background: #EDF0F6 !important; border: 0
 .akis li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 5px 8px 5px 12px; min-height: 46px }
 .akis li + li { border-top: 1px solid #E6E9F0 }
 .akis time { color: var(--yazi2); font-size: 14px; font-variant-numeric: tabular-nums }
+.akis span { overflow-wrap: anywhere }
 .akis b { font-variant-numeric: tabular-nums }
 .akis button { border: 0; background: none; padding: 6px; font-size: 14px; color: var(--yazi2); text-decoration: underline }
 .akis .bolum { display: block; background: #EDF0F6; font-weight: 700; min-height: 0 }
 
 dialog { border: 0; border-radius: 12px; padding: 18px; width: min(94vw, 460px); max-height: 92dvh; color: inherit; background: var(--yuzey); overflow: auto }
 dialog::backdrop { background: #131A2Eb3 }
-dialog[open] { display: grid; gap: 12px }
+dialog[open] { display: grid; gap: 12px; align-content: start }
+h2:focus { outline: none }
 dialog form { display: grid; gap: 10px }
 .secim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px }
-.secim button { display: grid; padding: 6px 2px; line-height: 1.15; min-width: 0 }
+.secim span { overflow: hidden; text-overflow: ellipsis }
+.secim button { display: grid; grid-template-columns: minmax(0, 1fr); padding: 6px 2px; line-height: 1.15; min-width: 0 }
 .secim b { font: 700 24px/1 var(--bas) }
 .secim small { font-weight: 400; font-size: 13px }
 .secim [aria-pressed=true] { background: var(--lacivert); color: #fff; border-color: var(--lacivert) }
