@@ -240,5 +240,26 @@ window.OYUNLAR = [
       + '<circle cx="168" cy="128" r="11" fill="var(--tq)" stroke="#fff" stroke-width="3"/>'
       + [[200,140],[110,45],[245,55]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="11" fill="var(--bd)" stroke="#fff" stroke-width="3"/>`).join('')
       + '<path d="M176 132q14 6 22 6" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" fill="none"/>'
+  },
+  {
+    yol: 'yuvayi-yagmala',
+    kat: ['takim','topsuz'],
+    ara: 'yuvayı yağmala rob the nest avustralya australia australie yumurta çember fasulye torbası taşıma koşu egg hoop beanbag nid œuf cerceau', // arama anahtar kelimeleri (kurallar, malzeme)
+    resim: true,
+    ad: { tr: 'Yuvayı Yağmala', en: 'Rob the Nest', fr: 'Pille le nid (Rob the Nest)' },
+    ozet: {
+      tr: 'Dört takım, dört yuva, ortada yumurtalar. Bir seferde bir yumurta alıp yuvana taşı; merkez boşalınca rakip yuvaları yağmala. Yuva bekçiliği yok, süre bitince en dolu yuva kazanır.',
+      en: 'Four teams, four nests, eggs in the middle. Carry one egg at a time to your nest; once the middle is empty, rob the other nests. No guarding: when time is up, the fullest nest wins.',
+      fr: "Quatre équipes, quatre nids, des œufs au centre. On rapporte un œuf à la fois ; quand le centre est vide, on pille les nids adverses. Interdit de garder le nid : à la fin, le plus rempli gagne."
+    },
+    cipler: {
+      tr: ['4 takım (4–6 kişi)', '5 çember, 20–30 fasulye torbası', 'Tüm salon', '5–6. sınıf'],
+      en: ['4 teams (4–6 each)', '5 hoops, 20–30 beanbags', 'Whole gym', 'Ages 10–12'],
+      fr: ['4 équipes de 4 à 6', '5 cerceaux, 20 à 30 sacs lestés', 'Tout le gymnase', '10–12 ans']
+    },
+    kapak: '<rect x="14" y="14" width="292" height="152" rx="2" fill="none" stroke="var(--line)" stroke-width="4"/>'
+      + [[52,46,'var(--tq)'],[268,46,'var(--bd)'],[52,134,'var(--or)'],[268,134,'#5B4BB0']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="22" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="5"/>`).join('')
+      + '<circle cx="160" cy="90" r="28" fill="none" stroke="var(--ball)" stroke-width="5"/>'
+      + [[150,82],[168,80],[160,98],[46,42],[60,52],[268,46],[50,136],[262,130],[276,140]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="var(--ball)" stroke="#24222a" stroke-width="2"/>`).join('')
   }
 ];
