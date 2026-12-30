@@ -1,29 +1,29 @@
 # Çember — App Store Sayfası Metinleri
 
-Son güncelleme: 2026-05-24
+Son güncelleme: 2026-12-30 (2.0.5)
 
 App Store Connect'te uygulamayı oluştururken bu dosyadaki alanları kopyala-yapıştır kullan.
 
 ---
 
-## 1. App Name (25/30 karakter)
+## 1. App Name (30/30 karakter)
 
 ```
-Çember — Sınıf Yöneticisi
+Çember: Beden Eğitimi, Yoklama
 ```
 
-## 2. Subtitle (30/30 karakter)
+## 2. Subtitle (27/30 karakter)
 
 ```
-Yoklama, takım ve skor tablosu
+Öğretmen için takım ve skor
 ```
 
-## 3. Promotional Text (143/170 karakter)
+## 3. Promotional Text (156/170 karakter)
 
 > Bu alan istediğin zaman değiştirilebilir, inceleme beklemez. Lansman/duyuru için ideal.
 
 ```
-Beden eğitimi öğretmenleri için tasarlandı — yoklamadan akıllı takım dağıtımına, skor tablosundan cezalara, her şey tek uygulamada.
+Yoklama, dengeli takımlar, skor tablosu ve kura tek uygulamada. Maçın skoru kilit ekranında ve Dinamik Ada'da. Bir öğretmen geliştirdi. Ücretsiz, reklamsız.
 ```
 
 ## 4. Description (~2800/4000 karakter)
@@ -72,13 +72,22 @@ Gizlilik politikası: https://cemberapp-2a101.web.app/privacy.html
 Geri bildirim ve destek: cember@amoro.org
 ```
 
-## 5. Keywords (94/100 karakter)
+## 5. Keywords (98/100 karakter)
 
 > Virgülle ayır, **boşluk koyma**. Apple her kelimeyi ayrı arama terimi sayar. "çember" yazma — uygulama adı otomatik aranıyor.
 
 ```
-öğretmen,sınıf,yoklama,takım,skor,ortaokul,beden,eğitim,ders,müsabaka,oyun,asistan
+sınıf,yönetimi,öğrenci,takip,defteri,grup,kura,kronometre,puan,tablosu,spor,ders,oyun,turnuva,okul
 ```
+
+### İngilizce (en-US) alanları
+
+- **Name:** Çember: PE & Class Manager
+- **Subtitle:** Attendance, teams, scoreboard
+- **Keywords:** `teacher,physical,education,student,picker,random,group,generator,score,timer,roster,gym,coach,school`
+- **Promotional Text:** Attendance, fair teams, scoreboard and random picks in one app. Follow the match score on your lock screen and in the Dynamic Island. Free, with no ads.
+
+> Ad ve alt başlıkta geçen kelime anahtar kelimelerde tekrarlanmaz (Apple üçünü birlikte arar).
 
 ## 6. URL'ler
 

@@ -24,6 +24,7 @@ import '../services/analytics_service.dart';
 import '../services/firestore_service.dart';
 import '../services/demo_modu.dart';
 import '../services/mac_durumu.dart';
+import '../services/puan_servisi.dart';
 import '../widgets/sus_daireleri.dart';
 import '../widgets/yardim_diyalogu.dart';
 import 'skor_ekrani.dart';
@@ -349,6 +350,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   await Navigator.push(context, MaterialPageRoute(
                     builder: (_) => YoklamaEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: kalemler),
                   ));
+                  unawaited(PuanServisi.uygunsaIste());
                 },
               ),
               const SizedBox(width: 8),
@@ -778,6 +780,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           builder: (_) => SkorEkrani(takimlar: MacDurumu().takimlar!),
         )).then((sonuc) {
           if (sonuc != 'geridon') MacDurumu().macBitir();
+          if (sonuc == 'bitir') unawaited(PuanServisi.etkinlikBitti());
           setState(() {});
         });
       },
@@ -3048,6 +3051,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     builder: (_) => SkorEkrani(takimlar: takimBilgileri),
                   )).then((sonuc) {
                     if (sonuc != 'geridon') MacDurumu().macBitir();
+                    if (sonuc == 'bitir') unawaited(PuanServisi.etkinlikBitti());
                     setState(() {});
                   }));
                   } finally {

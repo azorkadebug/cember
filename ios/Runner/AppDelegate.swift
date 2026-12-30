@@ -2,6 +2,7 @@ import Flutter
 import UIKit
 import UserNotifications
 import ActivityKit
+import StoreKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -19,6 +20,9 @@ import ActivityKit
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CemberAda") {
       CemberAda.kaydet(registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CemberPuan") {
+      CemberPuan.kaydet(registrar.messenger())
     }
   }
 }
@@ -250,6 +254,31 @@ enum CemberAda {
     } catch {
       NSLog("CemberAda: \(error)")
       return false
+    }
+  }
+}
+
+/// App Store puanlama penceresi (lib/services/puan_servisi.dart).
+///
+/// Tek komut `iste`. Pencerenin gerçekten çıkıp çıkmadığını Apple bildirmez;
+/// true yalnız isteğin iletildiği anlamına gelir. TestFlight'ta hiç çıkmaz.
+enum CemberPuan {
+  static func kaydet(_ messenger: FlutterBinaryMessenger) {
+    let kanal = FlutterMethodChannel(name: "cember/puan", binaryMessenger: messenger)
+    kanal.setMethodCallHandler { call, result in
+      guard call.method == "iste" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      Task { @MainActor in
+        guard let sahne = UIApplication.shared.connectedScenes
+          .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else {
+          result(false)
+          return
+        }
+        AppStore.requestReview(in: sahne)
+        result(true)
+      }
     }
   }
 }

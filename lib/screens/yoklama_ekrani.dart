@@ -12,6 +12,7 @@ import '../models/ogrenci.dart';
 import '../models/kontrol_kalemi.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
+import '../services/puan_servisi.dart';
 import '../dil.dart';
 
 /// Günlük yoklama ızgarası: öğrenci × (geldi/yok + günlük kalemler).
@@ -265,6 +266,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
           .yoklamaKaydet(widget.sinifId, _tarihKey, kayitlar)
           // Çevrimdışıyken süresiz bekliyordu, mesaj yoktu (denetim #3 Y8).
           .timeout(const Duration(seconds: 8));
+      unawaited(PuanServisi.basariKaydet());
       if (mounted) {
         kaydedildi();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
