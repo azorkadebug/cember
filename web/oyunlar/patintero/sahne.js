@@ -2644,7 +2644,7 @@ window.PatinteroSahne = (() => {
     const attachedToPlayer = typeof rz.oyuncu === 'number' && rz.oyuncu >= 0;
     const rawPt = attachedToPlayer
       ? proj.project(rz.x, rz.y, rz.z != null ? rz.z : 1.85)
-      : { x: canvasW * 0.46, y: canvasH * 0.105 };
+      : { x: canvasW * 0.46, y: canvasH * 0.085 };
 
     const palettes = {
       gold:   { bg: '#FEF08A', fg: '#713F12', border: INK, redCross: false, star: false },
