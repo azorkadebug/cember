@@ -155,7 +155,7 @@
     let rozet = null;
     for (const [a, b, anahtar, stil, i] of ROZET) if (t >= a && t < b) {
       const alfa = ease(Math.min(t - a, b - t) / .28), p = oyuncular[i] || { x: 0, y: 0 };
-      rozet = { anahtar, stil, x: p.x, y: p.y, z: i === undefined ? 0 : 1.85, oyuncu: i === undefined ? -1 : i, alfa, olcek: .8 + .2 * alfa };
+      rozet = { anahtar, stil, x: p.x, y: p.y, z: i === undefined ? 0 : anahtar === 'tubig' ? 3.7 : anahtar === 'kazanan' ? 2.7 : 2, oyuncu: i === undefined ? -1 : i, alfa, olcek: .8 + .2 * alfa };
     }
     const d = DUDUK.find(a => t >= a && t < a + .9), og = ease(lin(0, 6.5, t));
     const pencere = (a, b) => ease(Math.min(t - a, b - t) / .5);
