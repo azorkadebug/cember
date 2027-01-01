@@ -1,6 +1,7 @@
 // OYUN KATALOĞU — yeni oyun eklemek için:
 // 1) web/oyunlar/<yol>/ klasörünü oluştur (tic-tac-ball/ klasörünü kopyalayıp başlangıç al)
 // 2) Aşağıdaki listeye bir kayıt ekle. Kapak: 320×180 viewBox'lı SVG içeriği (isteğe bağlı). resim: true ise /oyunlar/kapak/<yol>.webp (960×540) gösterilir, SVG yedek kalır.
+// 3) python3 scripts/paylasim-karti.py <yol>: WhatsApp önizleme kartını (/oyunlar/paylasim/<yol>.jpg) ve og etiketlerini üretir.
 window.OYUNLAR = [
   {
     yol: 'tic-tac-ball',
