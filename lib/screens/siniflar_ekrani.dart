@@ -4,6 +4,7 @@ import '../tema.dart';
 import '../tema_renkleri.dart';
 import '../widgets/kalem_simgeleri.dart';
 import '../utils/metin.dart';
+import '../utils/bekleyen_yazma.dart';
 import '../utils/egitim_yili.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -519,6 +520,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                           if (aktif.isNotEmpty) _dersSeridi(aktif, ikiSutun),
                           if (aktif.isNotEmpty) _androidDaveti(),
                           if (aktif.isNotEmpty) _sinifIzgarasi(context, aktif, ikiSutun),
+                          _listeSonuEkle(),
                           if (gecmis.isNotEmpty) ...[
                             const SizedBox(height: 16),
                             _gecmisYillar(context, gecmis),
@@ -540,7 +542,21 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
   // olduğu için sol kenarları kademeli görünüyordu ve ikisi de aynı
   // görsel ağırlıktaydı. İkincil eylem artık küçük ikon-FAB.
   /// Sağ altta yalnız Sınıf Ekle; yarışma ızgaranın sonunda bir kart.
-  Widget _fabSutunu(BuildContext context) {
+  /// Etkinlik sürerken üstteki bant kartları aşağı itiyor, düğme yarışma
+  /// kartının yazısına biniyordu (denetim #8): o sırada listenin sonunda durur.
+  Widget _fabSutunu(BuildContext context) => ListenableBuilder(
+        listenable: MacDurumu(),
+        builder: (context, _) => MacDurumu().aktif ? const SizedBox.shrink() : _ekleDugmesi(context),
+      );
+
+  Widget _listeSonuEkle() => ListenableBuilder(
+        listenable: MacDurumu(),
+        builder: (context, _) => MacDurumu().aktif
+            ? Padding(padding: const EdgeInsets.only(top: 16), child: _ekleDugmesi(context))
+            : const SizedBox.shrink(),
+      );
+
+  Widget _ekleDugmesi(BuildContext context) {
     return Row(
         mainAxisAlignment: MainAxisAlignment.end,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1453,8 +1469,18 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
   Future<List<TakimBilgi>?> _siniflarArasiMacBaslat(String sinif1Id, String sinif2Id, String renk1, String renk2, String ad1, String ad2) async {
     // "Gelen" bugünün yoklamasından: dün yok yazılan öğrenci bugün de
     // yarışmadan düşüyordu (denetim #5 Y1).
-    final gelenler1 = await _db.bugunGelenleriGetir(sinif1Id);
-    final gelenler2 = await _db.bugunGelenleriGetir(sinif2Id);
+    final List<Ogrenci> gelenler1, gelenler2;
+    try {
+      (gelenler1, gelenler2) = await (_db.bugunGelenleriGetir(sinif1Id), _db.bugunGelenleriGetir(sinif2Id)).wait;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(cev('Öğrenci listesi alınamadı. Bağlantını kontrol et.', "Couldn't load the student list. Check your connection.")),
+          backgroundColor: AppTema.tehlike,
+        ));
+      }
+      return null;
+    }
 
     if (gelenler1.isEmpty || gelenler2.isEmpty) {
       if (mounted) {
@@ -1504,14 +1530,15 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
   Future<void> _arsiveTasi(BuildContext context, String sinifId, String sinifAdi) async {
     final yil = EgitimYili.onceki(EgitimYili.simdiki);
     try {
-      if (MacDurumu().sinifId == sinifId) MacDurumu().macBitir();
-      await _db.sinifEgitimYiliniGuncelle(sinifId, yil);
+      final gitti = await kuyrukluYaz(_db.sinifEgitimYiliniGuncelle(sinifId, yil));
+      // Taşıma başarısızsa süren maç silinmesin (denetim #8).
+      if (MacDurumu().sinifOynuyor(sinifId)) MacDurumu().macBitir();
       if (_seciliSinifId == sinifId && mounted) {
         setState(() { _seciliSinifId = null; _seciliSinifAd = null; });
       }
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(cev("$sinifAdi, $yil arşivine taşındı.", "$sinifAdi moved to the $yil archive.")),
+        content: Text(cev("$sinifAdi, $yil arşivine taşındı.", "$sinifAdi moved to the $yil archive.") + (gitti ? '' : ' $kuyrukMesaji')),
         action: SnackBarAction(
           label: cev('Geri Al', 'Undo'),
           onPressed: () => _db.sinifEgitimYiliniGuncelle(sinifId, EgitimYili.simdiki),
@@ -1712,9 +1739,10 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
             onPressed: siliniyor ? null : () async {
               setDialogState(() => siliniyor = true);
               try {
-                // Silinen sınıfın maçı bandda kalıyordu (denetim #3 O5).
-                if (MacDurumu().sinifId == sinifId) MacDurumu().macBitir();
                 await _db.sinifSil(sinifId);
+                // Silinen sınıfın maçı bandda kalıyordu (denetim #3 O5); silme
+                // başarısızsa maç da silinmesin (denetim #8).
+                if (MacDurumu().sinifOynuyor(sinifId)) MacDurumu().macBitir();
                 // iPad iki sütunda silinen sınıf sağ panelde kalıyordu
                 // (denetim #6 sınıf #12; _arsiveTasi zaten temizliyordu).
                 if (_seciliSinifId == sinifId && mounted) {

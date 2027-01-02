@@ -56,6 +56,16 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Telefonda "Hareketi Azalt" açıksa kaymadan gelir.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _fadeCtrl.value = 1;
+      _slideCtrl.value = 1;
+    }
+  }
+
+  @override
   void dispose() {
     _emailCtrl.dispose();
     _passCtrl.dispose();
@@ -423,10 +433,15 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
                         TextSpan(children: [
                           TextSpan(text: cev('Devam ederek ', 'By continuing, you accept the ')),
                           WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
                             child: InkWell(
                               onTap: () => launchUrl(Uri.parse(gizlilikPolitikasiUrl), mode: LaunchMode.externalApplication),
-                              child: Text(cev('Gizlilik Politikası', 'Privacy Policy'),
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: r.vurgu, decoration: TextDecoration.underline)),
+                              // Dokunma alanı ~16 px'ti (denetim #8).
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                child: Text(cev('Gizlilik Politikası', 'Privacy Policy'),
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: r.vurgu, decoration: TextDecoration.underline)),
+                              ),
                             ),
                           ),
                           TextSpan(text: cev("'nı kabul etmiş olursun.", ".")),

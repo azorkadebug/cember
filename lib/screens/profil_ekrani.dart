@@ -70,14 +70,36 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
     _profilYukle();
   }
 
-  Future<void> _profilYukle() async {
-    final data = await _db.profilGetir();
-    if (data != null && mounted) {
-      _adCtrl.text = data['ad'] ?? '';
-      _okulCtrl.text = data['okul'] ?? '';
-      _sehirCtrl.text = data['sehir'] ?? '';
-      _brans = data['brans'] ?? 'Beden Eğitimi';
+  /// Profil okunamadı: alanlar boş. Kaydet önce yeniden okur, yoksa boş
+  /// form kayıtlı okulu/branşı silerdi (denetim #8).
+  bool _okunamadi = false;
+
+  Future<bool> _profilOku() async {
+    try {
+      final data = await _db.profilGetir().timeout(const Duration(seconds: 10));
+      if (!mounted) return false;
+      if (data != null) {
+        // Yeniden okumada öğretmenin yazdıkları ezilmez.
+        if (_adCtrl.text.isEmpty) _adCtrl.text = data['ad'] ?? '';
+        if (_okulCtrl.text.isEmpty) _okulCtrl.text = data['okul'] ?? '';
+        if (_sehirCtrl.text.isEmpty) _sehirCtrl.text = data['sehir'] ?? '';
+        _brans = data['brans'] ?? 'Beden Eğitimi';
+      }
+      _okunamadi = false;
+      return true;
+    } catch (_) {
+      _okunamadi = true;
+      return false;
     }
+  }
+
+  void _okunamadiGoster() => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(cev('Profil bilgilerin yüklenemedi. İnternetini kontrol et.', "Couldn't load your profile. Check your internet.")),
+        backgroundColor: AppTema.tehlike,
+      ));
+
+  Future<void> _profilYukle() async {
+    if (!await _profilOku() && mounted) _okunamadiGoster();
     _ilkMetinler = [_adCtrl.text, _okulCtrl.text, _sehirCtrl.text];
     // Ön doldurma bittikten SONRA dinle, yoksa açılışta kirli görünür.
     for (final c in [_adCtrl, _okulCtrl, _sehirCtrl]) {
@@ -109,6 +131,14 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
     final ad = _adCtrl.text.trim().isEmpty ? cev("Öğretmen", "Teacher") : _adCtrl.text.trim();
 
     setState(() => _kaydediliyor = true);
+    if (_okunamadi) {
+      final tamam = await _profilOku();
+      if (!mounted) return;
+      setState(() => _kaydediliyor = false);
+      if (!tamam) _okunamadiGoster();
+      // Gelen bilgiler formda görünsün; öğretmen bakıp yeniden kaydeder.
+      return;
+    }
     try {
       final gitti = await kuyrukluYaz(_db.profilKaydet({
         'ad': ad,
@@ -823,7 +853,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
       }
     } catch (e) {
       if (mounted) Navigator.of(context, rootNavigator: true).pop();
-      if (mounted) _hataGoster(e is FirebaseException ? FirestoreService.hataMesaji(e) : AuthService.hataMesaji(e));
+      if (mounted) _hataGoster(e is FirebaseException || e is TimeoutException ? FirestoreService.hataMesaji(e) : AuthService.hataMesaji(e));
     }
   }
 

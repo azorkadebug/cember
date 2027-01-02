@@ -51,7 +51,7 @@ class YardimDiyalogu extends StatelessWidget {
           YardimBolumu(
             ikon: Icons.touch_app_rounded,
             baslik: cev('Sınıfa giriş', 'Open a class'),
-            aciklama: cev('Sınıf kartına dokun → o sınıfın öğrenci listesi açılır. Yoklama alabilir, öğrenci ekleyebilir, takım kurup oyun başlatabilirsin. Karttaki yüzde, son yoklamada gelenlerin oranı; "?" bugün yoklama alınmadığını gösterir.', 'Tap a class card to see its students. You can take attendance, add students, make teams and start a game. The percentage on the card is the attendance rate from last time; "?" means attendance hasn\'t been taken today.'),
+            aciklama: cev('Sınıf kartına dokun → o sınıfın öğrenci listesi açılır. Yoklama alabilir, öğrenci ekleyebilir, takım kurup oyun başlatabilirsin. Karttaki yüzde, son yoklamada gelenlerin oranı; "?" o sınıfta hiç yoklama alınmadığını gösterir.', 'Tap a class card to see its students. You can take attendance, add students, make teams and start a game. The percentage on the card is the attendance rate from last time; "?" means attendance has never been taken for that class.'),
             renk: Color(0xFF4FA3F7),
           ),
           YardimBolumu(

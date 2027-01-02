@@ -107,6 +107,9 @@ class _KuraEkraniState extends State<KuraEkrani> {
       // Herkes çıktı: tur baştan.
       _cekilenler.clear();
       havuz = gelenler;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(cev('Herkes çıktı, yeni tur başladı.', 'Everyone has been picked. New round!'))));
     }
     final secilen = havuz[_rnd.nextInt(havuz.length)];
     _cekilenler.add(secilen.id);
@@ -139,8 +142,26 @@ class _KuraEkraniState extends State<KuraEkrani> {
   }
 
   void _sifirla() {
+    final onceki = {..._cekilenler};
     setState(() { _cekilenler.clear(); _gosterilen = null; _bitti = false; });
     unawaited(_kaydet());
+    if (onceki.isEmpty) return;
+    // Tek dokunuş günün bütün sırasını siliyordu (denetim #8).
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        duration: const Duration(seconds: 5),
+        persist: false,
+        content: Text(cev('Kura sıfırlandı.', 'Picks reset.')),
+        action: SnackBarAction(
+          label: cev('Geri Al', 'Undo'),
+          onPressed: () {
+            if (!mounted) return;
+            setState(() => _cekilenler.addAll(onceki));
+            unawaited(_kaydet());
+          },
+        ),
+      ));
   }
 
   @override
@@ -273,7 +294,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
       excludeSemantics: true,
       child: AnimatedScale(
         scale: _bitti ? 1.08 : 1,
-        duration: const Duration(milliseconds: 260),
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
         curve: Curves.elasticOut,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(

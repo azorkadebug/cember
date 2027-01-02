@@ -6,7 +6,7 @@
     "background_color": "#FFF6EA",
     "theme_color": "#FFF6EA",
     "description": "Sınıf Yönetimi Asistanı",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

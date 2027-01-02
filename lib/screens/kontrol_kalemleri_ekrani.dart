@@ -176,6 +176,10 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
 
   Widget _tipChip(String label, bool secili, VoidCallback onTap) {
     final r = context.renk;
+    return MergeSemantics(child: Semantics(button: true, selected: secili, child: _tipChipGovde(r, label, secili, onTap)));
+  }
+
+  Widget _tipChipGovde(CemberRenkleri r, String label, bool secili, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(

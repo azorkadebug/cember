@@ -223,6 +223,12 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
             ),
             baslik: o.gorunenAd,
             g: g,
+            eksik: _secili?.tip == KalemTipi.gunluk,
+            // Öğrencinin bütün geçmişine tek dokunuş (denetim #8).
+            ac: () => Navigator.push(context, MaterialPageRoute<void>(
+              builder: (_) => GecmisEkrani(
+                  sinifId: widget.sinifId, sinifAd: widget.sinifAd, kalemler: widget.kalemler, ogrenciId: o.id, db: widget.db),
+            )),
           ),
         ),
       if (olanlar.isNotEmpty && temiz > 0)
@@ -254,9 +260,10 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
         ],
       );
 
-  Widget _kart({required Widget bas, required String baslik, required KalemGecmisi g}) {
+  Widget _kart({required Widget bas, required String baslik, required KalemGecmisi g, bool eksik = false, VoidCallback? ac}) {
     final r = context.renk;
     return Cikartma(
+      onTap: ac,
       kayma: 3,
       yaricap: 20,
       dolgu: const EdgeInsets.all(14),
@@ -271,12 +278,15 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: r.metin)),
           ),
           const SizedBox(width: 8),
-          Text(g.toplam == 0 ? cev('hiç', 'none') : cev('${g.toplam} kez', adet(g.toplam, 'time')),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 130),
+            child: Text(g.toplam == 0 ? cev('hiç', 'none') : eksik ? cev('${g.toplam} eksik', '${g.toplam} missing') : cev('${g.toplam} kez', adet(g.toplam, 'time')),
+              textAlign: TextAlign.end,
               style: TextStyle(
                   fontFamily: AppTema.baslikFontu,
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: g.toplam == 0 ? r.metinIkincil : r.metin)),
+                  color: g.toplam == 0 ? r.metinIkincil : r.metin))),
         ]),
         if (g.toplam > 0) ...[
           const SizedBox(height: 10),

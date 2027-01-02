@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../tema.dart';
@@ -78,13 +79,17 @@ class FirestoreService {
     // okuyor, aynı batch'te henüz yokmuş gibi görür.
     final col = sinif.collection('ogrenciler');
     final idler = [for (var i = 0; i < 12; i++) col.doc().id];
-    final batch = _db.batch();
-    for (final o in DenemeSinifi.ogrenciler(idler)) {
-      batch.set(col.doc(o.id), o.toMap());
-    }
-    await batch.commit();
     final dun = DateTime.now().subtract(const Duration(days: 1));
     final anahtar = '${dun.year}-${dun.month.toString().padLeft(2, '0')}-${dun.day.toString().padLeft(2, '0')}';
+    final batch = _db.batch();
+    for (final o in DenemeSinifi.ogrenciler(idler)) {
+      batch.set(col.doc(o.id), {
+        ...o.toMap(),
+        // Örnek sarı kart "tarihi kayıtlı değil" görünmesin.
+        if (o.kalemSayaclari.isNotEmpty) 'kalemGecmisi': {anahtar: o.kalemSayaclari},
+      });
+    }
+    await batch.commit();
     await yoklamaKaydet(sinif.id, anahtar, DenemeSinifi.dunkuYoklama(idler));
     return true;
   }
@@ -98,11 +103,15 @@ class FirestoreService {
   /// temizlenmezlerse yetim kalırlar. Üstelik yetkilendirme kuralı üst
   /// dokümanın `ownerId`'sine baktığı için üst silindikten sonra bu
   /// kayıtlar okunamaz ama silinemez hâle gelir.
+  /// Silme ortasında internet koparsa onay hiç gelmiyor, "Verilerin
+  /// siliniyor…" penceresi kilitli kalıyordu (denetim #8).
+  static const _silmeSuresi = Duration(seconds: 30);
+
   Future<void> _altKoleksiyonuSil(CollectionReference<Map<String, dynamic>> col) async {
     // Varsayılan kaynak çevrimdışıyken/önbellek boşken boş dönüyor, sınıf
     // dokümanı siliniyor, öğrenciler yetim kalıyordu (denetim #3 Y4).
     // Sunucudan iste; olmazsa hata fırlasın, silme hiç başlamasın.
-    final snap = await col.get(const GetOptions(source: Source.server));
+    final snap = await col.get(const GetOptions(source: Source.server)).timeout(_silmeSuresi);
     for (var i = 0; i < snap.docs.length; i += _batchBoyutu) {
       final batch = _db.batch();
       final son = (i + _batchBoyutu < snap.docs.length)
@@ -111,7 +120,7 @@ class FirestoreService {
       for (var j = i; j < son; j++) {
         batch.delete(snap.docs[j].reference);
       }
-      await batch.commit();
+      await batch.commit().timeout(_silmeSuresi);
     }
   }
 
@@ -119,7 +128,7 @@ class FirestoreService {
     final sinifRef = _db.collection('siniflar').doc(sinifId);
     await _altKoleksiyonuSil(sinifRef.collection('ogrenciler'));
     await _altKoleksiyonuSil(sinifRef.collection('yoklamalar'));
-    await sinifRef.delete();
+    await sinifRef.delete().timeout(_silmeSuresi);
   }
 
   /// Sınıfı başka bir eğitim yılına taşır (arşive alma / arşivden geri alma).
@@ -268,6 +277,7 @@ class FirestoreService {
   /// "[cloud_firestore/permission-denied] ..." metni ekrana düşmesin
   /// (denetim #4 Y10).
   static String hataMesaji(Object e) {
+    if (e is TimeoutException) return cev('Bağlantı koptu. İnternetini kontrol edip tekrar dene.', 'The connection was lost. Check your internet and try again.');
     final m = e.toString();
     if (m.contains('permission-denied')) return cev('Bu veriye erişim yetkin yok. Çıkıp tekrar girmeyi dene.', "You don't have access to this data. Try signing out and in again.");
     if (m.contains('resource-exhausted')) return cev('Günlük kullanım sınırı doldu. Yarın tekrar dene.', 'Daily usage limit reached. Try again tomorrow.');
@@ -544,12 +554,15 @@ class FirestoreService {
   /// id aynı batch'te çıkarılır ki çöp "?" çipi kalmasın (denetim #3).
   Future<void> ogrenciSil(String sinifId, String ogrenciId,
       {List<String> partnerIdler = const []}) async {
-    final batch = _db.batch();
-    batch.delete(_ogrenciRef(sinifId, ogrenciId));
-    for (final pid in partnerIdler) {
-      batch.update(_ogrenciRef(sinifId, pid), {'eslesenIdler': FieldValue.arrayRemove([ogrenciId])});
-    }
-    await batch.commit();
+    // Ayrı yazmalar: eş başka cihazda silindiyse tek batch'in tamamı
+    // "not-found" ile düşüyor, öğrenci hiç silinemiyordu (denetim #8).
+    await Future.wait([
+      _ogrenciRef(sinifId, ogrenciId).delete(),
+      for (final pid in partnerIdler)
+        _ogrenciRef(sinifId, pid)
+            .update({'eslesenIdler': FieldValue.arrayRemove([ogrenciId])})
+            .catchError((Object _) {}, test: (e) => e is FirebaseException && e.code == 'not-found'),
+    ]);
   }
 
   Future<List<Ogrenci>> ogrencileriGetir(String sinifId, {bool sadeceOnbellek = false}) async {
@@ -599,18 +612,19 @@ class FirestoreService {
         .where('ownerId', isEqualTo: uid)
         // Sunucudan: bağlantı koparsa önbellekteki eksik listeyle silinip
         // hesap kapanıyor, kalan sınıflar yetim kalıyordu (denetim #8).
-        .get(const GetOptions(source: Source.server));
+        .get(const GetOptions(source: Source.server))
+        .timeout(_silmeSuresi);
 
     for (final sinif in siniflar.docs) {
       await _altKoleksiyonuSil(sinif.reference.collection('ogrenciler'));
       // Yoklama kayıtları da silinmeli — yoksa öğrencilerin devamsızlık ve
       // ceza kayıtları hesap silindikten sonra veritabanında kalır.
       await _altKoleksiyonuSil(sinif.reference.collection('yoklamalar'));
-      await sinif.reference.delete();
+      await sinif.reference.delete().timeout(_silmeSuresi);
     }
 
     // Profil dokümanı en son
-    await _db.collection('users').doc(uid).delete();
+    await _db.collection('users').doc(uid).delete().timeout(_silmeSuresi);
   }
 
   /// Tüm sınıflardaki öğrencileri migrate eder

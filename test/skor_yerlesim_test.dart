@@ -13,8 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-List<TakimBilgi> _takimlar(int n, {int skor = 0}) {
-  const adlar = ['Kozmik Köfteciler', 'Roket Tavukları', 'Ayran United', 'Tahtaya Kalkmam', 'Kraker Komandoları', 'Patlayan Mısırlar'];
+List<TakimBilgi> _takimlar(int n, {int skor = 0, List<String>? adlari}) {
+  final adlar = adlari ?? const ['Kozmik Köfteciler', 'Roket Tavukları', 'Ayran United', 'Tahtaya Kalkmam', 'Kraker Komandoları', 'Patlayan Mısırlar'];
   const renkler = ['Kırmızı', 'Mavi', 'Sarı', 'Siyah', 'Yeşil', 'Turuncu'];
   return List.generate(n, (i) {
     final oyuncular = List.generate(
@@ -95,4 +95,36 @@ void main() {
       }
     }
   }
+
+  Future<List<TakimBilgi>> ac(WidgetTester t, List<TakimBilgi> takimlar) async {
+    t.view.physicalSize = const Size(844, 390);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: cemberTemasi(Brightness.light), home: SkorEkrani(takimlar: takimlar)));
+    await t.pump(const Duration(milliseconds: 100));
+    return takimlar;
+  }
+
+  testWidgets('yan yana kartlarda Mola düğmeleri aynı hizada (denetim #8)', (t) async {
+    await ac(t, _takimlar(2, adlari: ['Kraker Komandoları', 'Mavi']));
+    final m = find.text(cev('Mola', 'Break'));
+    expect(m, findsNWidgets(2));
+    expect(t.getTopLeft(m.at(0)).dy, moreOrLessEquals(t.getTopLeft(m.at(1)).dy, epsilon: 1));
+  });
+
+  testWidgets('isim penceresinden takım değişir, kaptan kaynağa kalmaz (denetim #8)', (t) async {
+    final tk = await ac(t, _takimlar(2));
+    final o = tk[0].oyuncular.first;
+    await t.ensureVisible(find.text(o.gorunenAd).first);
+    await t.pump();
+    await t.tap(find.text(o.gorunenAd).first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.textContaining(cev('takımına geçir', 'Move to')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(tk[1].oyuncular, contains(o));
+    expect(tk[0].oyuncular, isNot(contains(o)));
+    expect(tk[0].kaptan, tk[0].oyuncular.first);
+  });
 }

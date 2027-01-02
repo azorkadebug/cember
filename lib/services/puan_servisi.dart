@@ -48,10 +48,18 @@ class PuanServisi {
   /// kaydetmeden çıkana sorulmaz.
   static bool _taze = false;
 
+  /// Süren sayım: [uygunsaIste] yazılmadan okuyup eksik sayıyordu (denetim #8).
+  static Future<void> _sayim = Future.value();
+  static bool _istiyor = false;
+
   /// Başarıyla biten bir iş (yoklama kaydı, biten etkinlik).
-  static Future<void> basariKaydet() async {
-    if (!destekleniyor()) return;
+  static Future<void> basariKaydet() {
+    if (!destekleniyor()) return Future.value();
     _taze = true;
+    return _sayim = _sayim.then((_) => _say());
+  }
+
+  static Future<void> _say() async {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setInt(_basariAnahtari, (p.getInt(_basariAnahtari) ?? 0) + 1);
@@ -68,9 +76,11 @@ class PuanServisi {
 
   /// Koşullar tutuyorsa Apple'ın penceresini ister. İstediyse true.
   static Future<bool> uygunsaIste() async {
-    if (!destekleniyor() || !_taze) return false;
+    if (!destekleniyor() || !_taze || _istiyor) return false;
     _taze = false;
+    _istiyor = true;
     try {
+      await _sayim;
       final p = await SharedPreferences.getInstance();
       if ((p.getInt(_basariAnahtari) ?? 0) < enAzBasari) return false;
       if ((p.getStringList(_gunAnahtari) ?? const []).length < enAzGun) return false;
@@ -90,6 +100,8 @@ class PuanServisi {
     } catch (e) {
       debugPrint('PuanServisi: $e');
       return false;
+    } finally {
+      _istiyor = false;
     }
   }
 
@@ -102,6 +114,8 @@ class PuanServisi {
   @visibleForTesting
   static void sifirla() {
     _taze = false;
+    _istiyor = false;
+    _sayim = Future.value();
     gonder = _varsayilanGonder;
     destekleniyor = _varsayilanDestek;
     saat = DateTime.now;

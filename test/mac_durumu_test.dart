@@ -430,4 +430,23 @@ void main() {
       expect(m.molalar, isEmpty);
     });
   });
+
+  test('iptal edilen mola kaldığı yerden geri gelir; süresi dolan gelmez (denetim #8)', () async {
+    final m = _aktifMac();
+    final mola = m.molaEkle(0, 'a1');
+    m.molaKaldir(mola);
+    _ileri(30);
+    expect(m.molaGeriEkle(mola), isTrue);
+    expect(m.molaGeriEkle(mola), isFalse, reason: 'iki kez eklenmez');
+    m.molaKaldir(mola);
+    _ileri(120);
+    expect(m.molaGeriEkle(mola), isFalse);
+  });
+
+  test('sinifOynuyor: yarışmanın iki sınıfı da (denetim #8)', () async {
+    final m = _aktifMac(yarisma: true);
+    expect([m.sinifOynuyor('s1'), m.sinifOynuyor('s2'), m.sinifOynuyor('s3')], [true, true, false]);
+    m.macBitir();
+    expect(m.sinifOynuyor('s1'), isFalse);
+  });
 }

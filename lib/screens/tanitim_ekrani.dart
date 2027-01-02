@@ -200,6 +200,10 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
                     if (_sonSayfa) {
                       _bitir();
                     } else {
+                      if (MediaQuery.disableAnimationsOf(context)) {
+                        _controller.jumpToPage((_controller.page ?? 0).round() + 1);
+                        return;
+                      }
                       _controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
                     }
                   },

@@ -305,6 +305,18 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     if (_molalar.remove(m)) kaydet();
   }
 
+  /// İptal edilen molayı kaldığı yerden geri koyar; süresi dolduysa false.
+  bool molaGeriEkle(MacMolasi m) {
+    if (!aktif || _molalar.contains(m) || !m.bitis.isAfter(saat())) return false;
+    _molalar.add(m);
+    _molaZamanlayicisiKur(m);
+    kaydet();
+    return true;
+  }
+
+  /// Süren etkinlik bu sınıfın mı (Sınıflar Arası Yarışma'da iki sınıf).
+  bool sinifOynuyor(String id) => aktif && (_sinifId == id || _ekSinifIdler.contains(id));
+
   void _molaZamanlayicisiKur(MacMolasi m) {
     _gozlemciyiKur();
     _molaZamanlayicilari.remove(m)?.cancel();
@@ -557,7 +569,6 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
     _alarmlariEsitle();
     final anahtar = _anahtar;
     if (_takimlar == null || anahtar == null) return;
-    final prefs = await SharedPreferences.getInstance();
     final data = {
       'uid': _aktifUid,
       'sinifId': _sinifId,
@@ -600,13 +611,22 @@ class MacDurumu extends ChangeNotifier with WidgetsBindingObserver {
               })
           .toList(),
     };
-    await prefs.setString(anahtar, jsonEncode(data));
+    // Depolama erişilemezse maç bellekte sürer.
+    try {
+      await (await SharedPreferences.getInstance()).setString(anahtar, jsonEncode(data));
+    } catch (e) {
+      debugPrint('MacDurumu kaydet: $e');
+    }
   }
 
   Future<void> _temizle() async {
-    final prefs = await SharedPreferences.getInstance();
-    final anahtar = _anahtar;
-    if (anahtar != null) await prefs.remove(anahtar);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final anahtar = _anahtar;
+      if (anahtar != null) await prefs.remove(anahtar);
+    } catch (e) {
+      debugPrint('MacDurumu temizle: $e');
+    }
   }
 
   /// Çıkışta çağrılır: bellek + diskteki TÜM maç kayıtlarını siler.

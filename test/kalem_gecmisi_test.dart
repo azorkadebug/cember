@@ -125,6 +125,14 @@ void main() {
     expect(find.text('12 Eki Pzt'), findsOneWidget);
   });
 
+  testWidgets('sınıf: eksik sayısı açık yazar, karta dokununca öğrencinin geçmişi açılır (denetim #8)', (t) async {
+    await ac(t);
+    expect(find.textContaining(RegExp(r'^\d+ eksik$')), findsWidgets);
+    await t.tap(find.text('Ada Karacan'));
+    await t.pumpAndSettle();
+    expect(find.text('Kıyafet (eksik)'), findsOneWidget);
+  });
+
   testWidgets('öğrenci: bütün kalemler tek ekranda', (t) async {
     await ac(t, ogrenciId: 'ada');
     expect(find.text('Kıyafet (eksik)'), findsOneWidget);

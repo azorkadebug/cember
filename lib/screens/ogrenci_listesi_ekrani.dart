@@ -165,6 +165,65 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
   /// Son yoklama belgesinden bugünün eksik kalemlerini ve gelmeyenleri
   /// çıkarır. Gün değişince (gece yarısı, uygulama öne gelince) yeniden
   /// çağrılır: dünkü belge bugüne ait olmadığı için ikisi de boşalır.
+  /// Bugünün yoklaması ilk kez okundu (ya da okunamadı): aramadan açılan kart
+  /// beklemezse bugünkü eksiği 0 gösteriyordu (denetim #8).
+  final _yoklamaHazir = Completer<void>();
+
+  Future<void> _yoklamayiAc(BuildContext context) async {
+    // Sınıf bilgisi gelmeden açılınca kontrol kalemleri boş
+    // görünüyordu (denetim #6 sınıf #7): önce bekle; okuma
+    // başarısızsa branşın varsayılan kalemleri.
+    if (_ekranAciliyor) return;
+    _ekranAciliyor = true;
+    try {
+      await _sinifBilgisiHazir;
+    } finally {
+      _ekranAciliyor = false;
+    }
+    if (!context.mounted) return;
+    final kalemler = _kalemlerOkundu ? _kontrolKalemleri : kontrolKalemleriCoz(null, null);
+    await Navigator.push(context, MaterialPageRoute<void>(
+      builder: (_) => YoklamaEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: kalemler),
+    ));
+    unawaited(PuanServisi.uygunsaIste());
+  }
+
+  /// Sağa kaydırınca; [geriAl] şeridi yalnız ilk işarette çıkar.
+  void _yokIsaretle(Ogrenci o, bool geldi, {bool geriAl = true}) {
+    // Ekranda hemen görünsün; yoklama akışı aynı sonucu getirir.
+    setState(() => _bugunGelmeyenler =
+        geldi ? ({..._bugunGelmeyenler}..remove(o.id)) : {..._bugunGelmeyenler, o.id});
+    // Asıl kayıt bugünün yoklaması (denetim #4 Y1, #5 Y1).
+    // Hata sessizce yutuluyor, ekrandaki işaret yanlış kalıyordu
+    // (denetim #6 sınıf #11): geri al ve söyle.
+    final messenger = ScaffoldMessenger.of(context);
+    unawaited(_db.yoklamaTekOgrenci(widget.sinifId, _bugunAnahtari(), o.id, geldi).catchError((Object e) {
+      if (!mounted) return;
+      setState(() => _bugunGelmeyenler =
+          geldi ? {..._bugunGelmeyenler, o.id} : ({..._bugunGelmeyenler}..remove(o.id)));
+      messenger.showSnackBar(SnackBar(
+        content: Text(cev('Yoklama yazılamadı. ${FirestoreService.hataMesaji(e)}', "Couldn't save attendance. ${FirestoreService.hataMesaji(e)}")),
+        backgroundColor: AppTema.tehlike,
+      ));
+    }));
+    // `buradaMi` yalnız App Store'daki eski sürümler okusun diye
+    // yazılıyor; bu sürüm onu okumaz. Tek alan: tüm dokümanı geri
+    // yazmak ikinci cihazın puan/sayaç değişikliklerini siler.
+    unawaited(_db.buradaMiGuncelle(widget.sinifId, o.id, geldi).catchError((_) {}));
+    if (!geriAl) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        duration: const Duration(seconds: 4),
+        persist: false,
+        content: Text(geldi ? cev('${o.gorunenAd}: geldi', '${o.gorunenAd}: present') : cev('${o.gorunenAd}: yok', '${o.gorunenAd}: absent')),
+        action: SnackBarAction(
+          label: cev('Geri Al', 'Undo'),
+          onPressed: () { if (mounted) _yokIsaretle(o, !geldi, geriAl: false); },
+        ),
+      ));
+  }
+
   void _yoklamaIsle() {
     final bugun = _yoklamaAbonelikSon?.docs.where((d) => d.id == _bugunAnahtari()).firstOrNull;
     final veri = bugun?.data() as Map<String, dynamic>?;
@@ -259,7 +318,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     _yoklamaAbonelik = _db.sonYoklamaStream(widget.sinifId).listen((snap) {
       _yoklamaAbonelikSon = snap;
       _yoklamaIsle();
-    }, onError: (_) {});
+      if (!_yoklamaHazir.isCompleted) _yoklamaHazir.complete();
+    }, onError: (_) { if (!_yoklamaHazir.isCompleted) _yoklamaHazir.complete(); });
     Bugun().addListener(_yoklamaIsle);
   }
 
@@ -391,18 +451,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               IconButton(
                 icon: const Icon(Icons.fact_check_rounded),
                 tooltip: cev('Yoklama', 'Attendance'),
-                onPressed: () async {
-                  // Sınıf bilgisi gelmeden açılınca kontrol kalemleri boş
-                  // görünüyordu (denetim #6 sınıf #7): önce bekle; okuma
-                  // başarısızsa branşın varsayılan kalemleri.
-                  await _sinifBilgisiHazir;
-                  if (!context.mounted) return;
-                  final kalemler = _kalemlerOkundu ? _kontrolKalemleri : kontrolKalemleriCoz(null, null);
-                  await Navigator.push(context, MaterialPageRoute(
-                    builder: (_) => YoklamaEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: kalemler),
-                  ));
-                  unawaited(PuanServisi.uygunsaIste());
-                },
+                onPressed: () => _yoklamayiAc(context),
               ),
               const SizedBox(width: 8),
               // Rastgele öğrenci (Sabri, 2026-10-05).
@@ -636,7 +685,17 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                                     _baslikCipi(Icons.fact_check_rounded, cev("Yoklama alınmadı", "No attendance yet"), Colors.white, AppTema.ana),
                                 ],
                               );
-                              return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: cipler);
+                              // Başparmak üstteki simgeye zor ulaşıyor: çipler de
+                              // yoklamayı açar (denetim #8).
+                              return Semantics(
+                                button: true,
+                                hint: cev('Yoklamayı açar', 'Opens attendance'),
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => _yoklamayiAc(context),
+                                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: cipler),
+                                ),
+                              );
                             },
                           );
                         },
@@ -926,7 +985,10 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           if (hedef != null) {
             // Kalemler yüklenmeden açılınca kart "kontrol kalemi yok"
             // gösteriyordu (denetim #3 O6).
-            unawaited(_sinifBilgisiHazir.then((_) {
+            unawaited(Future.wait([
+              _sinifBilgisiHazir,
+              _yoklamaHazir.future.timeout(const Duration(seconds: 3), onTimeout: () {}),
+            ]).then((_) {
               if (mounted) _ogrenciKartiAc(hedef, tumOgrenciler);
             }));
           }
@@ -982,27 +1044,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
             key: Key(o.id),
             direction: DismissDirection.startToEnd,
             confirmDismiss: (_) async {
-              final geldi = !_burada(o);
-              // Ekranda hemen görünsün; yoklama akışı aynı sonucu getirir.
-              setState(() => _bugunGelmeyenler =
-                  geldi ? ({..._bugunGelmeyenler}..remove(o.id)) : {..._bugunGelmeyenler, o.id});
-              // Asıl kayıt bugünün yoklaması (denetim #4 Y1, #5 Y1).
-              // Hata sessizce yutuluyor, ekrandaki işaret yanlış kalıyordu
-              // (denetim #6 sınıf #11): geri al ve söyle.
-              final messenger = ScaffoldMessenger.of(context);
-              unawaited(_db.yoklamaTekOgrenci(widget.sinifId, _bugunAnahtari(), o.id, geldi).catchError((Object e) {
-                if (!mounted) return;
-                setState(() => _bugunGelmeyenler =
-                    geldi ? {..._bugunGelmeyenler, o.id} : ({..._bugunGelmeyenler}..remove(o.id)));
-                messenger.showSnackBar(SnackBar(
-                  content: Text(cev('Yoklama yazılamadı. ${FirestoreService.hataMesaji(e)}', "Couldn't save attendance. ${FirestoreService.hataMesaji(e)}")),
-                  backgroundColor: AppTema.tehlike,
-                ));
-              }));
-              // `buradaMi` yalnız App Store'daki eski sürümler okusun diye
-              // yazılıyor; bu sürüm onu okumaz. Tek alan: tüm dokümanı geri
-              // yazmak ikinci cihazın puan/sayaç değişikliklerini siler.
-              unawaited(_db.buradaMiGuncelle(widget.sinifId, o.id, geldi).catchError((_) {}));
+              _yokIsaretle(o, !_burada(o));
               return false; // Kartı silme, sadece toggle
             },
             background: Container(
@@ -1473,7 +1515,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                         // Sıkıştırılmış çipte silme hedefi ~28 px'ti (Gemini Y7).
                         return Chip(
                           label: Text("$tanim  ${r['tarih']}", style: const TextStyle(fontSize: 12)),
-                          deleteIcon: Icon(Icons.close_rounded, size: 16, color: Colors.red.shade400),
+                          deleteIcon: Icon(Icons.close_rounded, size: 16, color: ctx.renk.tehlike),
                           onDeleted: () {
                             Navigator.pop(ctx);
                             _rozetSilOnay(o, r, parentSetState);
@@ -1555,8 +1597,15 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
             // Colors.red beyaz yazıyla 3,68:1'di (denetim #6 görsel #12).
             style: ElevatedButton.styleFrom(backgroundColor: context.renk.silDolgu, foregroundColor: Colors.white),
             onPressed: () {
+              final yer = o.rozetler.indexOf(rozet);
               o.rozetler.remove(rozet);
-              unawaited(_db.rozetSil(widget.sinifId, o.id, rozet));
+              // Hata sessizce yutuluyordu (denetim #8): geri koy ve söyle.
+              unawaited(_db.rozetSil(widget.sinifId, o.id, rozet).catchError((Object e) {
+                o.rozetler.insert(yer.clamp(0, o.rozetler.length), rozet);
+                if (!mounted) return;
+                setState(() {});
+                _hataGoster(cev('Rozet silinemedi. ${FirestoreService.hataMesaji(e)}', "Couldn't delete the badge. ${FirestoreService.hataMesaji(e)}"));
+              }));
               parentSetState(() {});
               Navigator.pop(ctx);
             },
@@ -2296,7 +2345,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
   Widget _genderChip(String label, bool erkek, bool selected, VoidCallback onTap) {
     // Koyu temada açık tema pembesi kartta 3:1'e düşüyordu (Gemini Y5).
     final color = context.renk.koyuMu ? CinsiyetSimgesi.koyuRengi(erkek) : CinsiyetSimgesi.rengi(erkek);
-    return GestureDetector(
+    return Semantics(button: true, selected: selected, child: GestureDetector(
       onTap: onTap,
       // Seçili hap limon sarısı + mürekkep kenar; kenar kalınlığı sabit
       // (seçilince 2 px zıplıyordu, denetim #3).
@@ -2316,7 +2365,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               fontWeight: FontWeight.w800)),
         ]),
       ),
-    );
+    ));
   }
 
   void _ogrenciSilOnay(BuildContext dialogContext, Ogrenci o) {
@@ -2536,7 +2585,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                             ),
                           ),
                           IconButton(
-                            icon: Icon(Icons.close_rounded, color: Colors.red.shade300, size: 20),
+                            icon: Icon(Icons.close_rounded, color: context.renk.tehlike, size: 20),
                             tooltip: cev('Satırı sil', 'Delete row'),
                             onPressed: () {
                               setSheetState(() => satirlar.remove(satir));
@@ -2755,8 +2804,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           title: Row(children: [
             Icon(Icons.warning_amber_rounded, color: r.ikonAna),
             const SizedBox(width: 8),
-            Text(cev("Aynı İsim Var", "Names Already Exist"), style: TextStyle(fontWeight: FontWeight.w700)),
+            Flexible(child: Text(cev("Aynı İsim Var", "Names Already Exist"), style: TextStyle(fontWeight: FontWeight.w700))),
           ]),
+          scrollable: true,
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(cev("Bu isimlerle zaten kayıtlı öğrenci var:", "Students with these names already exist:"), style: TextStyle(color: r.metinGovde)),
             const SizedBox(height: 12),
@@ -2765,7 +2815,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               child: Row(children: [
                 Icon(Icons.person, color: r.ikonAna, size: 18),
                 const SizedBox(width: 8),
-                Text(ad, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Flexible(child: Text(ad, style: const TextStyle(fontWeight: FontWeight.w600))),
               ]),
             )),
             const SizedBox(height: 12),
@@ -2812,51 +2862,88 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
 
   void _renkYonetimi() {
     final c = TextEditingController();
-    showDialog(
+    // Yerel kopya: dışarı dokununca kaydedilmemiş silme ekranda kalıyordu,
+    // 0 renk de kaydedilebiliyordu (denetim #8). Üst sınır firestore.rules ile aynı.
+    final renkler = List<String>.from(formaRenkleri);
+    const enAz = 2, enCok = 20;
+    String? hata;
+    showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(cev("Forma Renkleri", "Jersey Colors")),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Wrap(
-                spacing: 8, runSpacing: 8,
-                children: formaRenkleri.map((r) => Chip(
-                  label: Text(renkGoster(r)),
-                  backgroundColor: _takimRenginiBul(r).withAlpha(30),
-                  side: BorderSide(color: _takimRenginiBul(r).withAlpha(80)),
-                  deleteIconColor: Colors.red.shade400,
-                  deleteButtonTooltipMessage: cev('${renkGoster(r)} rengini sil', 'Remove ${renkGoster(r)}'),
-                  onDeleted: () => setDialogState(() => formaRenkleri.remove(r)),
-                )).toList(),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: c,
-                maxLength: GirdiSiniri.renkAdi,
-                buildCounter: gizliSayac,
-                decoration: InputDecoration(hintText: cev("Yeni Renk Ekle (Örn: Mor)", "Add a Color (e.g. Purple)"),),
-              ),
-            ]),
-          ),
-          actions: [
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: context.renk.vurgu, foregroundColor: context.renk.vurguMetin,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              onPressed: () {
-                if (c.text.isNotEmpty) { setDialogState(() => formaRenkleri.add(renkKaydi(c.text))); c.clear(); setState(() {}); }
-              },
-              child: Text(cev("Ekle", "Add")),
+        builder: (context, setDialogState) {
+          void ekle() {
+            if (c.text.trim().isEmpty) return;
+            final yeni = renkKaydi(c.text.trim());
+            setDialogState(() {
+              hata = renkler.length >= enCok
+                  ? cev('En fazla $enCok renk eklenebilir.', 'You can add up to $enCok colors.')
+                  : renkler.any((x) => kucult(x) == kucult(yeni))
+                      ? cev('Bu renk zaten var.', 'This color is already in the list.')
+                      : null;
+              if (hata == null) { renkler.add(yeni); c.clear(); }
+            });
+          }
+
+          return AlertDialog(
+            scrollable: true,
+            title: Text(cev("Takım Renkleri", "Team Colors")),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Wrap(
+                  spacing: 8, runSpacing: 8,
+                  children: renkler.map((r) => Chip(
+                    label: Text(renkGoster(r)),
+                    backgroundColor: _takimRenginiBul(r).withAlpha(30),
+                    side: BorderSide(color: _takimRenginiBul(r).withAlpha(80)),
+                    deleteIconColor: context.renk.tehlike,
+                    deleteButtonTooltipMessage: cev('${renkGoster(r)} rengini sil', 'Remove ${renkGoster(r)}'),
+                    onDeleted: renkler.length <= enAz ? null : () => setDialogState(() => renkler.remove(r)),
+                  )).toList(),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: c,
+                  maxLength: GirdiSiniri.renkAdi,
+                  buildCounter: gizliSayac,
+                  onSubmitted: (_) => ekle(),
+                  decoration: InputDecoration(
+                    hintText: cev("Yeni Renk Ekle (Örn: Mor)", "Add a Color (e.g. Purple)"),
+                    errorText: hata,
+                    suffixIcon: IconButton(tooltip: cev('Ekle', 'Add'), icon: const Icon(Icons.add_rounded), onPressed: ekle),
+                  ),
+                ),
+              ]),
             ),
-            TextButton(
-              onPressed: () { _db.formaRenkleriniGuncelle(widget.sinifId, formaRenkleri); Navigator.pop(context); },
-              child: Text(cev("Kaydet ve Kapat", "Save and Close"), style: TextStyle(fontWeight: FontWeight.w600)),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(cev('İptal', 'Cancel'))),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: context.renk.vurgu, foregroundColor: context.renk.vurguMetin,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                onPressed: () {
+                  Navigator.pop(context);
+                  unawaited(_renkleriKaydet(renkler));
+                },
+                child: Text(cev("Kaydet", "Save")),
+              ),
+            ],
+          );
+        },
       ),
     ).then((_) => c.dispose());
+  }
+
+  Future<void> _renkleriKaydet(List<String> renkler) async {
+    final eski = formaRenkleri;
+    setState(() => formaRenkleri = renkler);
+    try {
+      final gitti = await kuyrukluYaz(_db.formaRenkleriniGuncelle(widget.sinifId, renkler));
+      if (!gitti && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(kuyrukMesaji)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => formaRenkleri = eski);
+      _hataGoster(cev('Renkler kaydedilemedi. ${FirestoreService.hataMesaji(e)}', "Couldn't save the colors. ${FirestoreService.hataMesaji(e)}"));
+    }
   }
 
   Color _takimRenginiBul(String renkAdi) => AppTema.formaRengi(renkAdi);

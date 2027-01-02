@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'utils/acilis_sinyali.dart';
+import 'utils/bekleyen_yazma.dart';
 import 'widgets/acilis_bekleme.dart';
 import 'screens/giris_ekrani.dart';
 import 'screens/profil_ekrani.dart';
@@ -13,7 +14,7 @@ import 'screens/siniflar_ekrani.dart';
 import 'screens/tanitim_ekrani.dart';
 import 'services/analytics_service.dart';
 import 'services/firestore_service.dart';
-import 'services/alarm_servisi.dart' show BildirimTercihi;
+import 'services/alarm_servisi.dart' show AlarmServisi, BildirimTercihi;
 import 'services/demo_modu.dart';
 import 'services/mac_durumu.dart';
 import 'services/sifreleme_service.dart';
@@ -52,6 +53,16 @@ void main() async {
           : cev('Mola bitti: ${oyuncu.gorunenAd} (${renkGoster(renkAdi)}) oyuna dönebilir.', 'Break over: ${oyuncu.gorunenAd} (${renkGoster(renkAdi)}) can return to the game.')),
     ));
   };
+  gecRet = (e) => genelMesajAnahtari.currentState?.showSnackBar(SnackBar(
+        duration: const Duration(seconds: 8),
+        showCloseIcon: true,
+        content: Text(cev('Bekleyen değişiklik kaydedilemedi. ${FirestoreService.hataMesaji(e)}', "A pending change couldn't be saved. ${FirestoreService.hataMesaji(e)}")),
+      ));
+  AlarmServisi.izinYok = () => genelMesajAnahtari.currentState?.showSnackBar(SnackBar(
+        duration: const Duration(seconds: 8),
+        showCloseIcon: true,
+        content: Text(cev('Bildirimler kapalı: telefon kilitliyken süre ve mola uyarısı gelmez. Ayarlar → Çember → Bildirimler\'den açabilirsin.', "Notifications are off, so you won't get timer or break alerts while your phone is locked. Turn them on in Settings → Çember → Notifications.")),
+      ));
   runApp(const CemberApp());
   AcilisBekleme.ilkKareKontrol();
 }
