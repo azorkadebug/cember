@@ -142,7 +142,8 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
         titleSpacing: 0,
         // Arama kutusu ekranın üst kenarına yapışıktı (denetim #4).
         toolbarHeight: 72,
-        title: Semantics(
+        // Tema kutu çiziyor; kenara yapışmasın (denetim #8).
+        title: Padding(padding: const EdgeInsets.only(left: 4, right: 12), child: Semantics(
           label: cev('Öğrenci ara', 'Search students'),
           child: TextField(
             controller: _ctrl,
@@ -154,7 +155,6 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
             decoration: InputDecoration(
               hintText: cev('Öğrenci ara…', 'Search students…'),
               hintStyle: TextStyle(color: r.metinUcuncul),
-              border: InputBorder.none,
               suffixIcon: _metin.isEmpty
                   ? null
                   : IconButton(
@@ -167,7 +167,7 @@ class _OgrenciAramaEkraniState extends State<OgrenciAramaEkrani> {
                     ),
             ),
           ),
-        ),
+        )),
       ),
       body: _yukleniyor
           ? Center(child: CircularProgressIndicator(color: r.vurgu))

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/cikartma.dart';
 import '../widgets/girdi.dart';
 import '../tema.dart';
 import '../tema_renkleri.dart';
@@ -245,7 +246,7 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
             onPressed: _kaydediyor ? null : _kaydet,
             child: _kaydediyor
                 ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: r.metin))
-                : Text(cev('Kaydet', 'Save'), style: TextStyle(color: r.metin, fontWeight: FontWeight.w700)),
+                : Text(cev('Kaydet', 'Save'), style: TextStyle(color: r.vurguKoyu, fontSize: 17, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -285,18 +286,12 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
               }),
               itemBuilder: (context, i) {
                 final k = _kalemler[i];
-                return Card(
+                return Padding(
                   key: ValueKey(k.id),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  child: ListTile(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Cikartma(kayma: 3, kenarKalinligi: 2, yaricap: 18, child: ListTile(
                     onTap: () => _kalemDuzenle(mevcut: k, index: i),
-                    leading: Container(
-                      width: 40, height: 40,
-                      decoration: BoxDecoration(color: r.yuzeyAna, borderRadius: BorderRadius.circular(10)),
-                      child: KalemSimgesi(k.ikon, color: r.ikonAna, size: 22),
-                    ),
+                    leading: SizedBox(width: 34, child: Center(child: KalemCikartmasi(k.ikon, boyut: 30))),
                     title: Text(k.ad, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(k.tip == KalemTipi.sayac ? cev('Sayaç', 'Counter') : cev('Günlük ✓/✗', 'Daily ✓/✗'),
                         style: TextStyle(color: r.metinIkincil, fontSize: 12)),
@@ -322,19 +317,19 @@ class _KontrolKalemleriEkraniState extends State<KontrolKalemleriEkrani> {
                         ),
                       ),
                     ]),
-                  ),
+                  )),
                 );
               },
             ),
               ),
             ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: SertGolgeli(child: FloatingActionButton.extended(
         backgroundColor: r.vurgu,
         foregroundColor: r.vurguMetin,
         onPressed: () => _kalemDuzenle(),
         icon: const Icon(Icons.add_rounded),
         label: Text(cev('Kalem Ekle', 'Add Item')),
-      ),
+      )),
     );
   }
 }

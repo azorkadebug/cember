@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../tema_renkleri.dart';
+
 /// "Teneffüs" süs dairelerinden biri. [konum] kutunun içinde 0-1 arası
 /// (merkez); [cap] piksel. [genlik] dairenin süzülürken gidip geldiği mesafe.
 class SusDaire {
@@ -17,7 +19,11 @@ class SusDaire {
 class SusDaireleri extends StatefulWidget {
   final List<SusDaire> daireler;
   final Duration tur;
-  const SusDaireleri({super.key, required this.daireler, this.tur = const Duration(seconds: 9)});
+
+  /// Koyu temada daireler kısılır (Sınıflarım'daki gibi); renkli başlıkta
+  /// duranlar temadan etkilenmez.
+  final bool renkliZemin;
+  const SusDaireleri({super.key, required this.daireler, this.tur = const Duration(seconds: 9), this.renkliZemin = false});
 
   @override
   State<SusDaireleri> createState() => _SusDaireleriState();
@@ -48,7 +54,7 @@ class _SusDaireleriState extends State<SusDaireleri> with SingleTickerProviderSt
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,
-          painter: _DairePainter(widget.daireler, _c),
+          painter: _DairePainter(widget.daireler, _c, !widget.renkliZemin && context.renk.koyuMu ? 0.45 : 1),
         ),
       ),
     );
@@ -58,7 +64,8 @@ class _SusDaireleriState extends State<SusDaireleri> with SingleTickerProviderSt
 class _DairePainter extends CustomPainter {
   final List<SusDaire> daireler;
   final Animation<double> t;
-  _DairePainter(this.daireler, this.t) : super(repaint: t);
+  final double opaklik;
+  _DairePainter(this.daireler, this.t, this.opaklik) : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -70,10 +77,10 @@ class _DairePainter extends CustomPainter {
       final evre = aci + i * 1.9;
       final merkez = Offset(d.konum.dx * size.width, d.konum.dy * size.height) +
           Offset(math.cos(evre) * d.genlik, math.sin(evre * 2) * d.genlik * 0.6);
-      canvas.drawCircle(merkez, d.cap / 2, Paint()..color = d.renk);
+      canvas.drawCircle(merkez, d.cap / 2, Paint()..color = d.renk.withValues(alpha: d.renk.a * opaklik));
     }
   }
 
   @override
-  bool shouldRepaint(_DairePainter eski) => eski.daireler != daireler;
+  bool shouldRepaint(_DairePainter eski) => eski.daireler != daireler || eski.opaklik != opaklik;
 }

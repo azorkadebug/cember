@@ -65,7 +65,8 @@ YoklamaOzeti? yoklamaOzeti(Map<String, dynamic>? yoklama, Iterable<String> ogren
   return YoklamaOzeti(gelen: gelen, toplam: toplam, tarih: tarih);
 }
 
-/// "bugün", "dün", "28 Eylül", başka yılsa "28 Eylül 2025".
+/// "bugün", "dün", "28 Eyl", başka yılsa "28 Eyl 2025" (uzun ay adı kartta
+/// kesiliyordu, denetim #8).
 String yoklamaGunEtiketi(DateTime tarih, DateTime simdi) {
   // UTC gün farkı: yaz saati geçişinde 23 saatlik gün "0 gün" sayılmasın.
   final g = DateTime.utc(tarih.year, tarih.month, tarih.day);
@@ -73,6 +74,6 @@ String yoklamaGunEtiketi(DateTime tarih, DateTime simdi) {
   final fark = b.difference(g).inDays;
   if (fark == 0) return cev('bugün', 'today');
   if (fark == 1) return cev('dün', 'yesterday');
-  final bicim = tarih.year == simdi.year ? cev('d MMMM', 'MMMM d') : cev('d MMMM yyyy', 'MMMM d, yyyy');
+  final bicim = tarih.year == simdi.year ? cev('d MMM', 'MMM d') : cev('d MMM yyyy', 'MMM d, yyyy');
   return DateFormat(bicim, dilKodu).format(tarih);
 }

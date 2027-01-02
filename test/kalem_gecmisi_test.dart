@@ -20,7 +20,7 @@ const _yoklamalar = <String, Map>{
 };
 
 class _SahteDb implements FirestoreService {
-  bool hata = false;
+  bool hata = false, onbellekten = false;
   @override
   Future<List<Ogrenci>> ogrencileriGetir(String sinifId, {bool sadeceOnbellek = false}) async => [
         Ogrenci(id: 'ada', ad: 'Ada Karacan', kalemSayaclari: {'sari_kart': 3}, kalemGecmisi: {'2027-01-04': {'sari_kart': 2}}),
@@ -28,9 +28,9 @@ class _SahteDb implements FirestoreService {
         Ogrenci(id: 'can', ad: 'Can Ak'),
       ];
   @override
-  Future<List<Map<String, dynamic>>> yoklamaGecmisi(String sinifId) async {
+  Future<({List<Map<String, dynamic>> gunler, bool onbellekten})> yoklamaGecmisi(String sinifId) async {
     if (hata) throw Exception('unavailable');
-    return [for (final e in _yoklamalar.entries) {'tarih': e.key, 'kayitlar': e.value}];
+    return (gunler: [for (final e in _yoklamalar.entries) {'tarih': e.key, 'kayitlar': e.value}], onbellekten: onbellekten);
   }
 
   @override
@@ -67,6 +67,22 @@ void main() {
     // Tarihli kayıttan fazlası tarihsiz sayaçtan düşmüştür.
     expect(gecmisFarklari(o, {'sari_kart': -9}, '2027-01-04'), {'2026-11-02': {'sari_kart': -1}, '2026-10-12': {'sari_kart': -2}});
     expect(gecmisFarklari(Ogrenci(id: 'b', ad: 'B'), {'sari_kart': -1}, '2027-01-04'), isEmpty);
+  });
+
+  test('eski sürümden silinen kart geçmişte kalmaz, sonraki yazmada temizlenir', () {
+    final o = Ogrenci(id: 'a', ad: 'A', kalemSayaclari: {'sari_kart': 1}, kalemGecmisi: {
+      '2026-10-12': {'sari_kart': 1},
+      '2026-11-02': {'sari_kart': 1},
+    });
+    final g = kalemGecmisi(o, _kart, const {});
+    expect(g.gunler, {'2026-10-12': 1});
+    expect(g.tarihsiz, 0);
+    expect(gecmisFarklari(o, {'sari_kart': 1}, '2027-01-04', oncekiSayaclar: {'sari_kart': 1}),
+        {'2027-01-04': {'sari_kart': 1}, '2026-11-02': {'sari_kart': -1}});
+    expect(gecmisFarklari(o, {'sari_kart': 1}, '2026-11-02', oncekiSayaclar: {}),
+        {'2026-11-02': {'sari_kart': 0}, '2026-10-12': {'sari_kart': -1}});
+    expect(gecmisFarklari(o, {'sari_kart': -1}, '2027-01-04', oncekiSayaclar: {'sari_kart': 2}),
+        {'2026-11-02': {'sari_kart': -1}});
   });
 
   test('alan adları; bozuk/eksi değerler okunurken atılır; toMap yazmaz', () {
@@ -115,6 +131,17 @@ void main() {
     expect(find.text('2 kez'), findsOneWidget);
     expect(find.text('Sarı Kart'), findsOneWidget);
     expect(find.text('hiç'), findsOneWidget); // Gelmedi
+  });
+
+  testWidgets('sunucuya ulaşılamadıysa eksik olabileceği yazar', (t) async {
+    final db = _SahteDb()..onbellekten = true;
+    await ac(t, db: db);
+    expect(find.text('İnternet yok: geçmiş eksik olabilir.'), findsOneWidget);
+    expect(find.text('Ada Karacan'), findsOneWidget);
+    db.onbellekten = false;
+    await t.tap(find.byTooltip('Tekrar dene'));
+    await t.pumpAndSettle();
+    expect(find.text('İnternet yok: geçmiş eksik olabilir.'), findsNothing);
   });
 
   testWidgets('hata: tekrar dene', (t) async {

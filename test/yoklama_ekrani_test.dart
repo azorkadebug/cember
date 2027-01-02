@@ -116,4 +116,19 @@ void main() {
     expect(db.okunan.last, '2026-12-22');
     await kapat(t);
   });
+
+  // Denetim #8: uyarı çıkmıyor, o günün yoklaması boş kalıyordu.
+  testWidgets('kayıtsız günde Hepsi Geldi: çıkarken sorulur, Kaydet günü yazar', (t) async {
+    await ac(t);
+    await t.tap(find.text('Hepsi Geldi'));
+    await t.pump();
+    final gezgin = t.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(gezgin.maybePop());
+    await t.pumpAndSettle();
+    expect(find.text('Kaydedilmemiş değişiklikler'), findsOneWidget);
+    await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Kaydet')));
+    await t.pumpAndSettle();
+    expect(db.yazilan, hasLength(1));
+    await kapat(t);
+  });
 }

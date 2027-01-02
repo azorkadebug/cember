@@ -68,6 +68,10 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
   /// Geldi Yap" + Kaydet) eskiden "Değişiklik yok." deyip hiçbir şey
   /// yazmıyordu, sınıf kartındaki halka "yoklama alınmadı" kalıyordu.
   bool _kayitVar = false;
+  /// "Hepsi Geldi"ye basıldı ama gün henüz kaydedilmedi: çıkarken sorulur.
+  /// Hiç işaret değişmediği için uyarı çıkmıyor, yoklama boş kalıyordu
+  /// (denetim #8).
+  bool _hepsiGeldiBekliyor = false;
   Map<String, _Kayit> _kopyala(Map<String, _Kayit> m) =>
       {for (final e in m.entries) e.key: _Kayit(geldi: e.value.geldi, kalemler: Map.of(e.value.kalemler))};
   /// Kontrol kalemi çipleri açık olan öğrenciler. Kartlar varsayılan olarak
@@ -165,6 +169,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       }
       final kayitlarRaw = (yoklama?['kayitlar'] as Map?) ?? {};
       _kayitVar = yoklama != null;
+      _hepsiGeldiBekliyor = false;
 
       _kayitlar.clear();
       for (final o in ogrenciler) {
@@ -247,6 +252,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
           _kaydediyor = false;
           if (no != _yuklemeNo) return;
           _kayitVar = true;
+          _hepsiGeldiBekliyor = false;
           _ilkKayitlar = gonderilen;
         });
     setState(() => _kaydediyor = true);
@@ -337,7 +343,12 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
           kalemler: {for (final k in _gunlukKalemler) k.id: true},
         );
       }
+      _hepsiGeldiBekliyor = !_kayitVar;
     });
+    if (!_hepsiGeldiBekliyor || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(cev('Herkes "Geldi". Yoklamayı almak için Kaydet\'e bas.', 'Everyone is marked "Present". Tap Save to record attendance.'))));
   }
 
   Future<void> _tarihSec() async {
@@ -375,7 +386,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
         ),
       );
 
-  bool get _kirli => _ogrenciler.any((o) {
+  bool get _kirli => _hepsiGeldiBekliyor || _ogrenciler.any((o) {
         final s = _kayitlar[o.id], i = _ilkKayitlar[o.id];
         if (s == null || i == null) return false;
         if (s.geldi != i.geldi) return true;
@@ -417,9 +428,11 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
         foregroundColor: r.metin,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
+        centerTitle: true,
+        // İki satırlı başlık büyük yazıda üstten kırpılıyordu (denetim #8).
+        toolbarHeight: 60 + (MediaQuery.textScalerOf(context).scale(10) / 10 - 1).clamp(0.0, 1.0) * 48,
         title: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(cev('Yoklama${widget.sinifAd != null ? ' • ${widget.sinifAd}' : ''}', 'Attendance${widget.sinifAd != null ? ' • ${widget.sinifAd}' : ''}'),
                 maxLines: 1,
@@ -481,7 +494,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                   // bölünüyordu (denetim #3): Wrap, sığmazsa düğme alta.
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    child: Wrap(
+                    child: SizedBox(width: double.infinity, child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 8,
@@ -497,7 +510,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                           label: Text(cev('Hepsi Geldi', 'All Present')),
                         ),
                       ],
-                    ),
+                    )),
                   ),
                   Expanded(
                     child: ListView.separated(
@@ -535,8 +548,13 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                       Expanded(
                         child: Semantics(
                           liveRegion: true,
-                          child: Text(cev('$gelenSayisi / ${_ogrenciler.length} geldi', '$gelenSayisi / ${_ogrenciler.length} present'),
-                              style: const TextStyle(fontFamily: AppTema.baslikFontu, fontWeight: FontWeight.w600, fontSize: 20)),
+                          // Büyük yazıda üç satıra bölünüyordu (denetim #8).
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(cev('$gelenSayisi / ${_ogrenciler.length} geldi', '$gelenSayisi / ${_ogrenciler.length} present'),
+                                style: const TextStyle(fontFamily: AppTema.baslikFontu, fontWeight: FontWeight.w600, fontSize: 20)),
+                          ),
                         ),
                       ),
                       SertGolgeli(
@@ -583,45 +601,49 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
             child: Row(children: [
+              // Dar ekran + büyük yazıda yer ada kalsın (denetim #8).
+              if (MediaQuery.sizeOf(context).width / (MediaQuery.textScalerOf(context).scale(10) / 10) >= 290) ...[
               Container(
                 width: 38, height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: geldi ? AppTema.ogrenciRengi(o.id, _renkler) : const Color(0xFFE6E2DA),
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppTema.ana, width: 2),
+                  border: Border.all(color: r.kenar, width: 2),
                 ),
                 child: Text(basHarfler(o.gorunenAd),
                     textScaler: TextScaler.noScaling,
                     style: const TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 14, fontWeight: FontWeight.w600, color: AppTema.ana)),
               ),
               const SizedBox(width: 8),
+              ],
               CinsiyetSimgesi(o.isMale, boyut: 16),
               const SizedBox(width: 3),
               Expanded(
-                // Büyük yazıda ve "eksik" rozetiyle ad "Ayşe Yıl…" diye
-                // kesiliyordu, aynı adlılar ayırt edilemiyordu (denetim #4).
-                child: Text(o.gorunenAd,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: geldi ? r.metin : r.metinUcuncul)),
+                // Rozet adın yanındayken küçük ekranda adı tek harfe eziyor,
+                // İngilizcede normal telefonda kesiyordu (denetim #8): altta.
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(o.gorunenAd,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: geldi ? r.metin : r.metinUcuncul)),
+                  // Katlıyken de eksik bilgisi kaybolmasın.
+                  if (!acik && eksikSayisi > 0)
+                    Container(
+                      margin: const EdgeInsets.only(top: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: r.tehlikeZemin,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: r.tehlike, width: 1.5),
+                      ),
+                      child: Text(cev('$eksikSayisi eksik', '$eksikSayisi missing'),
+                          textScaler: TextScaler.noScaling,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: r.tehlike)),
+                    ),
+                ]),
               ),
-              // Katlıyken de eksik bilgisi kaybolmasın.
-              if (!acik && eksikSayisi > 0) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: r.tehlikeZemin,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: r.tehlike, width: 1.5),
-                  ),
-                  child: Text(cev('$eksikSayisi eksik', '$eksikSayisi missing'),
-                      textScaler: TextScaler.noScaling,
-                      style: TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w800, color: r.tehlike)),
-                ),
-                const SizedBox(width: 8),
-              ],
+              const SizedBox(width: 8),
               // 85×36 px'ti, toggle rolü yoktu (denetim O11/O9).
               Semantics(
                 // container: yoksa çip satırın (InkWell) düğümüne karışıyor,
@@ -643,7 +665,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: ShapeDecoration(
                     color: geldi ? const Color(0xFF63C77A) : r.murekkepDolgu,
-                    shape: const StadiumBorder(side: BorderSide(color: AppTema.ana, width: 2)),
+                    shape: StadiumBorder(side: BorderSide(color: r.kenar, width: 2)),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(geldi ? Icons.check_rounded : Icons.close_rounded,

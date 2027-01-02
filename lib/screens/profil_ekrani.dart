@@ -823,7 +823,7 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
       }
     } catch (e) {
       if (mounted) Navigator.of(context, rootNavigator: true).pop();
-      if (mounted) _hataGoster(AuthService.hataMesaji(e));
+      if (mounted) _hataGoster(e is FirebaseException ? FirestoreService.hataMesaji(e) : AuthService.hataMesaji(e));
     }
   }
 

@@ -149,6 +149,9 @@ class _KuraEkraniState extends State<KuraEkrani> {
     final gelenler = _gelenler;
     final cekilenSayisi = gelenler.where((o) => _cekilenler.contains(o.id)).length;
     final o = _gosterilen;
+    // Yatay telefonda sayaç ve ayar ekran dışında kalıyordu (denetim #8).
+    final boyut = MediaQuery.sizeOf(context);
+    final yatay = boyut.width > boyut.height && boyut.height < 500;
     final renk = o == null ? const Color(0xFFFFD84D) : AppTema.ogrenciRengi(o.id, widget.renkler);
 
     return Scaffold(
@@ -172,18 +175,16 @@ class _KuraEkraniState extends State<KuraEkrani> {
         SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: BoxConstraints(maxWidth: yatay ? 760 : 560),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 // Yatay telefonda sığmıyordu (denetim #6 görsel #3): yer varsa
                 // ekranı doldurur, yoksa kayar.
                 child: LayoutBuilder(builder: (context, kutu) => SingleChildScrollView(child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: kutu.maxHeight),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  // Boş uç + sahne + alt bölüm: sahne kalan yerin ortasında.
-                  const SizedBox.shrink(),
+                  child: _yerlesim(yatay,
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    padding: EdgeInsets.symmetric(vertical: yatay ? 4 : 20),
                     child: Center(
                       child: gelenler.isEmpty
                           ? Text(cev('Kuraya girecek öğrenci yok.\nYoklamada herkes "yok" görünüyor ya da sınıf boş.', 'No students to pick from.\nEveryone is marked absent, or the class is empty.'),
@@ -232,7 +233,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
                     onChanged: _donuyor ? null : (v) { setState(() => _tekrarYok = v); unawaited(_kaydet()); },
                   ),
                   ]),
-                ])))),
+                )))),
               ),
             ),
           ),
@@ -240,6 +241,12 @@ class _KuraEkraniState extends State<KuraEkrani> {
       ]),
     );
   }
+
+  /// Dikeyde boş uç + sahne + alt bölüm (sahne kalan yerin ortasında),
+  /// yatay telefonda yan yana.
+  Widget _yerlesim(bool yatay, Widget sahne, Widget alt) => yatay
+      ? Row(children: [Expanded(child: sahne), const SizedBox(width: 24), Expanded(child: alt)])
+      : Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const SizedBox.shrink(), sahne, alt]);
 
   Widget _sahne(Ogrenci? o, Color renk) {
     final r = context.renk;
@@ -250,7 +257,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
           alignment: Alignment.center,
           decoration: ShapeDecoration(
             color: const Color(0xFFFFD84D),
-            shape: const CircleBorder(side: BorderSide(color: AppTema.ana, width: 3)),
+            shape: CircleBorder(side: BorderSide(color: r.kenar, width: 3)),
             shadows: [BoxShadow(color: r.sertGolge, offset: const Offset(5, 5))],
           ),
           child: const Text('?', style: TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 64, fontWeight: FontWeight.w700, color: AppTema.ana)),
@@ -274,7 +281,7 @@ class _KuraEkraniState extends State<KuraEkrani> {
             alignment: Alignment.center,
             decoration: ShapeDecoration(
               color: renk,
-              shape: const CircleBorder(side: BorderSide(color: AppTema.ana, width: 3)),
+              shape: CircleBorder(side: BorderSide(color: r.kenar, width: 3)),
               shadows: [BoxShadow(color: r.sertGolge, offset: const Offset(5, 5))],
             ),
             child: Text(basHarfler(o.gorunenAd),

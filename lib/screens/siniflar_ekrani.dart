@@ -604,7 +604,9 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
   Widget _sinifIzgarasi(BuildContext context, List<QueryDocumentSnapshot> aktif, bool ikiSutun) {
     return LayoutBuilder(builder: (context, c) {
       const aralik = 12.0;
-      final w = (c.maxWidth - aralik) / 2;
+      // Yatay telefonda iki dev kart ekranı dolduruyordu (denetim #8).
+      final sutun = ikiSutun ? 2 : (c.maxWidth / 200).floor().clamp(2, 4);
+      final w = (c.maxWidth - aralik * (sutun - 1)) / sutun;
       return Wrap(
         spacing: aralik,
         runSpacing: aralik,
@@ -678,11 +680,11 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                     width: 56, height: 56,
                     alignment: Alignment.center,
                     decoration: ShapeDecoration(
-                      color: Colors.white,
-                      shape: const CircleBorder(side: BorderSide(color: AppTema.ana, width: 2.5)),
+                      color: r.kart,
+                      shape: CircleBorder(side: BorderSide(color: r.kenar, width: 2.5)),
                       shadows: [BoxShadow(color: r.sertGolge, offset: const Offset(3, 3))],
                     ),
-                    child: const Icon(Icons.emoji_events_rounded, size: 30, color: AppTema.ana),
+                    child: Icon(Icons.emoji_events_rounded, size: 30, color: r.metin),
                   ),
                   const SizedBox(height: 12),
                   Text(cev('Sınıflar Arası\nYarışma', 'Class\nvs Class'),
@@ -722,7 +724,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
             ),
             ListTile(
               leading: Icon(Icons.inventory_2_rounded, color: ctx.renk.ikonAna),
-              title: Text(cev("Geçmiş Yıla Taşı (${EgitimYili.onceki(EgitimYili.simdiki)})", "Move to Previous Year (${EgitimYili.onceki(EgitimYili.simdiki)})")),
+              title: Text(cev("Geçmiş Yıla Taşı (${EgitimYili.onceki(EgitimYili.simdiki)})", "Move to Past Year (${EgitimYili.onceki(EgitimYili.simdiki)})")),
               subtitle: Text(cev("Ana listeden kalkar, öğrencileri silinmez", "Removed from the main list; students aren't deleted")),
               onTap: () => Navigator.pop(ctx, 'arsiv'),
             ),
@@ -864,10 +866,17 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                     )),
                   Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                     Expanded(
-                      child: ExcludeSemantics(child: Text(alt,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: yazi, fontSize: 13, fontWeight: FontWeight.w800, height: 1.2))),
+                      // Gün ve sayı ayrı satırda; "18/2…" diye kesiliyordu
+                      // (denetim #8), sığmayan satır küçülür.
+                      child: ExcludeSemantics(child: DefaultTextStyle.merge(
+                        style: const TextStyle(color: yazi, fontSize: 13, fontWeight: FontWeight.w800, height: 1.2),
+                        child: ozet == null
+                            ? Text(alt, maxLines: 2, overflow: TextOverflow.ellipsis)
+                            : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                for (final satir in [gunEtiketi!, cev('${ozet.gelen}/${ozet.toplam} geldi', '${ozet.gelen}/${ozet.toplam} present')])
+                                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(satir, maxLines: 1)),
+                              ]),
+                      )),
                     ),
                     IconButton(
                       // Ekran okuyucuda hepsi aynı "Sınıf işlemleri"ydi.
@@ -1410,7 +1419,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
           children: _renkSecenekleri.map((r) {
             final secili = r == secilenRenk;
             return Semantics(
-              label: r,
+              label: renkGoster(r),
               selected: secili,
               button: true,
               child: InkWell(

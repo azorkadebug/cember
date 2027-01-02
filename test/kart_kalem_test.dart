@@ -47,6 +47,21 @@ void main() {
     expect(o.kalemDeger('kiyafet'), 1);
   });
 
+  // Denetim #8: işaret siliniyor, kalıcı sayaç 1 kalıyordu.
+  test('+ sonra −: işaret de sayaç da açılıştaki gibi', () {
+    final o = ada({'kiyafet': 2});
+    final iz = KartKalemIzi({'kiyafet'});
+    iz..degistir(o, kiyafet, 1)..degistir(o, kiyafet, -1);
+    expect(iz.degisti, isFalse);
+    expect(o.kalemDeger('kiyafet'), 2);
+    // Her adım sırayla geri alınır.
+    iz..degistir(o, kiyafet, -1)..degistir(o, kiyafet, -1)..degistir(o, kiyafet, 1);
+    expect(iz.degisti, isTrue);
+    expect(o.kalemDeger('kiyafet'), 2);
+    iz.degistir(o, kiyafet, 1);
+    expect(iz.degisti, isFalse);
+  });
+
   test('yalnız kaldırılan kalem yazılır; yoklamasız kalem eskisi gibi', () {
     final o = ada();
     final iz = KartKalemIzi({'kiyafet', 'ayakkabi'});
