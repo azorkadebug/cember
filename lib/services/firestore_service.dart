@@ -255,6 +255,13 @@ class FirestoreService {
     return alanlar;
   }
 
+  /// Sayaçların gün kaydı (`kalemGecmisi.<gün>.<kalem>`), artımla: aynı gün
+  /// iki cihazdan verilen kartlar ikisi de sayılır.
+  static Map<String, dynamic> gecmisGuncellemeAlanlari(Map<String, Map<String, int>> farklar) => {
+        for (final gun in farklar.entries)
+          for (final k in gun.value.entries) 'kalemGecmisi.${gun.key}.${k.key}': FieldValue.increment(k.value),
+      };
+
   /// Firestore/ağ hatasını öğretmenin anlayacağı Türkçeye çevirir; ham
   /// "[cloud_firestore/permission-denied] ..." metni ekrana düşmesin
   /// (denetim #4 Y10).
@@ -291,16 +298,17 @@ class FirestoreService {
             SetOptions(merge: true));
   }
 
-  /// Bir öğrencinin geçmiş yoklama kayıtlarını (tarih sıralı) getirir.
+  /// Sınıfın geçmiş yoklamaları, en yeni önce. Sınıf bir eğitim yılına ait;
+  /// 250 gün bütün yılı kapsar.
   Future<List<Map<String, dynamic>>> yoklamaGecmisi(String sinifId) async {
     final snap = await _db
         .collection('siniflar')
         .doc(sinifId)
         .collection('yoklamalar')
         .orderBy('tarih', descending: true)
-        .limit(60)
+        .limit(250)
         .get();
-    return snap.docs.map((d) => {'tarih': d.id, ...d.data()}).toList();
+    return snap.docs.map((d) => {...d.data(), 'tarih': d.id}).toList();
   }
 
   // --- Profil ---
@@ -455,6 +463,7 @@ class FirestoreService {
     Map<String, dynamic> alanlar = const {},
     Map<String, int> kalemFarklari = const {},
     Map<String, int>? kalemHaritasi,
+    Map<String, Map<String, int>> gecmisFarklari = const {},
     int saglikFarki = 0,
     List<Map<String, dynamic>> yeniSaglikNotlari = const [],
     List<String> esEkle = const [],
@@ -466,6 +475,7 @@ class FirestoreService {
       'sifrelendi': false,
       // 3 PE kalemi v1.0/1.0.1 istemcileri için düz alanlara da yansır.
       ...kalemGuncellemeAlanlari(kalemFarklari, tamHarita: kalemHaritasi),
+      ...gecmisGuncellemeAlanlari(gecmisFarklari),
     };
     if (saglikFarki != 0) guncelleme['saglikDurumu'] = FieldValue.increment(saglikFarki);
     if (yeniSaglikNotlari.isNotEmpty) {

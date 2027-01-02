@@ -58,6 +58,11 @@ class Ogrenci {
   bool buradaMi, isMale;
   /// Kontrol kalemi değerleri — kalem id'sine göre (yeni branş-bağımsız sistem).
   Map<String, int> kalemSayaclari;
+  /// Karttan elle verilen sayaçların günü: "2027-01-02" → {kalem: kaç}.
+  /// 2.0.5'ten önceki artışların tarihi yok (bkz. utils/kalem_gecmisi.dart).
+  /// YALNIZ FirestoreService.ogrenciFarklariniYaz yazar (artım); toMap'e
+  /// BİLEREK girmiyor. Yeni yıl kopyası taşımaz.
+  Map<String, Map<String, int>> kalemGecmisi;
   /// Belgede `kalemSayaclari` haritası gerçekten var mı? Eski şemalı
   /// (v1.0/1.0.1) belgede yok; sayaçlar yalnız eski alanlarda durur ve
   /// `kalemSayaclari` buradan tohumlanır. Haritasız belgeye
@@ -112,6 +117,7 @@ class Ogrenci {
     List<Map<String, dynamic>>? saglikNotlari,
     List<Map<String, dynamic>>? rozetler,
     Map<String, int>? kalemSayaclari,
+    Map<String, Map<String, int>>? kalemGecmisi,
     this.kalemHaritasiVar = true,
     this.oncekiKayit,
     this.kaptanSayisi = 0,
@@ -119,7 +125,8 @@ class Ogrenci {
   }) : eslesenIdler = eslesenIdler ?? [],
        saglikNotlari = saglikNotlari ?? [],
        rozetler = rozetler ?? [],
-       kalemSayaclari = kalemSayaclari ?? {};
+       kalemSayaclari = kalemSayaclari ?? {},
+       kalemGecmisi = kalemGecmisi ?? {};
 
   /// Bir kontrol kaleminin mevcut değeri.
   int kalemDeger(String id) => kalemSayaclari[id] ?? 0;
@@ -252,6 +259,7 @@ class Ogrenci {
       saglikNotlari: _haritaListesi(map['saglikNotlari']),
       rozetler: _haritaListesi(map['rozetler']),
       kalemSayaclari: _kalemSayaclariCoz(map),
+      kalemGecmisi: _kalemGecmisiCoz(map['kalemGecmisi']),
       kalemHaritasiVar: map['kalemSayaclari'] is Map,
       oncekiKayit: _oncekiKayitCoz(map['oncekiKayit']),
       kaptanSayisi: _tamSayi(map['kaptanSayisi'], 0).clamp(0, 9999),
@@ -270,6 +278,17 @@ class Ogrenci {
     };
     return m['sinifAd'] == null ? null : m;
   }
+
+  static Map<String, Map<String, int>> _kalemGecmisiCoz(dynamic v) => {
+        if (v is Map)
+          for (final gun in v.entries)
+            if (gun.value is Map)
+              gun.key.toString(): {
+                for (final k in (gun.value as Map).entries)
+                  // İki cihaz aynı kartı geri alırsa artım eksiye inebilir.
+                  if (_tamSayi(k.value, 0) > 0) k.key.toString(): _tamSayi(k.value, 0),
+              },
+      };
 
   static int _tamSayi(dynamic v, int varsayilan) {
     if (v is num) return v.toInt();

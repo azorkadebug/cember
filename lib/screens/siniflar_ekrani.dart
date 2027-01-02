@@ -16,6 +16,7 @@ import '../services/analytics_service.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../services/mac_durumu.dart';
+import '../services/puan_servisi.dart';
 import '../models/kontrol_kalemi.dart';
 import '../widgets/yoklama_halkasi.dart';
 import '../widgets/ziplayan_logo.dart';
@@ -920,6 +921,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                       builder: (_) => SkorEkrani(takimlar: mac.takimlar!),
                     )).then((sonuc) {
                       if (sonuc != 'geridon') MacDurumu().macBitir();
+                      if (sonuc == 'bitir') unawaited(PuanServisi.etkinlikBitti());
                       (context as Element).markNeedsBuild();
                     });
                   }
@@ -1362,6 +1364,7 @@ class _SiniflarEkraniState extends State<SiniflarEkrani> with WidgetsBindingObse
                     builder: (_) => SkorEkrani(takimlar: takimlar),
                   )).then((sonuc) {
                     if (sonuc != 'geridon') MacDurumu().macBitir();
+                    if (sonuc == 'bitir') unawaited(PuanServisi.etkinlikBitti());
                   }));
                 }
                 } finally {

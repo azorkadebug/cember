@@ -5,6 +5,8 @@ import '../utils/metin.dart';
 import '../utils/sinif_ozeti.dart';
 import '../utils/toplu_ekleme.dart';
 import '../utils/bugun_burada.dart';
+import '../utils/kalem_gecmisi.dart';
+import '../utils/kart_kalem.dart';
 import '../utils/kart_saglik.dart';
 import '../utils/kayit_onayi.dart';
 import 'dart:math';
@@ -24,10 +26,12 @@ import '../services/analytics_service.dart';
 import '../services/firestore_service.dart';
 import '../services/demo_modu.dart';
 import '../services/mac_durumu.dart';
+import '../services/puan_servisi.dart';
 import '../widgets/sus_daireleri.dart';
 import '../widgets/yardim_diyalogu.dart';
 import 'skor_ekrani.dart';
 import 'yoklama_ekrani.dart';
+import 'gecmis_ekrani.dart';
 import 'kontrol_kalemleri_ekrani.dart';
 import 'kura_ekrani.dart';
 import 'gecen_yildan_ekle_ekrani.dart';
@@ -154,6 +158,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
   static String _bugunAnahtari() => Bugun().value;
 
   bool _burada(Ogrenci o) => !_bugunGelmeyenler.contains(o.id);
+
+  /// Bugünkü yoklamada eksik kalemleri; gelmeyende eksik sayılmaz.
+  Set<String> _bugunEksik(Ogrenci o) => _burada(o) ? _bugunEksikler[o.id] ?? const {} : const {};
 
   /// Son yoklama belgesinden bugünün eksik kalemlerini ve gelmeyenleri
   /// çıkarır. Gün değişince (gece yarısı, uygulama öne gelince) yeniden
@@ -349,6 +356,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   await Navigator.push(context, MaterialPageRoute(
                     builder: (_) => YoklamaEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: kalemler),
                   ));
+                  unawaited(PuanServisi.uygunsaIste());
                 },
               ),
               const SizedBox(width: 8),
@@ -431,7 +439,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     YardimBolumu(
                       ikon: Icons.assignment_late_rounded,
                       baslik: cev('Kontrol kalemleri', 'Checklist items'),
-                      aciklama: cev('Branşına göre kontrol kalemleri tanımla (forma, kitap, boya, enstrüman…): günlük ✓/✗ ya da sezon boyu sayaç. ⋮ menüsünden "Kontrol Kalemleri" ile düzenle. Sağlık notları ve rozetler öğrenci kartında.', 'Set up items for your subject (PE uniform, book, paint, instrument…): a daily ✓/✗ or a year-long counter. Edit them under "Checklist Items" in the ⋮ menu. Health notes and badges are on the student card.'),
+                      aciklama: cev('Branşına göre kontrol kalemleri tanımla (forma, kitap, boya, enstrüman…): günlük ✓/✗ ya da sezon boyu sayaç. ⋮ menüsünden "Kontrol Kalemleri" ile düzenle; hangi gün eksik getirildiğini "Öğrenci Geçmişi"nde gör. Sağlık notları ve rozetler öğrenci kartında.', 'Set up items for your subject (PE uniform, book, paint, instrument…): a daily ✓/✗ or a year-long counter. Edit them under "Checklist Items" in the ⋮ menu; see which days items were missing under "Student History". Health notes and badges are on the student card.'),
                       renk: Color(0xFF8E24AA),
                     ),
                   ],
@@ -445,6 +453,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 tooltip: cev('Daha fazla', 'More'),
                 onSelected: (secim) async {
                   switch (secim) {
+                    case 'gecmis':
+                      await _sinifBilgisiHazir;
+                      if (!context.mounted) return;
+                      unawaited(Navigator.push(context, MaterialPageRoute<void>(
+                        builder: (_) => GecmisEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: _kontrolKalemleri),
+                      )));
                     case 'kalemler':
                       final yeni = await Navigator.push<List<KontrolKalemi>>(context, MaterialPageRoute(
                         builder: (_) => KontrolKalemleriEkrani(sinifId: widget.sinifId, kalemler: _kontrolKalemleri),
@@ -461,6 +475,14 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   }
                 },
                 itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'gecmis',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.event_note_rounded),
+                      title: Text(cev('Öğrenci Geçmişi', 'Student History')),
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'kalemler',
                     child: ListTile(
@@ -778,6 +800,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           builder: (_) => SkorEkrani(takimlar: MacDurumu().takimlar!),
         )).then((sonuc) {
           if (sonuc != 'geridon') MacDurumu().macBitir();
+          if (sonuc == 'bitir') unawaited(PuanServisi.etkinlikBitti());
           setState(() {});
         });
       },
@@ -1100,13 +1123,10 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   style: const TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 15, fontWeight: FontWeight.w700, color: AppTema.ana)),
             ),
           )
-        else if (o.kalemDeger(k.id) > 0)
+        else if (kalemToplami(o, k, _bugunEksik(o)) > 0)
           // Kıyafet/ayakkabı eksik ve diğer sayaçlar: çerçevesiz renkli
-          // çıkartma, 2+ ise köşede sayı.
-          KalemCikartmasi(k.ikon, sayi: o.kalemDeger(k.id))
-        else if (_burada(o) && (_bugunEksikler[o.id]?.contains(k.id) ?? false))
-          // Bugünkü yoklamada eksik işaretlenen günlük kalem.
-          KalemCikartmasi(k.ikon),
+          // çıkartma, 2+ ise köşede sayı. Bugünkü yoklamadaki eksik dahil.
+          KalemCikartmasi(k.ikon, sayi: kalemToplami(o, k, _bugunEksik(o))),
       if (o.saglikDurumu != 0) const KalemCikartmasi('saglik'),
       if (o.not.isNotEmpty) const NotCikartmasi(),
       if (o.rozetler.isNotEmpty)
@@ -1127,10 +1147,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     final etiket = [
       if (!_burada(o)) cev('yok', 'absent'),
       for (final k in _kontrolKalemleri)
-        if (o.kalemDeger(k.id) > 0)
-          '${k.ad} ${o.kalemDeger(k.id)}'
-        else if (_burada(o) && (_bugunEksikler[o.id]?.contains(k.id) ?? false))
-          cev('${k.ad} bugün eksik', '${k.ad} missing today'),
+        if (kalemToplami(o, k, _bugunEksik(o)) > 0)
+          '${k.ad} ${kalemToplami(o, k, _bugunEksik(o))}',
       if (o.saglikDurumu != 0) cev('sağlık notu', 'health note'),
       if (o.not.isNotEmpty) cev('not var', 'has a note'),
       if (o.rozetler.isNotEmpty) cev('${o.rozetler.length} rozet', adet(o.rozetler.length, 'badge')),
@@ -1162,7 +1180,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     return palet[k.id.hashCode.abs() % palet.length];
   }
 
-  Widget _artieksi(String ikonAnahtari, Color renk, String label, int val, Function(int) onEdit) {
+  Widget _artieksi(String ikonAnahtari, Color renk, String label, int val, Function(int) onEdit, {String? altYazi}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       // Kare içinde kare yok (Sabri): simge doğrudan, − beyaz / + sarı
@@ -1172,10 +1190,17 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         SizedBox(width: 30, child: Center(child: KalemCikartmasi(ikonAnahtari, boyut: 28))),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            if (altYazi != null)
+              Text(altYazi,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.renk.metinIkincil)),
+          ]),
         ),
         _kartSayacDugmesi(Icons.remove_rounded, cev('$label azalt', 'Decrease $label'), () => onEdit(-1), false),
         SizedBox(
@@ -1576,6 +1601,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     final ilkIsMale = o.isMale;
     final ilkElement = o.element;
     final saglikIzi = KartSaglikIzi(o);
+    final kalemIzi = KartKalemIzi(_bugunEksik(o));
+    // Kart gece yarısını geçerse işaret yine açıldığı günün yoklamasından silinir.
+    final yoklamaGunu = _bugunAnahtari();
     final ilkSayaclar = Map<String, int>.from(o.kalemSayaclari);
     final ilkEsler = List<String>.from(o.eslesenIdler);
     final ilkPartnerEsleri = {
@@ -1592,6 +1620,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         o.element != ilkElement ||
         saglikIzi.eklenen.isNotEmpty ||
         !mapEquals(o.kalemSayaclari, ilkSayaclar) ||
+        kalemIzi.degisti ||
         !listEquals(o.eslesenIdler, ilkEsler);
     void geriAl() {
       o.isMale = ilkIsMale;
@@ -1639,7 +1668,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       final saglikFarki = o.saglikDurumu - saglikIzi.ilkSayac;
       final esEkle = o.eslesenIdler.where((e) => !ilkEsler.contains(e)).toList();
       final esKaldir = ilkEsler.where((e) => !o.eslesenIdler.contains(e)).toList();
-      final bosMu = alanlar.isEmpty && farklar.isEmpty && saglikFarki == 0 &&
+      final ogrenciAyni = alanlar.isEmpty && farklar.isEmpty && saglikFarki == 0 &&
           yeniNotlar.isEmpty && esEkle.isEmpty && esKaldir.isEmpty;
       // Kapanış animasyonu sırasında ikinci dokunuş alt çubuktaki "AI Takım
       // Kur"a düşüyordu (denetim #3 O7).
@@ -1648,23 +1677,36 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         if (mounted) setState(() => _kartKapaniyor = false);
       });
       Navigator.pop(sheetCtx, 'kaydedildi');
-      if (bosMu) return;
+      if (ogrenciAyni && !kalemIzi.degisti) return;
       // Beklenmiyor: çevrimdışıyken kuyruğa girer, bağlanınca gider
       // (kalıcı önbellek açık). "Kaydedildi" ancak sunucu kabul edince
       // söylenir; önce söylenip sonra reddedilince öğretmen ikisini birden
       // görüyordu (denetim #5 1-O3, 6-P6).
       final ad = o.gorunenAd;
+      // İki yazma da beklenmeden başlar: çevrimdışıyken ikisi de kuyruğa girer.
+      Future<List<String>> yaz() async {
+        final yoklama = kalemIzi.degisti
+            ? _db.yoklamaKaydet(widget.sinifId, yoklamaGunu, kalemIzi.yoklamaKaydi(o.id))
+            : Future<void>.value();
+        final ogrenci = ogrenciAyni
+            ? Future.value(const <String>[])
+            : _db.ogrenciFarklariniYaz(
+              widget.sinifId, o.id,
+              alanlar: alanlar,
+              kalemFarklari: farklar,
+              gecmisFarklari: gecmisFarklari(o, farklar, _bugunAnahtari()),
+              saglikFarki: saglikFarki,
+              kalemHaritasi: !o.kalemHaritasiVar && farklar.isNotEmpty ? Map<String, int>.from(o.kalemSayaclari) : null,
+              yeniSaglikNotlari: yeniNotlar,
+              esEkle: esEkle,
+              esKaldir: esKaldir,
+            );
+        final sonuc = await Future.wait<Object?>([ogrenci, yoklama]);
+        return sonuc.first! as List<String>;
+      }
+
       _kartOnaylari.add(KayitOnayi<List<String>>(
-        yazim: _db.ogrenciFarklariniYaz(
-          widget.sinifId, o.id,
-          alanlar: alanlar,
-          kalemFarklari: farklar,
-          saglikFarki: saglikFarki,
-          kalemHaritasi: !o.kalemHaritasiVar && farklar.isNotEmpty ? Map<String, int>.from(o.kalemSayaclari) : null,
-          yeniSaglikNotlari: yeniNotlar,
-          esEkle: esEkle,
-          esKaldir: esKaldir,
-        ),
+        yazim: yaz(),
         aktif: () => mounted,
         onay: (eksikEsler, gec) {
           if (farklar.isNotEmpty) o.kalemHaritasiVar = true;
@@ -1853,13 +1895,27 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                                 k.ikon,
                                 _kalemRengi(k),
                                 k.tip == KalemTipi.sayac ? k.ad : cev('${k.ad} (eksik)', '${k.ad} (missing)'),
-                                o.kalemDeger(k.id),
-                                (v) => setSheetState(() => o.kalemArti(k.id, v)),
+                                kalemToplami(o, k, kalemIzi.eksik),
+                                (v) => setSheetState(() => kalemIzi.degistir(o, k, v)),
+                                altYazi: k.tip == KalemTipi.gunluk && kalemIzi.eksik.contains(k.id)
+                                    ? cev('bugünkü yoklamada', "in today's attendance")
+                                    : null,
                               ),
                               Divider(height: 1, color: r.cizgi),
                             ],
                             _saglikSatiri(o, setSheetState, saglikIzi),
                           ]),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            icon: const Icon(Icons.event_note_rounded, size: 20),
+                            label: Text(cev('Geçmiş: hangi günler?', 'History: which days?')),
+                            onPressed: () => Navigator.push(sheetCtx, MaterialPageRoute<void>(
+                              builder: (_) => GecmisEkrani(
+                                  sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: _kontrolKalemleri, ogrenciId: o.id),
+                            )),
+                          ),
                         ),
 
                         // 2. Not
@@ -3048,6 +3104,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     builder: (_) => SkorEkrani(takimlar: takimBilgileri),
                   )).then((sonuc) {
                     if (sonuc != 'geridon') MacDurumu().macBitir();
+                    if (sonuc == 'bitir') unawaited(PuanServisi.etkinlikBitti());
                     setState(() {});
                   }));
                   } finally {
