@@ -610,13 +610,23 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
 
   Widget _skorPaneli() {
     final n = widget.takimlar.length;
-    if (n <= 2) {
-      return Column(children: [
-        for (var i = 0; i < n; i++)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: _skorKarti(i, genis: true)),
-      ]);
-    }
     return LayoutBuilder(builder: (context, c) {
+      if (n <= 2) {
+        // Yatay telefonda ikinci takım ve süre ekran dışında kalıyordu
+        // (denetim #8): yer varsa iki kart yan yana.
+        if (n == 2 && c.maxWidth >= 640) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+              for (var i = 0; i < n; i++) Expanded(child: _skorKarti(i, genis: true)),
+            ]),
+          );
+        }
+        return Column(children: [
+          for (var i = 0; i < n; i++)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: _skorKarti(i, genis: true)),
+        ]);
+      }
       final w = (c.maxWidth - 8) / 2;
       return Wrap(
         spacing: 8,
@@ -673,7 +683,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
             return tp.width;
           }).fold(0.0, (a, b) => b > a ? b : a);
           if (kutu.maxWidth.isFinite && enUzun > kutu.maxWidth) {
-            stil = stil.copyWith(fontSize: stil.fontSize! * kutu.maxWidth / enUzun * 0.98);
+            stil = stil.copyWith(fontSize: stil.fontSize! * kutu.maxWidth / enUzun * 0.94);
           }
           return Text(ad,
               maxLines: genis ? 2 : 1,
@@ -726,9 +736,11 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   }
 
   /// Beyaz yuvarlak (−, sıfırla) ya da limon hap (+) çıkartma düğme.
-  Widget _yuvarlakDugme(IconData icon, String etiket, VoidCallback onTap, {bool ana = false, bool kucuk = false}) {
-    const kenar = BorderSide(color: AppTema.ana, width: 2.5);
-    final ShapeBorder sekil = ana ? const StadiumBorder(side: kenar) : const CircleBorder(side: kenar);
+  Widget _yuvarlakDugme(IconData icon, String etiket, VoidCallback onTap, {bool ana = false, bool kucuk = false, bool temali = false}) {
+    // temali: takım renginin değil temanın kartında duruyor (süre kutusu).
+    final r = context.renk;
+    final kenar = BorderSide(color: temali ? r.kenar : AppTema.ana, width: 2.5);
+    final ShapeBorder sekil = ana ? StadiumBorder(side: kenar) : CircleBorder(side: kenar);
     return Semantics(
       button: true,
       label: etiket,
@@ -737,7 +749,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
         daire: !ana,
         kayma: 3,
         child: Material(
-          color: ana ? const Color(0xFFFFD84D) : Colors.white,
+          color: ana ? const Color(0xFFFFD84D) : temali ? r.kart : Colors.white,
           shape: sekil,
           child: InkWell(
             customBorder: sekil,
@@ -745,7 +757,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
             child: SizedBox(
               width: ana ? (kucuk ? 52 : 64) : (kucuk ? 44 : 48),
               height: kucuk ? 44 : 48,
-              child: Icon(icon, color: AppTema.ana, size: kucuk ? 24 : 28),
+              child: Icon(icon, color: temali ? r.metin : AppTema.ana, size: kucuk ? 24 : 28),
             ),
           ),
         ),
@@ -911,7 +923,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
               spacing: 14,
               runSpacing: 10,
               children: [
-                Tooltip(message: cev('Süreyi sıfırla', 'Reset timer'), child: _yuvarlakDugme(Icons.replay_rounded, cev('Süreyi sıfırla', 'Reset timer'), _sifirla)),
+                Tooltip(message: cev('Süreyi sıfırla', 'Reset timer'), child: _yuvarlakDugme(Icons.replay_rounded, cev('Süreyi sıfırla', 'Reset timer'), _sifirla, temali: true)),
                 _baslatDugmesi(),
               ],
             ),
@@ -1038,7 +1050,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
   Widget _presetBtn(String label, int saniye, {bool? secili, VoidCallback? onTap, IconData? simge}) {
     final r = context.renk;
     secili ??= _toplamSaniye == saniye;
-    final sekil = StadiumBorder(side: BorderSide(color: secili ? AppTema.ana : r.kenar, width: 2));
+    final sekil = StadiumBorder(side: BorderSide(color: r.kenar, width: 2));
     return Material(
       color: secili ? const Color(0xFFFFD84D) : r.kart,
       shape: sekil,
@@ -1523,16 +1535,15 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                 // (Gemini Y1); yalnız ad kısalır, sayı hep görünür.
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Flexible(
-                    child: Text(
-                      _takimAdi(t),
-                      style: TextStyle(fontFamily: AppTema.baslikFontu, color: ustMetin, fontWeight: FontWeight.w600, fontSize: 16),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    // "Turbo Kaplumb…" diye kesiliyordu: küçülüp sığar.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${_takimAdi(t)} (${t.oyuncular.length})',
+                        style: TextStyle(fontFamily: AppTema.baslikFontu, color: ustMetin, fontWeight: FontWeight.w600, fontSize: 16),
+                        maxLines: 1,
+                      ),
                     ),
-                  ),
-                  Text(
-                    " (${t.oyuncular.length})",
-                    style: TextStyle(fontFamily: AppTema.baslikFontu, color: ustMetin, fontWeight: FontWeight.w600, fontSize: 16),
                   ),
                 ]),
               ),

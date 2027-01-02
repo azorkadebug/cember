@@ -467,7 +467,7 @@ class _GirisEkraniState extends State<GirisEkrani> with TickerProviderStateMixin
             alignment: Alignment.center,
             decoration: ShapeDecoration(
               color: active ? const Color(0xFFFFD84D) : Colors.transparent,
-              shape: StadiumBorder(side: BorderSide(color: active ? AppTema.ana : Colors.transparent, width: 2)),
+              shape: StadiumBorder(side: BorderSide(color: active ? r.kenar : Colors.transparent, width: 2)),
             ),
             child: Text(label,
                 textAlign: TextAlign.center,

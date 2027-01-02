@@ -292,6 +292,48 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
   /// Yeni öğretmene kurulan Deneme Sınıfı mı (açıklama şeridi).
   bool _deneme = false;
 
+  /// Sınıf bilgisi beklenirken ikinci dokunuş aynı ekranı iki kez açmasın.
+  bool _ekranAciliyor = false;
+
+  /// Sınıf bilgisini bekler, okunamadıysa bir kez daha dener.
+  Future<void> _sinifBilgisiyle(BuildContext context, void Function() ac) async {
+    if (_ekranAciliyor) return;
+    _ekranAciliyor = true;
+    try {
+      await _sinifBilgisiHazir;
+      if (!_kalemlerOkundu && mounted) await _formaRenkleriniYukle();
+    } finally {
+      _ekranAciliyor = false;
+    }
+    if (context.mounted) ac();
+  }
+
+  /// Okunamadıysa varsayılanla açılınca Kaydet sınıfın kalemlerini/renklerini
+  /// siliyordu (denetim #8).
+  Future<void> _sinifAyariyla(BuildContext context, void Function() ac) => _sinifBilgisiyle(context, () {
+        if (_kalemlerOkundu) return ac();
+        _hataGoster(cev('Sınıf ayarları yüklenemedi. İnternetini kontrol edip tekrar dene.', "Couldn't load the class settings. Check your internet and try again."));
+      });
+
+  /// Kalemler okunamadıysa varsayılanlar (Yoklama düğmesi gibi); boş listeyle
+  /// yalnız "Gelmedi" görünüyordu (denetim #8).
+  Future<void> _gecmisiAc(BuildContext context, {String? ogrenciId}) => _sinifBilgisiyle(
+      context,
+      () => unawaited(Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => GecmisEkrani(
+                sinifId: widget.sinifId,
+                sinifAd: _sinifAd,
+                kalemler: _kalemlerOkundu ? _kontrolKalemleri : kontrolKalemleriCoz(null, null),
+                ogrenciId: ogrenciId),
+          ))));
+
+  Future<void> _kalemleriAc(BuildContext context) async {
+    final yeni = await Navigator.push<List<KontrolKalemi>>(context, MaterialPageRoute(
+      builder: (_) => KontrolKalemleriEkrani(sinifId: widget.sinifId, kalemler: _kontrolKalemleri),
+    ));
+    if (yeni != null && mounted) setState(() => _kontrolKalemleri = yeni);
+  }
+
   Color get _sinifRengi => widget.renk ?? AppTema.sinifRengiKimlikten(widget.sinifId);
 
   @override
@@ -300,6 +342,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     // Büyük yazıda başlık bloğu uzar; sabit 160 px'te istatistikler alttan
     // kırpılıyordu (denetim #3).
     final olcek = MediaQuery.textScalerOf(context).scale(1);
+    // Yatay telefonda başlık ekranın yarısını kaplıyor, tek öğrenci
+    // görünüyordu (denetim #8): ad ve çipler düğmelerin yanına çıkar.
+    final alcak = MediaQuery.sizeOf(context).height < 500;
     return Scaffold(
       backgroundColor: r.sayfa,
       body: NestedScrollView(
@@ -321,7 +366,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
             // şeridiyle aynı yüksekliğe düşüp aksiyon ikonlarının üstüne
             // çiziliyordu. Başlık artık Column'un başındaki SizedBox ile
             // şeridin ALTINA itiliyor; expandedHeight de ona göre büyüdü.
-            expandedHeight: 122 + 56 * olcek,
+            expandedHeight: alcak ? 32 + 80 * olcek : 122 + 56 * olcek,
             floating: false,
             pinned: true,
             automaticallyImplyLeading: !widget.gomulu,
@@ -454,22 +499,15 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 onSelected: (secim) async {
                   switch (secim) {
                     case 'gecmis':
-                      await _sinifBilgisiHazir;
-                      if (!context.mounted) return;
-                      unawaited(Navigator.push(context, MaterialPageRoute<void>(
-                        builder: (_) => GecmisEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: _kontrolKalemleri),
-                      )));
+                      unawaited(_gecmisiAc(context));
                     case 'kalemler':
-                      final yeni = await Navigator.push<List<KontrolKalemi>>(context, MaterialPageRoute(
-                        builder: (_) => KontrolKalemleriEkrani(sinifId: widget.sinifId, kalemler: _kontrolKalemleri),
-                      ));
-                      if (yeni != null && mounted) setState(() => _kontrolKalemleri = yeni);
+                      unawaited(_sinifAyariyla(context, () => unawaited(_kalemleriAc(context))));
                     case 'hizliEkle':
                       _hizliSinifEkleDialog();
                     case 'gecenYil':
                       unawaited(_gecenYildanEkle());
                     case 'renkler':
-                      _renkYonetimi();
+                      unawaited(_sinifAyariyla(context, _renkYonetimi));
                     case 'kaptanSifirla':
                       unawaited(_kaptanSirasiniSifirla());
                   }
@@ -533,7 +571,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   // Maketteki süs daireleri (sağ üstte limon, sol altta beyaz),
                   // yavaşça süzülür.
                   Positioned.fill(
-                    child: SusDaireleri(daireler: [
+                    child: SusDaireleri(renkliZemin: true, daireler: [
                       SusDaire(const Offset(0.94, 0.08), 150,
                           _sinifRengi == const Color(0xFFFFD84D) ? Colors.white.withAlpha(110) : const Color(0xFFFFD84D).withAlpha(140),
                           genlik: 12),
@@ -543,13 +581,14 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   ),
                   SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, kToolbarHeight, 20, 16),
+                  padding: EdgeInsets.fromLTRB(alcak && !widget.gomulu ? 72 : 20, alcak ? 4 : kToolbarHeight, 20, alcak ? 12 : 16),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Büyük yazıda "ZZ4 DEN…" oluyordu: sığmazsa küçülür.
-                      FittedBox(
+                      // Yatayda düğmelerle aynı satırda: altlarına girmesin.
+                      Padding(padding: EdgeInsets.only(right: alcak ? 204 : 0), child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
@@ -561,7 +600,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                             fontSize: 44,
                             fontWeight: FontWeight.w700,
                             height: 1.05),
-                      )),
+                      ))),
                       const SizedBox(height: 10),
                       // İstatistikler çıkartma çipler.
                       StreamBuilder<QuerySnapshot>(
@@ -583,11 +622,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                                   : yoklamaOzeti(bugunku.data() as Map<String, dynamic>?, snapshot.data!.docs.map((d) => d.id));
                               // Wrap'ta ikinci çip alt satıra düşüp başlığın
                               // altında yarım kalıyordu (320 px / büyük yazı,
-                              // denetim #4): tek satır, sığmazsa kayar.
-                              // İngilizcesi daha uzun ("2 absent" kesiliyordu):
-                              // normal yazıda çipler hafifçe küçülüp sığar.
-                              final mq = MediaQuery.of(context);
-                              final kaydir = mq.size.width < 360 || mq.textScaler.scale(15) > 16.5;
+                              // denetim #4): tek satır, sığmazsa küçülür.
+                              // Kayınca "2 yok" ekran dışında kalıyordu (#8).
                               final cipler = Row(
                                 mainAxisSize: MainAxisSize.min,
                                 spacing: 8,
@@ -600,10 +636,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                                     _baslikCipi(Icons.fact_check_rounded, cev("Yoklama alınmadı", "No attendance yet"), Colors.white, AppTema.ana),
                                 ],
                               );
-                              return kaydir
-                                  ? SingleChildScrollView(
-                                      scrollDirection: Axis.horizontal, clipBehavior: Clip.none, child: cipler)
-                                  : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: cipler);
+                              return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: cipler);
                             },
                           );
                         },
@@ -650,9 +683,11 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   ]),
                 ),
               ),
-            // Arama çubuğu
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            // Arama çubuğu; geniş ekranda listeyle aynı genişlikte.
+            Center(heightFactor: 1, child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: AppTema.icerikMaxGenislik),
+              child: Padding(
+              padding: EdgeInsets.fromLTRB(16, alcak ? 8 : 12, 16, 4),
               child: TextField(
                 controller: _aramaCtrl,
                 onChanged: (val) => setState(() => _aramaMetni = kucult(val)),
@@ -673,7 +708,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   isDense: true,
                 ),
               ),
-            ),
+            ))),
             Expanded(child: _bulutListeInsaEt()),
           ],
         ),
@@ -687,6 +722,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 border: Border(top: BorderSide(color: r.cizgi, width: 1.5)),
               ),
               child: SafeArea(
+                child: Center(heightFactor: 1, child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppTema.icerikMaxGenislik),
                 child: Row(
                   children: [
                     // Açılır menü yerine sayaç (Sabri: menüyü açıp seçmek
@@ -715,7 +752,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                       ),
                     ),
                   ],
-                ),
+                ))),
               ),
             ),
       ),
@@ -751,7 +788,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
             backgroundColor: r.kart,
             foregroundColor: r.metin,
             disabledBackgroundColor: r.kart,
-            disabledForegroundColor: r.cizgi,
+            // 1,3:1'di, düğme yok sanılıyordu (denetim #8).
+            disabledForegroundColor: r.ikonPasif,
             side: BorderSide(color: etkin ? r.kenar : r.cizgi, width: 2.5),
           ),
         );
@@ -1017,7 +1055,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                           decoration: BoxDecoration(
                             color: !_burada(o) ? const Color(0xFFE6E2DA) : AppTema.ogrenciRengi(o.id, _renkler),
                             shape: BoxShape.circle,
-                            border: Border.all(color: AppTema.ana, width: 2),
+                            border: Border.all(color: r.kenar, width: 2),
                           ),
                           child: Text(
                             basHarfler(o.gorunenAd),
@@ -1042,7 +1080,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                                 const SizedBox(width: 3),
                                 Flexible(
                                   child: Text(o.gorunenAd,
-                                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      maxLines: 2, overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontWeight: FontWeight.w800, fontSize: 16,
                                         color: _burada(o) ? r.metin : r.metinUcuncul,
@@ -1181,50 +1219,61 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
   }
 
   Widget _artieksi(String ikonAnahtari, Color renk, String label, int val, Function(int) onEdit, {String? altYazi}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      // Kare içinde kare yok (Sabri): simge doğrudan, − beyaz / + sarı
-      // yuvarlak çıkartma; etiket esnek (320 px + büyük yazıda taşıyordu).
-      child: Row(children: [
-        // Listedeki çıkartmaların aynısı (Sabri: üçü siyah, sağlık kırmızıydı).
-        SizedBox(width: 30, child: Center(child: KalemCikartmasi(ikonAnahtari, boyut: 28))),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label,
+    // Kare içinde kare yok (Sabri): simge doğrudan, − kart renginde / + sarı
+    // yuvarlak çıkartma; etiket esnek (320 px + büyük yazıda taşıyordu).
+    final bilgi = Row(children: [
+      // Listedeki çıkartmaların aynısı (Sabri: üçü siyah, sağlık kırmızıydı).
+      SizedBox(width: 30, child: Center(child: KalemCikartmasi(ikonAnahtari, boyut: 28))),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          if (altYazi != null)
+            Text(altYazi,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-            if (altYazi != null)
-              Text(altYazi,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.renk.metinIkincil)),
-          ]),
-        ),
-        _kartSayacDugmesi(Icons.remove_rounded, cev('$label azalt', 'Decrease $label'), () => onEdit(-1), false),
-        SizedBox(
-          width: 38,
-          child: Text("$val",
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontFamily: AppTema.baslikFontu, fontWeight: FontWeight.w700, fontSize: 20)),
-        ),
-        _kartSayacDugmesi(Icons.add_rounded, cev('$label artır', 'Increase $label'), () => onEdit(1), true),
-      ]),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.renk.metinIkincil)),
+        ]),
+      ),
+    ]);
+    final sayac = Row(mainAxisSize: MainAxisSize.min, children: [
+      _kartSayacDugmesi(Icons.remove_rounded, cev('$label azalt', 'Decrease $label'), () => onEdit(-1), false),
+      SizedBox(
+        width: 38,
+        child: Text("$val",
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontFamily: AppTema.baslikFontu, fontWeight: FontWeight.w700, fontSize: 20)),
+      ),
+      _kartSayacDugmesi(Icons.add_rounded, cev('$label artır', 'Increase $label'), () => onEdit(1), true),
+    ]);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      // Yan yana sığmayınca "Ayakka/bı (ek…" diye bölünüyordu (denetim #8).
+      child: _darKart(context)
+          ? Column(crossAxisAlignment: CrossAxisAlignment.end, children: [bilgi, const SizedBox(height: 4), sayac])
+          : Row(children: [Expanded(child: bilgi), sayac]),
     );
   }
 
+  /// Öğrenci kartı yan yana düzene sığmaz: dar ekran ve büyük yazı.
+  static bool _darKart(BuildContext context) =>
+      MediaQuery.sizeOf(context).width / (MediaQuery.textScalerOf(context).scale(10) / 10) < 290;
+
   Widget _kartSayacDugmesi(IconData ikon, String ipucu, VoidCallback onTap, bool arti) {
-    const sekil = CircleBorder(side: BorderSide(color: AppTema.ana, width: 2));
+    final r = context.renk;
+    final sekil = CircleBorder(side: BorderSide(color: r.kenar, width: 2));
     return Material(
-      color: arti ? const Color(0xFFFFD84D) : Colors.white,
+      color: arti ? const Color(0xFFFFD84D) : r.kart,
       shape: sekil,
       child: InkWell(
         customBorder: sekil,
         onTap: onTap,
         child: Tooltip(
           message: ipucu,
-          child: SizedBox(width: 44, height: 44, child: Icon(ikon, size: 22, color: AppTema.ana)),
+          child: SizedBox(width: 44, height: 44, child: Icon(ikon, size: 22, color: arti ? AppTema.ana : r.metin)),
         ),
       ),
     );
@@ -1232,12 +1281,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
 
   Widget _saglikSatiri(Ogrenci o, StateSetter setDialogState, KartSaglikIzi iz) {
     final r = context.renk;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(children: [
-        // Geçmiş düğmesi 30 px'ti (denetim #3): satırın sol kısmı 44 px hedef.
-        Expanded(
-          child: InkWell(
+    // Geçmiş düğmesi 30 px'ti (denetim #3): satırın sol kısmı 44 px hedef.
+    final bilgi = InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: o.saglikNotlari.isEmpty ? null : () => _saglikGecmisiDialog(o, iz, setDialogState),
             child: ConstrainedBox(
@@ -1252,8 +1297,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 ],
               ]),
             ),
-          ),
-        ),
+          );
+    final sayac = Row(mainAxisSize: MainAxisSize.min, children: [
         // Sayaç notlardan ayrı düşürülemez (denetim #5 2-O7): "−" geçmişi açar,
         // sayaç silinen notla birlikte iner. Not sayısından fazla kalmış
         // (eski hatadan) sayaç ise 0'a kadar doğrudan düşer.
@@ -1280,7 +1325,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           }
           _saglikNotuEkleDialog(o, setDialogState, iz);
         }, true),
-      ]),
+      ]);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: _darKart(context)
+          ? Column(crossAxisAlignment: CrossAxisAlignment.end, children: [bilgi, const SizedBox(height: 4), sayac])
+          : Row(children: [Expanded(child: bilgi), sayac]),
     );
   }
 
@@ -1619,6 +1669,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         o.isMale != ilkIsMale ||
         o.element != ilkElement ||
         saglikIzi.eklenen.isNotEmpty ||
+        o.saglikDurumu != saglikIzi.ilkSayac ||
         !mapEquals(o.kalemSayaclari, ilkSayaclar) ||
         kalemIzi.degisti ||
         !listEquals(o.eslesenIdler, ilkEsler);
@@ -1664,12 +1715,19 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         final fark = (o.kalemSayaclari[id] ?? 0) - (ilkSayaclar[id] ?? 0);
         if (fark != 0) farklar[id] = fark;
       }
+      final gunFarklari = gecmisFarklari(o, farklar, _bugunAnahtari(), oncekiSayaclar: ilkSayaclar);
       final yeniNotlar = List<Map<String, dynamic>>.from(saglikIzi.eklenen);
       final saglikFarki = o.saglikDurumu - saglikIzi.ilkSayac;
       final esEkle = o.eslesenIdler.where((e) => !ilkEsler.contains(e)).toList();
       final esKaldir = ilkEsler.where((e) => !o.eslesenIdler.contains(e)).toList();
       final ogrenciAyni = alanlar.isEmpty && farklar.isEmpty && saglikFarki == 0 &&
           yeniNotlar.isEmpty && esEkle.isEmpty && esKaldir.isEmpty;
+      // Kart, liste yenilenmeden tekrar açılırsa az önceki artış geri
+      // alınabilsin (denetim #8).
+      gunFarklari.forEach((gun, m) {
+        final g = o.kalemGecmisi[gun] = {...?o.kalemGecmisi[gun]};
+        m.forEach((id, d) => g[id] = (g[id] ?? 0) + d);
+      });
       // Kapanış animasyonu sırasında ikinci dokunuş alt çubuktaki "AI Takım
       // Kur"a düşüyordu (denetim #3 O7).
       _kartKapaniyor = true;
@@ -1694,7 +1752,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               widget.sinifId, o.id,
               alanlar: alanlar,
               kalemFarklari: farklar,
-              gecmisFarklari: gecmisFarklari(o, farklar, _bugunAnahtari()),
+              gecmisFarklari: gunFarklari,
               saglikFarki: saglikFarki,
               kalemHaritasi: !o.kalemHaritasiVar && farklar.isNotEmpty ? Map<String, int>.from(o.kalemSayaclari) : null,
               yeniSaglikNotlari: yeniNotlar,
@@ -1751,6 +1809,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           // temada 1,5:1'di (denetim #3).
         );
 
+    // İptal'e çift dokununca iki soru üst üste açılıyordu (denetim #8).
+    var cikisSoruluyor = false;
+
     showModalBottomSheet<String>(
       barrierLabel: cev('Kapat', 'Close'),
       context: context,
@@ -1769,11 +1830,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         builder: (sheetCtx, setSheetState) => PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) async {
-            if (didPop) return;
+            if (didPop || cikisSoruluyor) return;
             if (!kirli()) {
               Navigator.pop(sheetCtx);
               return;
             }
+            cikisSoruluyor = true;
             final at = await showDialog<bool>(
               context: sheetCtx,
               builder: (c) => AlertDialog(
@@ -1785,6 +1847,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 ],
               ),
             );
+            cikisSoruluyor = false;
             if (at == true && sheetCtx.mounted) Navigator.pop(sheetCtx);
           },
           child: Builder(builder: (sheetCtx) {
@@ -1834,8 +1897,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                         alignment: Alignment.center,
                         decoration: ShapeDecoration(
                           color: AppTema.ogrenciRengi(o.id, _renkler),
-                          shape: const CircleBorder(side: BorderSide(color: AppTema.ana, width: 2.5)),
-                          shadows: const [BoxShadow(color: AppTema.ana, offset: Offset(3, 3))],
+                          shape: CircleBorder(side: BorderSide(color: r.kenar, width: 2.5)),
+                          shadows: [BoxShadow(color: r.sertGolge, offset: const Offset(3, 3))],
                         ),
                         child: Text(basHarfler(o.gorunenAd),
                             textScaler: TextScaler.noScaling,
@@ -1851,8 +1914,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                             ),
                             const SizedBox(width: 4),
                             Flexible(
-                              child: Text(o.gorunenAd, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 24, fontWeight: FontWeight.w600, color: r.metin)),
+                              child: Text(o.gorunenAd, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 24, height: 1.15, fontWeight: FontWeight.w600, color: r.metin)),
                             ),
                           ]),
                           Text(ozet, maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -1910,11 +1973,10 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(
                             icon: const Icon(Icons.event_note_rounded, size: 20),
-                            label: Text(cev('Geçmiş: hangi günler?', 'History: which days?')),
-                            onPressed: () => Navigator.push(sheetCtx, MaterialPageRoute<void>(
-                              builder: (_) => GecmisEkrani(
-                                  sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: _kontrolKalemleri, ogrenciId: o.id),
-                            )),
+                            label: Text(cev('Geçmiş: hangi günler?', 'See dates')),
+                            // Bölüm başlıkları ve kartla aynı sol hiza.
+                            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10)),
+                            onPressed: () => _gecmisiAc(sheetCtx, ogrenciId: o.id),
                           ),
                         ),
 
@@ -2102,14 +2164,24 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                       border: Border(top: BorderSide(color: r.cizgi, width: 1.5)),
                     ),
                     child: Row(children: [
-                      TextButton.icon(
-                        onPressed: () => _ogrenciSilOnay(sheetCtx, o),
-                        icon: Icon(Icons.delete_rounded, color: r.tehlike),
-                        label: Text(cev("Sil", "Delete"), style: TextStyle(color: r.tehlike, fontWeight: FontWeight.w600)),
-                      ),
+                      // Dar ekran + büyük yazıda üç düğme sığmıyordu (denetim #8).
+                      if (_darKart(sheetCtx))
+                        IconButton(
+                          tooltip: cev("Sil", "Delete"),
+                          onPressed: () => _ogrenciSilOnay(sheetCtx, o),
+                          icon: Icon(Icons.delete_rounded, color: r.tehlike),
+                        )
+                      else
+                        TextButton.icon(
+                          onPressed: () => _ogrenciSilOnay(sheetCtx, o),
+                          icon: Icon(Icons.delete_rounded, color: r.tehlike),
+                          label: Text(cev("Sil", "Delete"), style: TextStyle(color: r.tehlike, fontWeight: FontWeight.w600)),
+                        ),
                       const Spacer(),
                       OutlinedButton(
-                        onPressed: () => Navigator.pop(sheetCtx),
+                        // maybePop: kaydedilmemiş değişiklik varsa sorar
+                        // (denetim #8; × ve aşağı çekme gibi).
+                        onPressed: () => Navigator.maybePop(sheetCtx),
                         child: Text(cev("İptal", "Cancel")),
                       ),
                       // 3,5 px'ti (denetim #3).
@@ -2118,7 +2190,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                         kayma: 3,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+                            padding: EdgeInsets.symmetric(horizontal: _darKart(sheetCtx) ? 16 : 26, vertical: 12),
                           ),
                           onPressed: () => kaydet(sheetCtx),
                           child: Text(cev("Kaydet", "Save")),
@@ -2234,7 +2306,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: ShapeDecoration(
           color: selected ? const Color(0xFFFFD84D) : context.renk.kart,
-          shape: StadiumBorder(side: BorderSide(color: selected ? AppTema.ana : context.renk.kenar, width: 2)),
+          shape: StadiumBorder(side: BorderSide(color: context.renk.kenar, width: 2)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           CinsiyetSimgesi(erkek, boyut: 18, renk: selected ? AppTema.ana : color),

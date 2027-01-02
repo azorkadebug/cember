@@ -128,7 +128,9 @@ class FirestoreService {
   }
 
   Future<Map<String, dynamic>?> sinifBilgisiGetir(String sinifId) async {
-    final doc = await _db.collection('siniflar').doc(sinifId).get();
+    final ref = _db.collection('siniflar').doc(sinifId);
+    final doc = await ref.get().timeout(const Duration(seconds: 8),
+        onTimeout: () => ref.get(const GetOptions(source: Source.cache)));
     return doc.data();
   }
 
@@ -300,15 +302,22 @@ class FirestoreService {
 
   /// Sınıfın geçmiş yoklamaları, en yeni önce. Sınıf bir eğitim yılına ait;
   /// 250 gün bütün yılı kapsar.
-  Future<List<Map<String, dynamic>>> yoklamaGecmisi(String sinifId) async {
-    final snap = await _db
+  ///
+  /// `onbellekten`: sunucuya ulaşılamadı, cihazdaki kayıtlar eksik olabilir
+  /// (çoğu zaman yalnız son gün); ekran bunu söyler (denetim #8).
+  Future<({List<Map<String, dynamic>> gunler, bool onbellekten})> yoklamaGecmisi(String sinifId) async {
+    final sorgu = _db
         .collection('siniflar')
         .doc(sinifId)
         .collection('yoklamalar')
         .orderBy('tarih', descending: true)
-        .limit(250)
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'tarih': d.id}).toList();
+        .limit(250);
+    final snap = await sorgu.get().timeout(const Duration(seconds: 8),
+        onTimeout: () => sorgu.get(const GetOptions(source: Source.cache)));
+    return (
+      gunler: snap.docs.map((d) => {...d.data(), 'tarih': d.id}).toList(),
+      onbellekten: snap.metadata.isFromCache,
+    );
   }
 
   // --- Profil ---
@@ -588,7 +597,9 @@ class FirestoreService {
     final siniflar = await _db
         .collection('siniflar')
         .where('ownerId', isEqualTo: uid)
-        .get();
+        // Sunucudan: bağlantı koparsa önbellekteki eksik listeyle silinip
+        // hesap kapanıyor, kalan sınıflar yetim kalıyordu (denetim #8).
+        .get(const GetOptions(source: Source.server));
 
     for (final sinif in siniflar.docs) {
       await _altKoleksiyonuSil(sinif.reference.collection('ogrenciler'));

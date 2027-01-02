@@ -69,8 +69,8 @@ void main() {
       expect(yoklamaGunEtiketi(DateTime(2026, 10, 1), simdi), 'dün');
     });
     test('daha eski: tarih yazıyla', () {
-      expect(yoklamaGunEtiketi(DateTime(2026, 9, 28), simdi), '28 Eylül');
-      expect(yoklamaGunEtiketi(DateTime(2025, 12, 5), simdi), '5 Aralık 2025');
+      expect(yoklamaGunEtiketi(DateTime(2026, 9, 28), simdi), '28 Eyl');
+      expect(yoklamaGunEtiketi(DateTime(2025, 12, 5), simdi), '5 Ara 2025');
     });
   });
 }

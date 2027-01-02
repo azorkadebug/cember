@@ -73,7 +73,7 @@ void main() {
   });
 
   test('tarih, sonuç, kalem ve element İngilizce', () {
-    expect(yoklamaGunEtiketi(DateTime(2026, 9, 28), DateTime(2026, 12, 21)), 'September 28');
+    expect(yoklamaGunEtiketi(DateTime(2026, 9, 28), DateTime(2026, 12, 21)), 'Sep 28');
     TakimBilgi t(String renk, int skor, [String isim = '']) =>
         TakimBilgi(isim: isim, renkAdi: renk, renk: Colors.red, oyuncular: [], skor: skor);
     expect(MacDurumu.sonucMetni([t('Kırmızı', 2), t('Mavi', 4)]), 'Blue won! Red 2 – Blue 4');

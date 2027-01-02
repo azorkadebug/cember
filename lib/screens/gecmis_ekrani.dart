@@ -36,19 +36,42 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
   late final FirestoreService _db = widget.db ?? FirestoreService(uid: AuthService().uid);
   late Future<(List<Ogrenci>, Map<String, Map>)> _veri = _getir();
 
+  /// Sunucuya ulaşılamadı; cihazdaki kayıtlar gösteriliyor.
+  bool _cevrimdisi = false;
+  bool _yenileniyor = false;
+
+  /// Başarısız yenileme ekrandaki kayıtları silmez.
+  Future<void> _yenile() async {
+    setState(() => _yenileniyor = true);
+    try {
+      final yeni = await _getir();
+      if (mounted) setState(() => _veri = Future.value(yeni));
+    } catch (_) {
+      // Şerit yerinde kalır, tekrar denenebilir.
+    } finally {
+      if (mounted) setState(() => _yenileniyor = false);
+    }
+  }
+
   /// Seçili kalem; null: "Gelmedi".
   late KontrolKalemi? _secili = widget.kalemler.firstOrNull;
 
   Future<(List<Ogrenci>, Map<String, Map>)> _getir() async {
+    var ogrencilerOnbellekten = false;
     final (ogrenciler, yoklamalar) = await (
-      _db.ogrencileriGetir(widget.sinifId),
+      _db.ogrencileriGetir(widget.sinifId).timeout(const Duration(seconds: 8),
+          onTimeout: () {
+            ogrencilerOnbellekten = true;
+            return _db.ogrencileriGetir(widget.sinifId, sadeceOnbellek: true);
+          }),
       _db.yoklamaGecmisi(widget.sinifId),
     ).wait;
+    _cevrimdisi = yoklamalar.onbellekten || ogrencilerOnbellekten;
     ogrenciler.sort((a, b) => trKarsilastir(a.gorunenAd, b.gorunenAd));
     return (
       ogrenciler,
       {
-        for (final y in yoklamalar)
+        for (final y in yoklamalar.gunler)
           if (y['kayitlar'] case final Map k) y['tarih'] as String: k,
       },
     );
@@ -68,8 +91,12 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
         scrolledUnderElevation: 0,
         foregroundColor: r.metin,
         elevation: 0,
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(cev('Öğrenci Geçmişi', 'Student History'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        centerTitle: true,
+        // İki satırlı başlık büyük yazıda üst kenara yapışıyordu (denetim #8).
+        toolbarHeight: 60 + (MediaQuery.textScalerOf(context).scale(10) / 10 - 1).clamp(0.0, 1.0) * 48,
+        title: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(cev('Öğrenci Geçmişi', 'Student History'),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
           if (widget.sinifAd != null)
             Text(widget.sinifAd!,
                 style: const TextStyle(fontFamily: AppTema.govdeFontu, fontSize: 13, fontWeight: FontWeight.w600)),
@@ -85,9 +112,12 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
                 if (s.connectionState == ConnectionState.done && s.hasError) return _hata();
                 if (!s.hasData) return const Center(child: CircularProgressIndicator());
                 final (ogrenciler, yoklamalar) = s.data!;
-                if (widget.ogrenciId == null) return _sinif(ogrenciler, yoklamalar);
                 final o = ogrenciler.where((o) => o.id == widget.ogrenciId).firstOrNull;
-                return o == null ? _bos(cev('Öğrenci bulunamadı.', 'Student not found.')) : _ogrenci(o, yoklamalar);
+                final govde = widget.ogrenciId == null
+                    ? _sinif(ogrenciler, yoklamalar)
+                    : o == null ? _bos(cev('Öğrenci bulunamadı.', 'Student not found.')) : _ogrenci(o, yoklamalar);
+                if (!_cevrimdisi) return govde;
+                return Column(children: [_cevrimdisiSeridi(), Expanded(child: govde)]);
               },
             ),
           ),
@@ -102,6 +132,33 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.w700, color: context.renk.metinIkincil)),
       );
+
+  /// Eksik geçmiş, tam geçmiş sanılmasın (denetim #8).
+  Widget _cevrimdisiSeridi() {
+    final r = context.renk;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 20, 4),
+      child: Cikartma(
+        renk: r.uyariZemin,
+        kayma: 3,
+        yaricap: 18,
+        dolgu: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        child: Row(children: [
+          Expanded(
+            child: Text(cev('İnternet yok: geçmiş eksik olabilir.', 'No internet: some days may be missing.'),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: r.metin)),
+          ),
+          IconButton(
+            tooltip: cev('Tekrar dene', 'Try again'),
+            icon: _yenileniyor
+                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: r.metin))
+                : Icon(Icons.refresh_rounded, color: r.metin),
+            onPressed: _yenileniyor ? null : _yenile,
+          ),
+        ]),
+      ),
+    );
+  }
 
   Widget _hata() => Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         _bos(cev('Geçmiş yüklenemedi. İnternetini kontrol et.', "Couldn't load the history. Check your internet.")),
@@ -136,7 +193,7 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
             selectedColor: const Color(0xFFFFD84D),
             avatar: k == null
                 ? Icon(Icons.event_busy_rounded, size: 18, color: k?.id == _secili?.id ? AppTema.ana : context.renk.metin)
-                : null,
+                : KalemCikartmasi(k.ikon, boyut: 20),
             label: Text(k?.ad ?? cev('Gelmedi', 'Absent'),
                 style: TextStyle(
                     fontSize: 15,
@@ -158,7 +215,7 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
               alignment: Alignment.center,
               decoration: ShapeDecoration(
                 color: AppTema.ogrenciRengi(o.id, renkler),
-                shape: const CircleBorder(side: BorderSide(color: AppTema.ana, width: 2)),
+                shape: CircleBorder(side: BorderSide(color: context.renk.kenar, width: 2)),
               ),
               child: Text(basHarfler(o.gorunenAd),
                   textScaler: TextScaler.noScaling,
@@ -238,7 +295,7 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: ShapeDecoration(
         color: soluk ? null : r.sayfa,
-        shape: StadiumBorder(side: BorderSide(color: soluk ? r.cizgi : r.kenar, width: 1.5)),
+        shape: StadiumBorder(side: BorderSide(color: soluk ? r.ikonPasif : r.kenar, width: 1.5)),
       ),
       child: Text(metin,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: soluk ? r.metinIkincil : r.metin)),

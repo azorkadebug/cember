@@ -140,8 +140,8 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
                                   padding: EdgeInsets.all(kisa ? 18 : 30),
                                   decoration: ShapeDecoration(
                                     color: s.renk,
-                                    shape: const CircleBorder(side: BorderSide(color: AppTema.ana, width: 3)),
-                                    shadows: const [BoxShadow(color: AppTema.ana, offset: Offset(6, 6))],
+                                    shape: CircleBorder(side: BorderSide(color: r.kenar, width: 3)),
+                                    shadows: [BoxShadow(color: r.sertGolge, offset: const Offset(6, 6))],
                                   ),
                                   child: Icon(s.ikon, size: kisa ? 44 : 76, color: AppTema.ana),
                                 ),
@@ -179,7 +179,7 @@ class _TanitimEkraniState extends State<TanitimEkrani> {
                   width: aktif ? 24 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: aktif ? r.metin : r.cizgi,
+                    color: aktif ? r.metin : r.ikonPasif,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 );
