@@ -1,6 +1,7 @@
 // OYUN KATALOĞU — yeni oyun eklemek için:
 // 1) web/oyunlar/<yol>/ klasörünü oluştur (tic-tac-ball/ klasörünü kopyalayıp başlangıç al)
 // 2) Aşağıdaki listeye bir kayıt ekle. Kapak: 320×180 viewBox'lı SVG içeriği (isteğe bağlı). resim: true ise /oyunlar/kapak/<yol>.webp (960×540) gösterilir, SVG yedek kalır.
+// 3) python3 scripts/paylasim-karti.py <yol>: WhatsApp önizleme kartını (/oyunlar/paylasim/<yol>.jpg) ve og etiketlerini üretir.
 window.OYUNLAR = [
   {
     yol: 'tic-tac-ball',
@@ -261,5 +262,46 @@ window.OYUNLAR = [
       + [[52,46,'var(--tq)'],[268,46,'var(--bd)'],[52,134,'var(--or)'],[268,134,'#5B4BB0']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="22" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="5"/>`).join('')
       + '<circle cx="160" cy="90" r="28" fill="none" stroke="var(--ball)" stroke-width="5"/>'
       + [[150,82],[168,80],[160,98],[46,42],[60,52],[268,46],[50,136],[262,130],[276,140]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="var(--ball)" stroke="#24222a" stroke-width="2"/>`).join('')
+  },
+  {
+    yol: 'tavuk-tilki-engerek',
+    kat: ['takim','topsuz'],
+    ara: 'tavuk tilki engerek yılan fransa france kovalamaca ebe kuyruk bez fular esir kamp zincir kurtarma tag chase tail prisoner camp poule renard vipère queue foulard prisonnier fox hen viper snake', // arama anahtar kelimeleri (kurallar, malzeme)
+    resim: true,
+    ad: { tr: 'Tavuk, Tilki, Engerek', en: 'Hens, Foxes, Vipers', fr: 'Poules, renards, vipères' },
+    ozet: {
+      tr: 'Tilki tavuğu, tavuk engereği, engerek tilkiyi yakalar: herkes aynı anda hem avcı hem av. Kuyruğu çek, esir al; zincirin ucuna dokunup arkadaşlarını kurtar. En çok esiri olan kazanır.',
+      en: 'Foxes catch hens, hens catch vipers, vipers catch foxes: everyone is hunter and prey at once. Pull the tail, take prisoners, touch the end of the chain to free your friends. Most prisoners wins.',
+      fr: "Le renard attrape la poule, la poule la vipère, la vipère le renard : chacun est chasseur et proie. On prend la queue, on fait des prisonniers, on touche le bout de la chaîne pour délivrer. L'équipe qui a le plus de prisonniers gagne."
+    },
+    cipler: {
+      tr: ['3 takım (5–8 kişi)', 'Kişi başı 1 bez kuyruk', 'Tüm salon', '5–6. sınıf'],
+      en: ['3 teams (5–8 each)', '1 cloth tail per player', 'Whole gym', 'Ages 10–12'],
+      fr: ['3 équipes de 5 à 8', '1 foulard par joueur', 'Tout le gymnase', '10–12 ans']
+    },
+    kapak: '<rect x="14" y="14" width="292" height="152" rx="2" fill="none" stroke="var(--line)" stroke-width="4"/>'
+      + [[58,52,'var(--or)'],[262,52,'var(--bd)'],[160,134,'var(--tq)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="24" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="5"/><circle cx="${x}" cy="${y}" r="10" fill="${c}" stroke="#fff" stroke-width="3"/>`).join('')
+      + '<g fill="none" stroke-width="6" stroke-linecap="round"><path d="M94 46h124" stroke="var(--or)"/><path d="M244 84l-48 34" stroke="var(--bd)"/><path d="M124 118l-46 -34" stroke="var(--tq)"/></g>'
+      + '<path d="M230 46l-16 -9v18z" fill="var(--or)"/><path d="M186 125l19 -2l-10 -15z" fill="var(--bd)"/><path d="M68 77l9 17l11 -15z" fill="var(--tq)"/>'
+  },
+  {
+    yol: 'patintero',
+    kat: ['takim','topsuz'],
+    ara: 'patintero filipinler philippines tebeşir çizgi saha okul bahçesi kovalamaca ebe patotot tubig harangang taga tubigan chalk line tag grid schoolyard craie ligne cour philippin', // arama anahtar kelimeleri (kurallar, malzeme)
+    resim: true,
+    ad: { tr: 'Patintero', en: 'Patintero', fr: 'Patintero' },
+    ozet: {
+      tr: 'Filipinler’den çizgi oyunu. Sahayı tebeşirle çizin; savunmacılar yalnız çizgide kayar, koşucular ebelenmeden karşıya geçip geri döner. Bir ebelemede roller değişir, kimse elenmez.',
+      en: 'A line game from the Philippines. Chalk the court; taggers slide along their lines while runners cross and come back untagged. One tag swaps the teams, so nobody is out.',
+      fr: "Un jeu de lignes des Philippines. On trace le terrain à la craie ; les défenseurs glissent sur leurs lignes, les coureurs traversent et reviennent sans être touchés. Une touche et on change de rôle : personne n'est éliminé."
+    },
+    cipler: {
+      tr: ['4’e 4, yan yana 2–3 saha', 'Tebeşir ya da yer bandı', 'Bahçe veya salon', '5–6. sınıf'],
+      en: ['4 v 4, 2–3 courts', 'Chalk or floor tape', 'Yard or gym', 'Ages 10–12'],
+      fr: ['4 contre 4, 2–3 terrains', 'Craie ou ruban adhésif', 'Cour ou gymnase', '10–12 ans']
+    },
+    kapak: '<g fill="none" stroke="var(--line)" stroke-width="5" stroke-linecap="round"><rect x="40" y="34" width="240" height="112"/><path d="M40 90h240M120 34v112M200 34v112"/></g>'
+      + [[40,70],[120,112],[200,64],[280,104]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12" fill="var(--bd)" stroke="#fff" stroke-width="3"/>`).join('')
+      + [[82,60],[160,64],[240,122]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12" fill="var(--tq)" stroke="#fff" stroke-width="3"/>`).join('')
   }
 ];
