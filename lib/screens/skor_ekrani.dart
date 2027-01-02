@@ -614,7 +614,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
       if (n <= 2) {
         // Yatay telefonda ikinci takım ve süre ekran dışında kalıyordu
         // (denetim #8): yer varsa iki kart yan yana.
-        if (n == 2 && c.maxWidth >= 560) {
+        if (n == 2 && c.maxWidth >= 640) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [

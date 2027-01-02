@@ -292,15 +292,47 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
   /// Yeni öğretmene kurulan Deneme Sınıfı mı (açıklama şeridi).
   bool _deneme = false;
 
-  /// Kalemler okunamadıysa branşın varsayılanları (Yoklama düğmesi gibi);
-  /// boş listeyle yalnız "Gelmedi" görünüyordu (denetim #8).
-  void _gecmisiAc(BuildContext context, {String? ogrenciId}) => unawaited(Navigator.push(context, MaterialPageRoute<void>(
-        builder: (_) => GecmisEkrani(
-            sinifId: widget.sinifId,
-            sinifAd: _sinifAd,
-            kalemler: _kalemlerOkundu ? _kontrolKalemleri : kontrolKalemleriCoz(null, null),
-            ogrenciId: ogrenciId),
-      )));
+  /// Sınıf bilgisi beklenirken ikinci dokunuş aynı ekranı iki kez açmasın.
+  bool _ekranAciliyor = false;
+
+  /// Sınıf bilgisini bekler, okunamadıysa bir kez daha dener.
+  Future<void> _sinifBilgisiyle(BuildContext context, void Function() ac) async {
+    if (_ekranAciliyor) return;
+    _ekranAciliyor = true;
+    try {
+      await _sinifBilgisiHazir;
+      if (!_kalemlerOkundu && mounted) await _formaRenkleriniYukle();
+    } finally {
+      _ekranAciliyor = false;
+    }
+    if (context.mounted) ac();
+  }
+
+  /// Okunamadıysa varsayılanla açılınca Kaydet sınıfın kalemlerini/renklerini
+  /// siliyordu (denetim #8).
+  Future<void> _sinifAyariyla(BuildContext context, void Function() ac) => _sinifBilgisiyle(context, () {
+        if (_kalemlerOkundu) return ac();
+        _hataGoster(cev('Sınıf ayarları yüklenemedi. İnternetini kontrol edip tekrar dene.', "Couldn't load the class settings. Check your internet and try again."));
+      });
+
+  /// Kalemler okunamadıysa varsayılanlar (Yoklama düğmesi gibi); boş listeyle
+  /// yalnız "Gelmedi" görünüyordu (denetim #8).
+  Future<void> _gecmisiAc(BuildContext context, {String? ogrenciId}) => _sinifBilgisiyle(
+      context,
+      () => unawaited(Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => GecmisEkrani(
+                sinifId: widget.sinifId,
+                sinifAd: _sinifAd,
+                kalemler: _kalemlerOkundu ? _kontrolKalemleri : kontrolKalemleriCoz(null, null),
+                ogrenciId: ogrenciId),
+          ))));
+
+  Future<void> _kalemleriAc(BuildContext context) async {
+    final yeni = await Navigator.push<List<KontrolKalemi>>(context, MaterialPageRoute(
+      builder: (_) => KontrolKalemleriEkrani(sinifId: widget.sinifId, kalemler: _kontrolKalemleri),
+    ));
+    if (yeni != null && mounted) setState(() => _kontrolKalemleri = yeni);
+  }
 
   Color get _sinifRengi => widget.renk ?? AppTema.sinifRengiKimlikten(widget.sinifId);
 
@@ -467,29 +499,15 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 onSelected: (secim) async {
                   switch (secim) {
                     case 'gecmis':
-                      await _sinifBilgisiHazir;
-                      if (!context.mounted) return;
-                      _gecmisiAc(context);
+                      unawaited(_gecmisiAc(context));
                     case 'kalemler':
-                      // Okunmadan açılınca liste boş geliyor, Kaydet sınıfın
-                      // bütün kalemlerini siliyordu (denetim #8).
-                      await _sinifBilgisiHazir;
-                      if (!_kalemlerOkundu) await _formaRenkleriniYukle();
-                      if (!context.mounted) return;
-                      if (!_kalemlerOkundu) {
-                        _hataGoster(cev('Kontrol kalemleri yüklenemedi. İnternetini kontrol edip tekrar dene.', "Couldn't load the checklist items. Check your internet and try again."));
-                        return;
-                      }
-                      final yeni = await Navigator.push<List<KontrolKalemi>>(context, MaterialPageRoute(
-                        builder: (_) => KontrolKalemleriEkrani(sinifId: widget.sinifId, kalemler: _kontrolKalemleri),
-                      ));
-                      if (yeni != null && mounted) setState(() => _kontrolKalemleri = yeni);
+                      unawaited(_sinifAyariyla(context, () => unawaited(_kalemleriAc(context))));
                     case 'hizliEkle':
                       _hizliSinifEkleDialog();
                     case 'gecenYil':
                       unawaited(_gecenYildanEkle());
                     case 'renkler':
-                      _renkYonetimi();
+                      unawaited(_sinifAyariyla(context, _renkYonetimi));
                     case 'kaptanSifirla':
                       unawaited(_kaptanSirasiniSifirla());
                   }
@@ -569,7 +587,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Büyük yazıda "ZZ4 DEN…" oluyordu: sığmazsa küçülür.
-                      FittedBox(
+                      // Yatayda düğmelerle aynı satırda: altlarına girmesin.
+                      Padding(padding: EdgeInsets.only(right: alcak ? 204 : 0), child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
@@ -581,7 +600,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                             fontSize: 44,
                             fontWeight: FontWeight.w700,
                             height: 1.05),
-                      )),
+                      ))),
                       const SizedBox(height: 10),
                       // İstatistikler çıkartma çipler.
                       StreamBuilder<QuerySnapshot>(
@@ -1262,12 +1281,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
 
   Widget _saglikSatiri(Ogrenci o, StateSetter setDialogState, KartSaglikIzi iz) {
     final r = context.renk;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(children: [
-        // Geçmiş düğmesi 30 px'ti (denetim #3): satırın sol kısmı 44 px hedef.
-        Expanded(
-          child: InkWell(
+    // Geçmiş düğmesi 30 px'ti (denetim #3): satırın sol kısmı 44 px hedef.
+    final bilgi = InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: o.saglikNotlari.isEmpty ? null : () => _saglikGecmisiDialog(o, iz, setDialogState),
             child: ConstrainedBox(
@@ -1282,8 +1297,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 ],
               ]),
             ),
-          ),
-        ),
+          );
+    final sayac = Row(mainAxisSize: MainAxisSize.min, children: [
         // Sayaç notlardan ayrı düşürülemez (denetim #5 2-O7): "−" geçmişi açar,
         // sayaç silinen notla birlikte iner. Not sayısından fazla kalmış
         // (eski hatadan) sayaç ise 0'a kadar doğrudan düşer.
@@ -1310,7 +1325,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           }
           _saglikNotuEkleDialog(o, setDialogState, iz);
         }, true),
-      ]),
+      ]);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: _darKart(context)
+          ? Column(crossAxisAlignment: CrossAxisAlignment.end, children: [bilgi, const SizedBox(height: 4), sayac])
+          : Row(children: [Expanded(child: bilgi), sayac]),
     );
   }
 
@@ -1649,6 +1669,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         o.isMale != ilkIsMale ||
         o.element != ilkElement ||
         saglikIzi.eklenen.isNotEmpty ||
+        o.saglikDurumu != saglikIzi.ilkSayac ||
         !mapEquals(o.kalemSayaclari, ilkSayaclar) ||
         kalemIzi.degisti ||
         !listEquals(o.eslesenIdler, ilkEsler);
@@ -1788,6 +1809,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
           // temada 1,5:1'di (denetim #3).
         );
 
+    // İptal'e çift dokununca iki soru üst üste açılıyordu (denetim #8).
+    var cikisSoruluyor = false;
+
     showModalBottomSheet<String>(
       barrierLabel: cev('Kapat', 'Close'),
       context: context,
@@ -1806,11 +1830,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         builder: (sheetCtx, setSheetState) => PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) async {
-            if (didPop) return;
+            if (didPop || cikisSoruluyor) return;
             if (!kirli()) {
               Navigator.pop(sheetCtx);
               return;
             }
+            cikisSoruluyor = true;
             final at = await showDialog<bool>(
               context: sheetCtx,
               builder: (c) => AlertDialog(
@@ -1822,6 +1847,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 ],
               ),
             );
+            cikisSoruluyor = false;
             if (at == true && sheetCtx.mounted) Navigator.pop(sheetCtx);
           },
           child: Builder(builder: (sheetCtx) {

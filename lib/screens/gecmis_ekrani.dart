@@ -38,17 +38,35 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
 
   /// Sunucuya ulaşılamadı; cihazdaki kayıtlar gösteriliyor.
   bool _cevrimdisi = false;
+  bool _yenileniyor = false;
+
+  /// Başarısız yenileme ekrandaki kayıtları silmez.
+  Future<void> _yenile() async {
+    setState(() => _yenileniyor = true);
+    try {
+      final yeni = await _getir();
+      if (mounted) setState(() => _veri = Future.value(yeni));
+    } catch (_) {
+      // Şerit yerinde kalır, tekrar denenebilir.
+    } finally {
+      if (mounted) setState(() => _yenileniyor = false);
+    }
+  }
 
   /// Seçili kalem; null: "Gelmedi".
   late KontrolKalemi? _secili = widget.kalemler.firstOrNull;
 
   Future<(List<Ogrenci>, Map<String, Map>)> _getir() async {
+    var ogrencilerOnbellekten = false;
     final (ogrenciler, yoklamalar) = await (
       _db.ogrencileriGetir(widget.sinifId).timeout(const Duration(seconds: 8),
-          onTimeout: () => _db.ogrencileriGetir(widget.sinifId, sadeceOnbellek: true)),
+          onTimeout: () {
+            ogrencilerOnbellekten = true;
+            return _db.ogrencileriGetir(widget.sinifId, sadeceOnbellek: true);
+          }),
       _db.yoklamaGecmisi(widget.sinifId),
     ).wait;
-    _cevrimdisi = yoklamalar.onbellekten;
+    _cevrimdisi = yoklamalar.onbellekten || ogrencilerOnbellekten;
     ogrenciler.sort((a, b) => trKarsilastir(a.gorunenAd, b.gorunenAd));
     return (
       ogrenciler,
@@ -132,10 +150,10 @@ class _GecmisEkraniState extends State<GecmisEkrani> {
           ),
           IconButton(
             tooltip: cev('Tekrar dene', 'Try again'),
-            icon: Icon(Icons.refresh_rounded, color: r.metin),
-            onPressed: () => setState(() {
-              _veri = _getir();
-            }),
+            icon: _yenileniyor
+                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: r.metin))
+                : Icon(Icons.refresh_rounded, color: r.metin),
+            onPressed: _yenileniyor ? null : _yenile,
           ),
         ]),
       ),

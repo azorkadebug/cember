@@ -80,7 +80,7 @@ void main() {
     expect(gecmisFarklari(o, {'sari_kart': 1}, '2027-01-04', oncekiSayaclar: {'sari_kart': 1}),
         {'2027-01-04': {'sari_kart': 1}, '2026-11-02': {'sari_kart': -1}});
     expect(gecmisFarklari(o, {'sari_kart': 1}, '2026-11-02', oncekiSayaclar: {}),
-        {'2026-11-02': {'sari_kart': 0}, '2026-10-12': {'sari_kart': -1}});
+        {'2026-10-12': {'sari_kart': -1}});
     expect(gecmisFarklari(o, {'sari_kart': -1}, '2027-01-04', oncekiSayaclar: {'sari_kart': 2}),
         {'2026-11-02': {'sari_kart': -1}});
   });

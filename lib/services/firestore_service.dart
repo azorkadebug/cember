@@ -128,7 +128,9 @@ class FirestoreService {
   }
 
   Future<Map<String, dynamic>?> sinifBilgisiGetir(String sinifId) async {
-    final doc = await _db.collection('siniflar').doc(sinifId).get();
+    final ref = _db.collection('siniflar').doc(sinifId);
+    final doc = await ref.get().timeout(const Duration(seconds: 8),
+        onTimeout: () => ref.get(const GetOptions(source: Source.cache)));
     return doc.data();
   }
 

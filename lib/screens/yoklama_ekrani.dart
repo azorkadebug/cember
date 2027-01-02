@@ -334,7 +334,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
           ],
         ),
       );
-      if (onay != true) return;
+      if (onay != true || !mounted) return;
     }
     setState(() {
       for (final o in _ogrenciler) {
@@ -345,7 +345,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
       }
       _hepsiGeldiBekliyor = !_kayitVar;
     });
-    if (!_hepsiGeldiBekliyor || !mounted) return;
+    if (!_hepsiGeldiBekliyor) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(cev('Herkes "Geldi". Yoklamayı almak için Kaydet\'e bas.', 'Everyone is marked "Present". Tap Save to record attendance.'))));
@@ -386,12 +386,14 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
         ),
       );
 
-  bool get _kirli => _hepsiGeldiBekliyor || _ogrenciler.any((o) {
+  /// Yeni gün yüklenirken ya da yüklenemediyse bellekteki işaretler ÖNCEKİ
+  /// günündür: sorulup kaydedilirse yanlış güne yazılırdı (denetim #8).
+  bool get _kirli => !_yukleniyor && !_hata && (_hepsiGeldiBekliyor || _ogrenciler.any((o) {
         final s = _kayitlar[o.id], i = _ilkKayitlar[o.id];
         if (s == null || i == null) return false;
         if (s.geldi != i.geldi) return true;
         return s.kalemler.entries.any((e) => i.kalemler[e.key] != e.value);
-      });
+      }));
 
   @override
   Widget build(BuildContext context) {

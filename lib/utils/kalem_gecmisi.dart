@@ -85,8 +85,10 @@ Map<String, Map<String, int>> gecmisFarklari(Ogrenci o, Map<String, int> farklar
       final d = n < kalan ? n : kalan;
       final m = sonuc[gun] ??= {};
       m[id] = (m[id] ?? 0) - d;
+      if (m[id] == 0) m.remove(id);
       if ((kalan -= d) == 0) break;
     }
   });
+  sonuc.removeWhere((_, m) => m.isEmpty);
   return sonuc;
 }

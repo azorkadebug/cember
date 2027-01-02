@@ -16,10 +16,11 @@ class _SahteDb implements FirestoreService {
   final yazilan = <(String, Map<String, dynamic>)>[];
   final okunan = <String>[];
   Completer<void>? bekleyen;
+  bool okumaHatasi = false;
 
   @override
   Future<List<Ogrenci>> ogrencileriGetir(String sinifId, {bool sadeceOnbellek = false}) async =>
-      [Ogrenci(id: 'ali', ad: 'Ali'), Ogrenci(id: 'ece', ad: 'Ece')];
+      okumaHatasi ? throw Exception('ağ') : [Ogrenci(id: 'ali', ad: 'Ali'), Ogrenci(id: 'ece', ad: 'Ece')];
 
   @override
   Future<Map<String, dynamic>?> yoklamaGetir(String sinifId, String tarihKey) async {
@@ -129,6 +130,27 @@ void main() {
     await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Kaydet')));
     await t.pumpAndSettle();
     expect(db.yazilan, hasLength(1));
+    await kapat(t);
+  });
+
+  // Önceki günün işaretleri, yüklenemeyen güne kaydedilebiliyordu.
+  testWidgets('gün değişip yüklenemezse çıkarken sorulmaz, hiçbir şey yazılmaz', (t) async {
+    await ac(t);
+    await t.tap(find.text('Hepsi Geldi'));
+    await t.pump();
+    db.okumaHatasi = true;
+    await t.tap(find.byIcon(Icons.calendar_today_rounded));
+    await t.pumpAndSettle();
+    await t.tap(find.text('18'));
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kaydetmeden çık'));
+    await t.pumpAndSettle();
+    expect(find.text('Yoklama yüklenemedi'), findsOneWidget);
+    unawaited(t.state<NavigatorState>(find.byType(Navigator).first).maybePop());
+    await t.pumpAndSettle();
+    expect(find.text('Kaydedilmemiş değişiklikler'), findsNothing);
+    expect(db.yazilan, isEmpty);
     await kapat(t);
   });
 }
