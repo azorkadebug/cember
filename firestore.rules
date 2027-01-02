@@ -120,6 +120,8 @@ service cloud.firestore {
                   && request.resource.data.puan >= 0
                   && request.resource.data.puan <= 9999))
           && haritaSiniri(request.resource.data, 'kalemSayaclari', 30)
+          // Gün → kalem → sayı; bir eğitim yılı ~180 ders günü.
+          && haritaSiniri(request.resource.data, 'kalemGecmisi', 400)
           && haritaSiniri(request.resource.data, 'oncekiKayit', 4)
           && listeSiniri(request.resource.data, 'saglikNotlari', 50)
           && listeSiniri(request.resource.data, 'rozetler', 50);

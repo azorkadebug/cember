@@ -263,6 +263,15 @@ describe('Veri doğrulama', () => {
     );
   });
 
+  it('kalemGecmisi: harita olmalı, 400 günü aşamaz', async () => {
+    const gunler = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`g${i}`, { sari_kart: 1 }]));
+    const yaz = (v) => setDoc(doc(ayse, 'siniflar/sinif_ayse/ogrenciler/o7'), { ad: 'Test', kalemGecmisi: v });
+    await assertSucceeds(yaz({}));
+    await assertSucceeds(yaz(gunler(400)));
+    await assertFails(yaz(gunler(401)));
+    await assertFails(yaz('x'));
+  });
+
   it('şifreli eski biçimdeki uzun ad hâlâ kabul edilir', async () => {
     // Geriye dönük uyumluluk: base64 ciphertext düz metinden uzundur.
     await assertSucceeds(
