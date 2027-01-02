@@ -5,6 +5,7 @@ import '../utils/metin.dart';
 import '../utils/sinif_ozeti.dart';
 import '../utils/toplu_ekleme.dart';
 import '../utils/bugun_burada.dart';
+import '../utils/kart_kalem.dart';
 import '../utils/kart_saglik.dart';
 import '../utils/kayit_onayi.dart';
 import 'dart:math';
@@ -155,6 +156,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
   static String _bugunAnahtari() => Bugun().value;
 
   bool _burada(Ogrenci o) => !_bugunGelmeyenler.contains(o.id);
+
+  /// Bugünkü yoklamada eksik kalemleri; gelmeyende eksik sayılmaz.
+  Set<String> _bugunEksik(Ogrenci o) => _burada(o) ? _bugunEksikler[o.id] ?? const {} : const {};
 
   /// Son yoklama belgesinden bugünün eksik kalemlerini ve gelmeyenleri
   /// çıkarır. Gün değişince (gece yarısı, uygulama öne gelince) yeniden
@@ -1103,13 +1107,10 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   style: const TextStyle(fontFamily: AppTema.baslikFontu, fontSize: 15, fontWeight: FontWeight.w700, color: AppTema.ana)),
             ),
           )
-        else if (o.kalemDeger(k.id) > 0)
+        else if (kalemToplami(o, k, _bugunEksik(o)) > 0)
           // Kıyafet/ayakkabı eksik ve diğer sayaçlar: çerçevesiz renkli
-          // çıkartma, 2+ ise köşede sayı.
-          KalemCikartmasi(k.ikon, sayi: o.kalemDeger(k.id))
-        else if (_burada(o) && (_bugunEksikler[o.id]?.contains(k.id) ?? false))
-          // Bugünkü yoklamada eksik işaretlenen günlük kalem.
-          KalemCikartmasi(k.ikon),
+          // çıkartma, 2+ ise köşede sayı. Bugünkü yoklamadaki eksik dahil.
+          KalemCikartmasi(k.ikon, sayi: kalemToplami(o, k, _bugunEksik(o))),
       if (o.saglikDurumu != 0) const KalemCikartmasi('saglik'),
       if (o.not.isNotEmpty) const NotCikartmasi(),
       if (o.rozetler.isNotEmpty)
@@ -1130,10 +1131,8 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     final etiket = [
       if (!_burada(o)) cev('yok', 'absent'),
       for (final k in _kontrolKalemleri)
-        if (o.kalemDeger(k.id) > 0)
-          '${k.ad} ${o.kalemDeger(k.id)}'
-        else if (_burada(o) && (_bugunEksikler[o.id]?.contains(k.id) ?? false))
-          cev('${k.ad} bugün eksik', '${k.ad} missing today'),
+        if (kalemToplami(o, k, _bugunEksik(o)) > 0)
+          '${k.ad} ${kalemToplami(o, k, _bugunEksik(o))}',
       if (o.saglikDurumu != 0) cev('sağlık notu', 'health note'),
       if (o.not.isNotEmpty) cev('not var', 'has a note'),
       if (o.rozetler.isNotEmpty) cev('${o.rozetler.length} rozet', adet(o.rozetler.length, 'badge')),
@@ -1165,7 +1164,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     return palet[k.id.hashCode.abs() % palet.length];
   }
 
-  Widget _artieksi(String ikonAnahtari, Color renk, String label, int val, Function(int) onEdit) {
+  Widget _artieksi(String ikonAnahtari, Color renk, String label, int val, Function(int) onEdit, {String? altYazi}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       // Kare içinde kare yok (Sabri): simge doğrudan, − beyaz / + sarı
@@ -1175,10 +1174,17 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         SizedBox(width: 30, child: Center(child: KalemCikartmasi(ikonAnahtari, boyut: 28))),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            if (altYazi != null)
+              Text(altYazi,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.renk.metinIkincil)),
+          ]),
         ),
         _kartSayacDugmesi(Icons.remove_rounded, cev('$label azalt', 'Decrease $label'), () => onEdit(-1), false),
         SizedBox(
@@ -1579,6 +1585,9 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
     final ilkIsMale = o.isMale;
     final ilkElement = o.element;
     final saglikIzi = KartSaglikIzi(o);
+    final kalemIzi = KartKalemIzi(_bugunEksik(o));
+    // Kart gece yarısını geçerse işaret yine açıldığı günün yoklamasından silinir.
+    final yoklamaGunu = _bugunAnahtari();
     final ilkSayaclar = Map<String, int>.from(o.kalemSayaclari);
     final ilkEsler = List<String>.from(o.eslesenIdler);
     final ilkPartnerEsleri = {
@@ -1595,6 +1604,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         o.element != ilkElement ||
         saglikIzi.eklenen.isNotEmpty ||
         !mapEquals(o.kalemSayaclari, ilkSayaclar) ||
+        kalemIzi.degisti ||
         !listEquals(o.eslesenIdler, ilkEsler);
     void geriAl() {
       o.isMale = ilkIsMale;
@@ -1642,7 +1652,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
       final saglikFarki = o.saglikDurumu - saglikIzi.ilkSayac;
       final esEkle = o.eslesenIdler.where((e) => !ilkEsler.contains(e)).toList();
       final esKaldir = ilkEsler.where((e) => !o.eslesenIdler.contains(e)).toList();
-      final bosMu = alanlar.isEmpty && farklar.isEmpty && saglikFarki == 0 &&
+      final ogrenciAyni = alanlar.isEmpty && farklar.isEmpty && saglikFarki == 0 &&
           yeniNotlar.isEmpty && esEkle.isEmpty && esKaldir.isEmpty;
       // Kapanış animasyonu sırasında ikinci dokunuş alt çubuktaki "AI Takım
       // Kur"a düşüyordu (denetim #3 O7).
@@ -1651,23 +1661,35 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
         if (mounted) setState(() => _kartKapaniyor = false);
       });
       Navigator.pop(sheetCtx, 'kaydedildi');
-      if (bosMu) return;
+      if (ogrenciAyni && !kalemIzi.degisti) return;
       // Beklenmiyor: çevrimdışıyken kuyruğa girer, bağlanınca gider
       // (kalıcı önbellek açık). "Kaydedildi" ancak sunucu kabul edince
       // söylenir; önce söylenip sonra reddedilince öğretmen ikisini birden
       // görüyordu (denetim #5 1-O3, 6-P6).
       final ad = o.gorunenAd;
+      // İki yazma da beklenmeden başlar: çevrimdışıyken ikisi de kuyruğa girer.
+      Future<List<String>> yaz() async {
+        final yoklama = kalemIzi.degisti
+            ? _db.yoklamaKaydet(widget.sinifId, yoklamaGunu, kalemIzi.yoklamaKaydi(o.id))
+            : Future<void>.value();
+        final ogrenci = ogrenciAyni
+            ? Future.value(const <String>[])
+            : _db.ogrenciFarklariniYaz(
+              widget.sinifId, o.id,
+              alanlar: alanlar,
+              kalemFarklari: farklar,
+              saglikFarki: saglikFarki,
+              kalemHaritasi: !o.kalemHaritasiVar && farklar.isNotEmpty ? Map<String, int>.from(o.kalemSayaclari) : null,
+              yeniSaglikNotlari: yeniNotlar,
+              esEkle: esEkle,
+              esKaldir: esKaldir,
+            );
+        final sonuc = await Future.wait<Object?>([ogrenci, yoklama]);
+        return sonuc.first! as List<String>;
+      }
+
       _kartOnaylari.add(KayitOnayi<List<String>>(
-        yazim: _db.ogrenciFarklariniYaz(
-          widget.sinifId, o.id,
-          alanlar: alanlar,
-          kalemFarklari: farklar,
-          saglikFarki: saglikFarki,
-          kalemHaritasi: !o.kalemHaritasiVar && farklar.isNotEmpty ? Map<String, int>.from(o.kalemSayaclari) : null,
-          yeniSaglikNotlari: yeniNotlar,
-          esEkle: esEkle,
-          esKaldir: esKaldir,
-        ),
+        yazim: yaz(),
         aktif: () => mounted,
         onay: (eksikEsler, gec) {
           if (farklar.isNotEmpty) o.kalemHaritasiVar = true;
@@ -1856,8 +1878,11 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                                 k.ikon,
                                 _kalemRengi(k),
                                 k.tip == KalemTipi.sayac ? k.ad : cev('${k.ad} (eksik)', '${k.ad} (missing)'),
-                                o.kalemDeger(k.id),
-                                (v) => setSheetState(() => o.kalemArti(k.id, v)),
+                                kalemToplami(o, k, kalemIzi.eksik),
+                                (v) => setSheetState(() => kalemIzi.degistir(o, k, v)),
+                                altYazi: k.tip == KalemTipi.gunluk && kalemIzi.eksik.contains(k.id)
+                                    ? cev('bugünkü yoklamada', "in today's attendance")
+                                    : null,
                               ),
                               Divider(height: 1, color: r.cizgi),
                             ],
