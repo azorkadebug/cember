@@ -21,18 +21,16 @@ class YeniliklerPenceresi extends StatelessWidget {
 
   /// Maddelerin anlattığı sürüm (pubspec'teki sürümden bağımsız: yamada
   /// pencere yeniden çıkmasın diye elle artırılır).
-  static const surum = '2.0.4';
+  static const surum = '2.0.5';
   static const _prefsAnahtari = 'yenilikler_gorulen_surum';
 
   static List<_Madde> get _maddeler => [
-    _Madde(Icons.translate_rounded, 0,
-        cev("Çember artık İngilizce de var: Profil'deki Dil ayarından seç.", 'Çember now speaks English. You can change the language in Profile.')),
-    _Madde(Icons.phone_iphone_rounded, 4,
-        cev("iPhone'da maçın skoru ve süresi kilit ekranında ve Dinamik Ada'da.", 'On iPhone, the score and timer show on the lock screen and in the Dynamic Island.')),
-    _Madde(Icons.schedule_rounded, 3,
-        cev('Bu saatte genelde açtığın sınıf, Sınıflarım ekranının üstünde hazır.', 'The class you usually open at this time is ready at the top of Your Classes.')),
-    _Madde(Icons.privacy_tip_rounded, 2,
-        cev("Gizlilik Politikası yenilendi; Profil'den okuyabilirsin.", 'We updated the Privacy Policy; you can read it in Profile.')),
+    _Madde(Icons.event_note_rounded, 1,
+        cev('Öğrenci Geçmişi: kıyafetini hangi gün getirmedi, sarı kartı ne zaman aldı? Sınıfın ⋮ menüsünde ve öğrenci kartında.', 'Student History: see which days a uniform was missing and when a yellow card was given. In the class ⋮ menu and on the student card.')),
+    _Madde(Icons.style_rounded, 3,
+        cev('Sarı kartın günü artık kaydediliyor.', 'The day of each yellow card is now saved.')),
+    _Madde(Icons.fact_check_rounded, 2,
+        cev('Yoklamadaki eksikler öğrenci kartında da sayılıyor; oradan da silebilirsin.', 'Items marked missing in attendance now count on the student card, and you can clear them there.')),
   ];
 
   static Future<bool> goruldueMu() async {

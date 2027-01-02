@@ -5,6 +5,7 @@ import '../utils/metin.dart';
 import '../utils/sinif_ozeti.dart';
 import '../utils/toplu_ekleme.dart';
 import '../utils/bugun_burada.dart';
+import '../utils/kalem_gecmisi.dart';
 import '../utils/kart_kalem.dart';
 import '../utils/kart_saglik.dart';
 import '../utils/kayit_onayi.dart';
@@ -30,6 +31,7 @@ import '../widgets/sus_daireleri.dart';
 import '../widgets/yardim_diyalogu.dart';
 import 'skor_ekrani.dart';
 import 'yoklama_ekrani.dart';
+import 'gecmis_ekrani.dart';
 import 'kontrol_kalemleri_ekrani.dart';
 import 'kura_ekrani.dart';
 import 'gecen_yildan_ekle_ekrani.dart';
@@ -437,7 +439,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                     YardimBolumu(
                       ikon: Icons.assignment_late_rounded,
                       baslik: cev('Kontrol kalemleri', 'Checklist items'),
-                      aciklama: cev('Branşına göre kontrol kalemleri tanımla (forma, kitap, boya, enstrüman…): günlük ✓/✗ ya da sezon boyu sayaç. ⋮ menüsünden "Kontrol Kalemleri" ile düzenle. Sağlık notları ve rozetler öğrenci kartında.', 'Set up items for your subject (PE uniform, book, paint, instrument…): a daily ✓/✗ or a year-long counter. Edit them under "Checklist Items" in the ⋮ menu. Health notes and badges are on the student card.'),
+                      aciklama: cev('Branşına göre kontrol kalemleri tanımla (forma, kitap, boya, enstrüman…): günlük ✓/✗ ya da sezon boyu sayaç. ⋮ menüsünden "Kontrol Kalemleri" ile düzenle; hangi gün eksik getirildiğini "Öğrenci Geçmişi"nde gör. Sağlık notları ve rozetler öğrenci kartında.', 'Set up items for your subject (PE uniform, book, paint, instrument…): a daily ✓/✗ or a year-long counter. Edit them under "Checklist Items" in the ⋮ menu; see which days items were missing under "Student History". Health notes and badges are on the student card.'),
                       renk: Color(0xFF8E24AA),
                     ),
                   ],
@@ -451,6 +453,12 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                 tooltip: cev('Daha fazla', 'More'),
                 onSelected: (secim) async {
                   switch (secim) {
+                    case 'gecmis':
+                      await _sinifBilgisiHazir;
+                      if (!context.mounted) return;
+                      unawaited(Navigator.push(context, MaterialPageRoute<void>(
+                        builder: (_) => GecmisEkrani(sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: _kontrolKalemleri),
+                      )));
                     case 'kalemler':
                       final yeni = await Navigator.push<List<KontrolKalemi>>(context, MaterialPageRoute(
                         builder: (_) => KontrolKalemleriEkrani(sinifId: widget.sinifId, kalemler: _kontrolKalemleri),
@@ -467,6 +475,14 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                   }
                 },
                 itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'gecmis',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.event_note_rounded),
+                      title: Text(cev('Öğrenci Geçmişi', 'Student History')),
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'kalemler',
                     child: ListTile(
@@ -1678,6 +1694,7 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
               widget.sinifId, o.id,
               alanlar: alanlar,
               kalemFarklari: farklar,
+              gecmisFarklari: gecmisFarklari(o, farklar, _bugunAnahtari()),
               saglikFarki: saglikFarki,
               kalemHaritasi: !o.kalemHaritasiVar && farklar.isNotEmpty ? Map<String, int>.from(o.kalemSayaclari) : null,
               yeniSaglikNotlari: yeniNotlar,
@@ -1888,6 +1905,17 @@ class _OgrenciListesiEkraniState extends State<OgrenciListesiEkrani> {
                             ],
                             _saglikSatiri(o, setSheetState, saglikIzi),
                           ]),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            icon: const Icon(Icons.event_note_rounded, size: 20),
+                            label: Text(cev('Geçmiş: hangi günler?', 'History: which days?')),
+                            onPressed: () => Navigator.push(sheetCtx, MaterialPageRoute<void>(
+                              builder: (_) => GecmisEkrani(
+                                  sinifId: widget.sinifId, sinifAd: _sinifAd, kalemler: _kontrolKalemleri, ogrenciId: o.id),
+                            )),
+                          ),
                         ),
 
                         // 2. Not
