@@ -557,6 +557,7 @@ class _YoklamaEkraniState extends State<YoklamaEkrani> {
                           ),
                         ),
                       ),
+                      const SizedBox(width: 12),
                       SertGolgeli(
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
