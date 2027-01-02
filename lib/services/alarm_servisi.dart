@@ -112,6 +112,10 @@ class AlarmServisi {
 
   static List<PlanliAlarm> _sonGonderilen = const [];
   static AlarmYolu _yol = AlarmYolu.yok;
+
+  /// Alarm istendi ama bildirim izni kapalı; oturumda bir kez (denetim #8).
+  static VoidCallback? izinYok;
+  static bool _izinSoylendi = false;
   static Future<void> _sira = Future.value();
 
   /// Son kurulumda kullanılan yol.
@@ -152,6 +156,10 @@ class AlarmServisi {
           'bildirim' => AlarmYolu.bildirim,
           _ => liste.isEmpty ? _yol : AlarmYolu.yok,
         };
+        if (sonuc == 'yok' && !_izinSoylendi && liste.any((a) => a.zaman.isAfter(DateTime.now()))) {
+          _izinSoylendi = true;
+          izinYok?.call();
+        }
       } catch (e) {
         debugPrint('AlarmServisi: $e');
         _sonGonderilen = const [];
@@ -164,6 +172,8 @@ class AlarmServisi {
   @visibleForTesting
   static void sifirla() {
     _sonGonderilen = const [];
+    _izinSoylendi = false;
+    izinYok = null;
     _yol = AlarmYolu.yok;
     _sira = Future.value();
     gonder = _varsayilanGonder;

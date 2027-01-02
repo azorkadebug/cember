@@ -10,6 +10,9 @@ import '../widgets/girdi.dart';
 import '../models/ogrenci.dart';
 import '../services/mac_durumu.dart';
 import '../services/demo_modu.dart';
+import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
+import '../utils/bekleyen_yazma.dart';
 import '../widgets/sus_daireleri.dart';
 import '../widgets/yardim_diyalogu.dart';
 import '../dil.dart';
@@ -618,7 +621,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-              for (var i = 0; i < n; i++) Expanded(child: _skorKarti(i, genis: true)),
+              for (var i = 0; i < n; i++) Expanded(child: _skorKarti(i, genis: true, yanYana: true)),
             ]),
           );
         }
@@ -636,8 +639,11 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     });
   }
 
-  Widget _skorKarti(int i, {required bool genis}) {
+  Widget _skorKarti(int i, {required bool genis, bool yanYana = false}) {
     final t = widget.takimlar[i];
+    // Yan yana kartlarda uzun ad iki satır olunca Mola düğmeleri farklı
+    // hizada kalıyordu (denetim #8): ikisi de iki satırlık yer ayırır.
+    final ikiSatir = yanYana && widget.takimlar.any((t) => _takimAdi(t).length > 14);
     final cezaSayisi = _takimCezalari(i).length;
     // Sarı/beyaz formada beyaz yazı okunmuyordu (denetim Y4).
     final metin = AppTema.ustMetin(t.renk);
@@ -685,11 +691,14 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
           if (kutu.maxWidth.isFinite && enUzun > kutu.maxWidth) {
             stil = stil.copyWith(fontSize: stil.fontSize! * kutu.maxWidth / enUzun * 0.94);
           }
-          return Text(ad,
-              maxLines: genis ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: genis ? TextAlign.start : TextAlign.center,
-              style: stil);
+          return ConstrainedBox(
+            constraints: BoxConstraints(minHeight: ikiSatir ? olcek.scale(24) * 1.1 * 2 : 0),
+            child: Text(ad,
+                maxLines: genis ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: genis ? TextAlign.start : TextAlign.center,
+                style: stil),
+          );
         }),
         const SizedBox(height: 2),
         Text(cev('${renkGoster(t.renkAdi)} · ${t.oyuncular.length} kişi', '${renkGoster(t.renkAdi)} · ${adet(t.oyuncular.length, 'player')}'),
@@ -769,7 +778,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     final aktif = cezaSayisi > 0;
     final yazi = aktif ? Colors.white : AppTema.ana;
     const sekil = StadiumBorder(side: BorderSide(color: AppTema.ana, width: 2));
-    return Material(
+    return Semantics(button: true, label: cev('${_takimAdi(widget.takimlar[i])}:', '${_takimAdi(widget.takimlar[i])}:'), child: Material(
       color: aktif ? AppTema.ana : Colors.white,
       shape: sekil,
       child: InkWell(
@@ -793,7 +802,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _cezaBannerleri() {
@@ -849,6 +858,21 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                         c.timer.cancel();
                         _mac.molaKaldir(c.kayit);
                         setState(() => _cezalar.remove(c));
+                        // Tek yanlış dokunuş molayı siliyordu (denetim #8).
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(
+                            duration: const Duration(seconds: 5),
+                            persist: false,
+                            content: Text(cev('${c.oyuncu.gorunenAd}: mola iptal edildi.', "${c.oyuncu.gorunenAd}'s break canceled.")),
+                            action: SnackBarAction(
+                              label: cev('Geri Al', 'Undo'),
+                              onPressed: () {
+                                if (!mounted || !_mac.molaGeriEkle(c.kayit)) return;
+                                setState(() => _cezaIzle(_Ceza(takimIndex: c.takimIndex, oyuncu: c.oyuncu, kayit: c.kayit)));
+                              },
+                            ),
+                          ));
                       },
                       customBorder: const CircleBorder(),
                       child: Semantics(
@@ -1051,7 +1075,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     final r = context.renk;
     secili ??= _toplamSaniye == saniye;
     final sekil = StadiumBorder(side: BorderSide(color: r.kenar, width: 2));
-    return Material(
+    return Semantics(button: true, selected: secili, child: Material(
       color: secili ? const Color(0xFFFFD84D) : r.kart,
       shape: sekil,
       child: InkWell(
@@ -1076,10 +1100,62 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
           ),
         ),
       ),
-    );
+    ));
   }
 
-  void _isimDuzenle(Ogrenci o) {
+  /// Ad yalnız ekranda değişiyordu, sınıf listesi eski kalıyordu (denetim #8).
+  Future<void> _adiKaydet(Ogrenci o, String yeniAd) async {
+    final eski = o.ad;
+    setState(() => o.ad = yeniAd);
+    try {
+      final mac = MacDurumu();
+      if (mac.sinifId == null) return;
+      final db = FirestoreService(uid: AuthService().uid);
+      var sinif = mac.sinifId!;
+      // Sınıflar arası yarışmada oyuncu öbür sınıfın öğrencisi olabilir.
+      for (final id in [mac.sinifId!, ...mac.ekSinifIdler]) {
+        if (mac.ekSinifIdler.isEmpty) break;
+        if ((await db.ogrencileriGetir(id, sadeceOnbellek: true)).any((x) => x.id == o.id)) {
+          sinif = id;
+          break;
+        }
+      }
+      final gitti = await kuyrukluYaz(db.ogrenciAlanlariniGuncelle(sinif, o.id, {'ad': yeniAd}));
+      if (!gitti && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(kuyrukMesaji)));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => o.ad = eski);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(cev('İsim kaydedilemedi. ${FirestoreService.hataMesaji(e)}', "Couldn't save the name. ${FirestoreService.hataMesaji(e)}")),
+        backgroundColor: AppTema.tehlike,
+      ));
+    }
+  }
+
+  /// Oyuncuyu başka takıma geçirir (sürükleyerek ya da isim penceresinden).
+  void _takimaTasi(Ogrenci o, int kaynakIndex, int hedefIndex) {
+    setState(() {
+      final kaynak = widget.takimlar[kaynakIndex];
+      kaynak.oyuncular.remove(o);
+      widget.takimlar[hedefIndex].oyuncular.add(o);
+      // Kaptan sürüklenince kaynak takım kaptansız kalıyordu; yeni
+      // takımın kendi kaptanı var, kaynakta sıradaki oyuncu kaptan olur
+      // (denetim #6 kura #4).
+      if (identical(kaynak.kaptan, o) || kaynak.kaptan?.id == o.id) {
+        kaynak.kaptan = kaynak.oyuncular.firstOrNull;
+      }
+      for (final c in _cezalar) {
+        if (c.oyuncu.id == o.id) c.takimIndex = hedefIndex;
+      }
+    });
+    // Kadro değişikliği kaydedilmiyordu: yeniden açılışta eski kadro
+    // geliyor, moladaki oyuncunun bildirimi eski takımı gösteriyordu.
+    MacDurumu().kaydet();
+  }
+
+  void _isimDuzenle(Ogrenci o, int takimIndex) {
     // Demo modunda pencere gerçek adı gösteriyordu (denetim #3).
     if (DemoModu.aktif) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1090,16 +1166,31 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(cev("İsim Düzenle", "Edit Name")),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          maxLength: GirdiSiniri.ogrenciAdi,
-          buildCounter: gizliSayac,
-          decoration: InputDecoration(
+        title: Text(cev("Oyuncu", "Player")),
+        scrollable: true,
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // Kendiliğinden odaklanmaz: takım değiştirmek isteyene klavye açılıyordu.
+          TextField(
+            controller: c,
+            textCapitalization: TextCapitalization.words,
+            maxLength: GirdiSiniri.ogrenciAdi,
+            buildCounter: gizliSayac,
+            decoration: InputDecoration(labelText: cev('Öğrencinin adı', 'Student name')),
           ),
-        ),
+          const SizedBox(height: 12),
+          // Sürükleyemeyen için de yol (denetim #8).
+          for (var j = 0; j < widget.takimlar.length; j++)
+            if (j != takimIndex)
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 44), alignment: Alignment.centerLeft),
+                icon: const Icon(Icons.swap_horiz_rounded),
+                label: Text(cev('${_takimAdi(widget.takimlar[j])} takımına geçir', 'Move to ${_takimAdi(widget.takimlar[j])}')),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _takimaTasi(o, takimIndex, j);
+                },
+              ),
+        ]),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -1112,7 +1203,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
             onPressed: () {
               final yeniAd = c.text.trim();
               if (yeniAd.isNotEmpty && yeniAd != o.ad) {
-                setState(() => o.ad = yeniAd);
+                unawaited(_adiKaydet(o, yeniAd));
               }
               Navigator.pop(ctx);
             },
@@ -1412,7 +1503,8 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
 
   Widget _alarmKatmani() {
     return Positioned.fill(
-      child: Semantics(
+      // VoiceOver arkadaki düğmelere geçmesin (denetim #8).
+      child: BlockSemantics(child: Semantics(
         liveRegion: true,
         label: cev('Süre bitti. ${MacDurumu.sonucBasligi(widget.takimlar) ?? ''}', "Time's up. ${MacDurumu.sonucBasligi(widget.takimlar) ?? ''}"),
         child: AnimatedBuilder(
@@ -1466,7 +1558,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -1496,24 +1588,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
     return DragTarget<_SuruklenenOgrenci>(
       onWillAcceptWithDetails: (details) => details.data.kaynakTakimIndex != i,
       onAcceptWithDetails: (details) {
-        setState(() {
-          final kaynak = widget.takimlar[details.data.kaynakTakimIndex];
-          final o = details.data.ogrenci;
-          kaynak.oyuncular.remove(o);
-          t.oyuncular.add(o);
-          // Kaptan sürüklenince kaynak takım kaptansız kalıyordu; yeni
-          // takımın kendi kaptanı var, kaynakta sıradaki oyuncu kaptan olur
-          // (denetim #6 kura #4).
-          if (identical(kaynak.kaptan, o) || kaynak.kaptan?.id == o.id) {
-            kaynak.kaptan = kaynak.oyuncular.firstOrNull;
-          }
-          for (final c in _cezalar) {
-            if (c.oyuncu.id == o.id) c.takimIndex = i;
-          }
-        });
-        // Kadro değişikliği kaydedilmiyordu: yeniden açılışta eski kadro
-        // geliyor, moladaki oyuncunun bildirimi eski takımı gösteriyordu.
-        MacDurumu().kaydet();
+        _takimaTasi(details.data.ogrenci, details.data.kaynakTakimIndex, i);
       },
       builder: (context, candidateData, rejectedData) {
         final uzerindeHover = candidateData.isNotEmpty;
@@ -1576,7 +1651,7 @@ class _SkorEkraniState extends State<SkorEkrani> with TickerProviderStateMixin, 
                             child: _oyuncuSatiri(o, isKaptan: isKaptan, isCezali: isCezali, takimRenk: t.renk),
                           ),
                           child: InkWell(
-                            onTap: () => _isimDuzenle(o),
+                            onTap: () => _isimDuzenle(o, i),
                             child: _oyuncuSatiri(o, isKaptan: isKaptan, isCezali: isCezali, takimRenk: t.renk),
                           ),
                         );

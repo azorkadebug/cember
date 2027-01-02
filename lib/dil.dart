@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'utils/acilis_sinyali.dart';
 import 'utils/metin.dart';
 
 /// Uygulama dili (2026-12-21). Türkçe telefonda Türkçe, diğer hepsinde
@@ -51,6 +52,7 @@ class DilTercihi {
   static void uygula() {
     Intl.defaultLocale = dilKodu;
     kod.value = dilKodu;
+    sayfaDiliniAyarla(dilKodu);
   }
 }
 

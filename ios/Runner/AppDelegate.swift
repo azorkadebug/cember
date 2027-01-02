@@ -121,8 +121,9 @@ enum CemberAlarm {
     }
     do {
       try fm.createDirectory(at: klasor, withIntermediateDirectories: true)
-      let kaynakBoy = (try? fm.attributesOfItem(atPath: kaynak))?[.size] as? NSNumber
-      let hedefBoy = (try? fm.attributesOfItem(atPath: hedef.path))?[.size] as? NSNumber
+      // attributesOfItem değil: o, Apple'ın gizlilik bildirimi istediği API.
+      let kaynakBoy = (try? URL(fileURLWithPath: kaynak).resourceValues(forKeys: [.fileSizeKey]))?.fileSize
+      let hedefBoy = (try? hedef.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
       if kaynakBoy != hedefBoy {
         try? fm.removeItem(at: hedef)
         try fm.copyItem(atPath: kaynak, toPath: hedef.path)
@@ -272,7 +273,9 @@ enum CemberPuan {
       }
       Task { @MainActor in
         guard let sahne = UIApplication.shared.connectedScenes
-          .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else {
+          .compactMap({ $0 as? UIWindowScene })
+          // Yansıtılan ekran (AirPlay) değil, telefonun kendi ekranı.
+          .first(where: { $0.activationState == .foregroundActive && $0.session.role == .windowApplication }) else {
           result(false)
           return
         }

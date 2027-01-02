@@ -34,14 +34,15 @@ class DenemeSinifi {
       o(5, cev('Nehir Polat', 'Chloe Bennett'), false, 103, es: [idler[4]]),
       o(6, cev('Kerem Arslan', 'Liam Walker'), true, 120, element: 'ates', kalem: {'sari_kart': 1}),
       o(7, cev('Emir Koç', 'Noah Hill'), true, 108, element: 'ates'),
-      o(8, cev('Yusuf Öztürk', 'Ethan Scott'), true, 97, kalem: {'kiyafet': 1}),
+      o(8, cev('Yusuf Öztürk', 'Ethan Scott'), true, 97),
       o(9, cev('Mert Erdoğan', 'Lucas Green'), true, 115),
       o(10, cev('Arda Kurt', 'Mason Clark'), true, 101),
       o(11, cev('Baran Aydın', 'Logan Adams'), true, 92),
     ];
   }
 
-  /// Dünkü yoklama: Arda gelmemiş, Yusuf'un forması eksik.
+  /// Dünkü yoklama: Arda gelmemiş, Yusuf'un forması eksik (yalnız burada;
+  /// sayaçta da yazınca geçmişte iki kez sayılıyordu, denetim #8).
   static Map<String, dynamic> dunkuYoklama(List<String> idler) => {
         for (var i = 0; i < 12; i++)
           idler[i]: {

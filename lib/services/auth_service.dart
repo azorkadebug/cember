@@ -122,14 +122,20 @@ class AuthService {
 
   // --- Google ---
 
+  static AuthProvider get _googlePenceresi => GoogleAuthProvider()
+    ..addScope('email')
+    ..addScope('profile');
+
   Future<void> signInWithGoogle() async {
     if (kIsWeb) {
       // Web: popup ile giriş
-      final googleProvider = GoogleAuthProvider();
-      googleProvider.addScope('email');
-      googleProvider.addScope('profile');
-      await _auth.signInWithPopup(googleProvider);
+      await _auth.signInWithPopup(_googlePenceresi);
     } else {
+      await _auth.signInWithCredential(await _googleKimligi());
+    }
+  }
+
+  Future<AuthCredential> _googleKimligi() async {
       // Mobil/Desktop: google_sign_in paketi
       // iOS: clientId (iOS OAuth istemcisi) yeterli — canlıda böyle çalışıyor.
       // Android: Firebase'in kabul edeceği idToken almak için serverClientId
@@ -152,10 +158,7 @@ class AuthService {
           await account.authorizationClient.authorizeScopes(['email', 'profile']);
       final accessToken = clientAuth.accessToken;
 
-      await _auth.signInWithCredential(
-        GoogleAuthProvider.credential(idToken: idToken, accessToken: accessToken),
-      );
-    }
+      return GoogleAuthProvider.credential(idToken: idToken, accessToken: accessToken);
   }
 
   // --- Apple ---
@@ -173,13 +176,29 @@ class AuthService {
   static String _sha256(String girdi) =>
       sha256.convert(utf8.encode(girdi)).toString();
 
+  static AuthProvider get _applePenceresi => OAuthProvider('apple.com')
+    ..addScope('email')
+    ..addScope('name');
+
   Future<void> signInWithApple() async {
     if (kIsWeb) {
-      final appleProvider = OAuthProvider('apple.com');
-      appleProvider.addScope('email');
-      appleProvider.addScope('name');
-      await _auth.signInWithPopup(appleProvider);
+      await _auth.signInWithPopup(_applePenceresi);
     } else {
+      final (oauthCredential, ad) = await _appleKimligi();
+      final userCredential = await _auth.signInWithCredential(oauthCredential);
+
+      // Apple yalnızca İLK sign-in'de fullName/email döndürür. Firebase
+      // displayName'i otomatik doldurmuyor — biz manuel yapmazsak profil
+      // formunda "Ad Soyad" boş kalır ve kullanıcıdan tekrar isteriz.
+      // Apple Guideline 4 Design: zaten verilen bilgileri yeniden istemek yasak.
+      if (ad.isNotEmpty && userCredential.user?.displayName == null) {
+        await userCredential.user?.updateDisplayName(ad);
+        await userCredential.user?.reload();
+      }
+    }
+  }
+
+  Future<(AuthCredential, String)> _appleKimligi() async {
       // Nonce, Apple'ın döndürdüğü kimlik token'ını BU giriş denemesine
       // bağlar. Olmadığında başka bir oturumdan yakalanmış geçerli bir
       // token enjekte edilerek o hesaba girilebilir (replay).
@@ -201,21 +220,11 @@ class AuthService {
         idToken: appleCredential.identityToken,
         rawNonce: rawNonce,
       );
-      final userCredential = await _auth.signInWithCredential(oauthCredential);
-
-      // Apple yalnızca İLK sign-in'de fullName/email döndürür. Firebase
-      // displayName'i otomatik doldurmuyor — biz manuel yapmazsak profil
-      // formunda "Ad Soyad" boş kalır ve kullanıcıdan tekrar isteriz.
-      // Apple Guideline 4 Design: zaten verilen bilgileri yeniden istemek yasak.
       final ad = [appleCredential.givenName, appleCredential.familyName]
           .whereType<String>()
           .where((s) => s.isNotEmpty)
           .join(' ');
-      if (ad.isNotEmpty && userCredential.user?.displayName == null) {
-        await userCredential.user?.updateDisplayName(ad);
-        await userCredential.user?.reload();
-      }
-    }
+      return (oauthCredential, ad);
   }
 
   // --- Oturum ---
@@ -247,7 +256,7 @@ class AuthService {
     try {
       final p = await SharedPreferences.getInstance();
       for (final k in p.getKeys().toList()) {
-        if (k == 'son_bakilan_ogrenciler' || (k.startsWith('kura_') && k != 'kura_tekrar_yok')) await p.remove(k);
+        if (k == 'son_bakilan_ogrenciler' || (k.startsWith('kura_') && k != 'kura_tekrar_yok') || k.startsWith('sifre_gocu_tamam_')) await p.remove(k);
       }
     } catch (_) {}
     await _auth.signOut();
@@ -283,12 +292,19 @@ class AuthService {
         ? user.providerData.first.providerId
         : 'password';
 
+    // signInWith* DEĞİL: başka hesap seçilirse oturum o hesaba geçiyordu
+    // (denetim #8). reauthenticateWith* oturumu değiştirmez, 'user-mismatch'
+    // fırlatır.
     switch (saglayici) {
       case 'google.com':
-        await signInWithGoogle();
+        await (kIsWeb
+            ? user.reauthenticateWithPopup(_googlePenceresi)
+            : user.reauthenticateWithCredential(await _googleKimligi()));
         break;
       case 'apple.com':
-        await signInWithApple();
+        await (kIsWeb
+            ? user.reauthenticateWithPopup(_applePenceresi)
+            : user.reauthenticateWithCredential((await _appleKimligi()).$1));
         break;
       default:
         // E-posta/şifre: çağıran taraf şifreyi sorup
@@ -364,6 +380,8 @@ class AuthService {
           return cev('Güvenlik için tekrar giriş yapman gerekiyor.', 'For your security, you need to sign in again.');
         case 'reauth-password-required':
           return e.message ?? cev('Devam etmek için şifreni gir.', 'Enter your password to continue.');
+        case 'user-mismatch':
+          return cev('Bu, açık olan hesap değil. Çember\'e girdiğin hesabı seç.', "That's not the account you're signed in with. Choose the account you use for Çember.");
         case 'reauth-farkli-hesap':
           return e.message ??
               cev('Farklı bir hesapla giriş yapıldı. İşlem iptal edildi.', 'You signed in with a different account. The action was canceled.');

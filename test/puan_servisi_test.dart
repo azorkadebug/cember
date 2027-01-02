@@ -97,4 +97,15 @@ void main() {
     expect(await PuanServisi.uygunsaIste(), isFalse);
     expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
   });
+
+  test('sayım beklenmeden sorulunca da son iş sayılır (denetim #8)', () async {
+    for (final gun in [0, 0, 1, 1]) {
+      simdi = DateTime(2027, 1, 4 + gun, 10);
+      await PuanServisi.basariKaydet();
+    }
+    simdi = DateTime(2027, 1, 6, 10);
+    final kayit = PuanServisi.basariKaydet(); // beklenmiyor
+    expect(await PuanServisi.uygunsaIste(), isTrue);
+    await kayit;
+  });
 }

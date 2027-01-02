@@ -34,5 +34,7 @@ void main() {
     expect(y.length, 12);
     expect(y.values.where((k) => (k as Map)['geldi'] == true).length, 11);
     expect(y.values.where((k) => ((k as Map)['kalemler'] as Map?)?['kiyafet'] == false).length, 1);
+    // Aynı eksik sayaçta da yazılıysa geçmişte iki kez sayılır (denetim #8).
+    expect(DenemeSinifi.ogrenciler(idler).any((o) => o.kalemSayaclari.containsKey('kiyafet')), isFalse);
   });
 }

@@ -26,5 +26,12 @@
     // Profil'de tema elle seçildiyse iki renk de onu göstersin.
     document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute('content', renk); });
   };
+  // Uygulama dili (lib/dil.dart); ekran okuyucu doğru dilde okusun.
+  window.cemberDil = function (dil) { document.documentElement.lang = dil; };
+  if ((navigator.language || 'tr').slice(0, 2) !== 'tr') {
+    document.documentElement.lang = 'en';
+    var yazi = document.querySelector('#cember-splash span');
+    if (yazi) yazi.textContent = 'Loading…';
+  }
   setTimeout(kaldir, 20000);
 })();

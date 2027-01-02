@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cember/utils/bekleyen_yazma.dart';
 import 'package:cember/utils/toplu_ekleme.dart';
@@ -56,5 +57,16 @@ void main() {
     test('hata verirse (istemci kapalı) true', () async {
       expect(await bekleyenYazmalarGitti(() async => throw StateError('x')), isTrue);
     });
+  });
+
+  test('kuyrukluYaz: süre dolduktan sonra gelen ret duyurulur (denetim #8)', () async {
+    final c = Completer<void>();
+    Object? gelen;
+    gecRet = (e) => gelen = e;
+    addTearDown(() => gecRet = null);
+    expect(await kuyrukluYaz(c.future, sure: const Duration(milliseconds: 1)), isFalse);
+    c.completeError('ret');
+    await Future<void>.delayed(Duration.zero);
+    expect(gelen, 'ret');
   });
 }

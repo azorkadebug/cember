@@ -24,3 +24,13 @@ void sayfaZemininiAyarla(int argb) {
     _cemberZemin(hex.toJS);
   } catch (_) {}
 }
+
+@JS('cemberDil')
+external void _cemberDil(JSString dil);
+
+/// Ekran okuyucu ve tarayıcı çevirisi için `<html lang>`.
+void sayfaDiliniAyarla(String dil) {
+  try {
+    _cemberDil(dil.toJS);
+  } catch (_) {}
+}
